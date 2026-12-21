@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-A1 低空信息站 · 每日资讯同步脚本
+AF1 低空信息站 · 每日资讯同步脚本
 """
 import json
 import os
@@ -119,10 +119,10 @@ def build_daily_category_article(cat_key: str, raw_items: list, today_str: str) 
     }
 
     author_map = {
-        "policy": "政务与法规汇编",
-        "supply": "产业供应链快讯",
-        "competition": "赛事资讯汇编",
-        "product": "产品与新机动态"
+        "policy": "国家发改委 · 中国民航局",
+        "supply": "南方财经网 · 亿纬锂能 · 广州市科技局",
+        "competition": "新华网 · 中国网 · 大赛组委会",
+        "product": "亿航智能官网 · 小鹏汇天官网 · 飞行汽车网"
     }
 
     if raw_items:
@@ -137,6 +137,7 @@ def build_daily_category_article(cat_key: str, raw_items: list, today_str: str) 
         for idx, it in enumerate(raw_items[:4], 1):
             body.append(f"{idx}. 【{it['source']}】{it['title']}。")
         sources = [{"title": f"{it['source']}：{it['title'][:28]}...", "url": it["url"]} for it in raw_items[:3]]
+        author_map[cat_key] = " · ".join(list(dict.fromkeys(it["source"] for it in raw_items[:3]))) or author_map[cat_key]
     else:
         fallback_templates = {
             "policy": {

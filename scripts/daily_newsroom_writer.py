@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-A1 低空信息站 · A1 新闻部每日专栏生成脚本
+AF1 低空信息站 · AF1新闻部每日专栏生成脚本
 """
 import json
 import os
@@ -27,15 +27,15 @@ def try_llm_generation(top_cat: str, crawled_context: list, today_str: str):
     cat_name = CATEGORY_LABELS.get(top_cat, "政策法规")
     context_text = "\n".join([f"- [{a.get('category')}] {a.get('title')}: {a.get('summary')}" for a in crawled_context])
 
-    prompt = f"""你是 A1 网站的官方“A1 新闻部”主笔。今天是 {today_str}。
+    prompt = f"""你是 AF1 网站的官方“AF1新闻部”主笔。今天是 {today_str}。
 今日重点聚焦栏目为【{cat_name}】。
 今日行业背景信息如下：
 {context_text}
 
-请撰写一篇“A1 新闻部”深度专栏文章，要求：
+请撰写一篇“AF1新闻部”深度专栏文章，要求：
 1. 具备产业深度与独到见解，直击商业化本质与产业趋势；严禁在文章标题、署名或正文中出现“AI”、“智能体”、“07:00抓取”、“09:00撰稿”、“重要度评分”等任何后台技术词汇；
-2. 同时设计一个结构化的互动专题看板组件 `creativeWidget`（包含3个可切换Tab：核心指标对比 / 行业观点探讨 / 实操步骤指南）。
-3. 严格输出合法的 JSON 对象，包含字段：title, author (固定写为“A1 新闻部”), readTime, creativeFormat, summary, body (4段深度正文的字符串数组), tags (字符串数组，请勿在tags里重复包含“A1新闻部”), creativeWidget (包含 badge, title, subtitle, tabs 数组)。"""
+2. 同时设计一个平实易懂、面向大众读者的专题图解组件 `creativeWidget`（包含3个固定名称的可切换Tab：'📊 核心数据对比'、'💡 行业观点分析'、'📋 落地实施指南'；请勿使用“战力擂台”、“锋芒辩论”、“通关推演”、“沙盘”等游戏化词汇，步骤统一用“第一步/第二步/第三步/第四步”）。
+3. 严格输出合法的 JSON 对象，包含字段：title, author (固定写为“AF1新闻部”), readTime, creativeFormat, summary, body (4段深度正文的字符串数组), tags (字符串数组，请勿在tags里重复包含“AF1新闻部”), creativeWidget (包含 badge, title, subtitle, tabs 数组)。"""
 
     try:
         url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={gemini_key}"
@@ -70,9 +70,9 @@ def build_builtin_creative_article(top_cat: str, crawled_context: list, today_st
 
     templates = {
         "policy": {
-            "creativeFormat": "空域改革三维对比 + 观点交锋 + 适航路线图",
+            "creativeFormat": "核心数据对比 + 行业观点分析 + 落地实施指南",
             "title": "当城市开始竞逐“天空立交桥”：从中央低空司到地方特区立法的三场深水区博弈",
-            "author": "A1 新闻部",
+            "author": "AF1新闻部",
             "readTime": "9 分钟深度阅读",
             "summary": "随着国家发改委低空经济发展司统筹推进、中国民航局 CCAR-92 部落地以及深圳、广州、合肥、成都等地方专项政策进入全面实施期，低空经济正从顶层规划加速迈向空域协同管理与商业订单转化的关键阶段。",
             "body": [
@@ -83,13 +83,13 @@ def build_builtin_creative_article(top_cat: str, crawled_context: list, today_st
             ],
             "creativeWidget": {
                 "type": "policy_arena_simulator",
-                "badge": "A1 深度专题互动看板",
+                "badge": "AF1新闻部专题图解",
                 "title": "2026-2030 低空经济政策落地与适航路径全景透视",
                 "subtitle": "切换下方标签，对比先锋城市政策布局、行业核心观点交锋与企业四证合规节点",
                 "tabs": [
                     {
                         "id": "city_rank",
-                        "label": "🏙️ 先锋城市政策布局",
+                        "label": "📊 核心数据对比",
                         "items": [
                             {"name": "深圳 · 特区立法领跑型", "score": 96, "tag": "全国首部特区低空条例 + 20条专项扶持措施", "detail": "对取得 CAAC 型号合格证(TC)与生产许可证(PC)的载人 eVTOL 企业给予产业化激励，开放高密度城市末端物流与跨海示范航线。"},
                             {"name": "广州 · 智造链主集群型", "score": 94, "tag": "亿航四证闭环 + 小鹏汇天量产工厂 + 广汽高域", "detail": "集聚全球首张 OC 证企业亿航智能与小鹏汇天广州智造基地，依托成熟汽车产业链打通“研发—总装—出海”全链条。"},
@@ -98,16 +98,16 @@ def build_builtin_creative_article(top_cat: str, crawled_context: list, today_st
                     },
                     {
                         "id": "debate_pk",
-                        "label": "⚡ 商业化路径探讨",
+                        "label": "💡 行业观点分析",
                         "proTitle": "路径一：优先发力支线物流与郊区特定场景，稳步推进城市载人",
                         "proDesc": "以峰飞 V2000CG 与美团无人机末端配送为代表，货运场景容错率更高、适航取证周期更可控，能先在海岛物流、医疗急救中跑通正向现金流。",
                         "conTitle": "路径二：载人 eVTOL 景区游览与城际接驳具备更高单机产值",
                         "conDesc": "以亿航 EH216-S 四证齐全与小鹏汇天中东 600 台订单为代表，高附加值文旅观光与个人飞行器能够更快分摊早期航空级电池与飞控研发投入。",
-                        "a1Verdict": "★ A1 新闻部观察：2026-2027 年最具可行性的商业模式是“以高频低空物流和5A景区观光提升起降场利用率，以倾转旋翼和复合翼机型打开远期城际客运空间”。"
+                        "a1Verdict": "📌 AF1新闻部总结：2026-2027 年最具可行性的商业模式是“以高频低空物流和5A景区观光提升起降场利用率，以倾转旋翼和复合翼机型打开远期城际客运空间”。"
                     },
                     {
                         "id": "compliance_calc",
-                        "label": "🛡️ 企业适航四证指南",
+                        "label": "📋 落地实施指南",
                         "steps": [
                             {"code": "第一阶段 · TC 型号合格证", "status": "设计批准", "tip": "核心重点：专用条件审定、FCC飞控多余度容错与动力电池热失控防护验证（CCAR-21）。"},
                             {"code": "第二阶段 · PC 生产许可证", "status": "量产准入", "tip": "核心重点：供应链质量追溯体系（如中创新航/亿纬锂能电芯批次一致性与复合材料无损检测）。"},
@@ -119,9 +119,9 @@ def build_builtin_creative_article(top_cat: str, crawled_context: list, today_st
             }
         },
         "supply": {
-            "creativeFormat": "核心子系统价值占比 + 适航供应链路径",
+            "creativeFormat": "核心数据对比 + 行业观点分析 + 落地实施指南",
             "title": "拆解一架百万级飞行汽车：为什么动力电池与飞控系统决定了商业化上限？",
-            "author": "A1 新闻部",
+            "author": "AF1新闻部",
             "readTime": "8 分钟深度阅读",
             "summary": "随着中创新航、亿纬锂能、奥托立夫与立邦密集切入低空赛道，eVTOL 核心供应链正从样品试制走向规模化定点。本文为您解析车规级制造与航空级适航标准的融合路径。",
             "body": [
@@ -132,13 +132,13 @@ def build_builtin_creative_article(top_cat: str, crawled_context: list, today_st
             ],
             "creativeWidget": {
                 "type": "supply_bom_simulator",
-                "badge": "A1 深度专题互动看板",
+                "badge": "AF1新闻部专题图解",
                 "title": "eVTOL 整机核心供应链价值占比与技术壁垒解析",
                 "subtitle": "切换下方标签，查看核心子系统价值权重、车规与航空标准对比及供应商准入流程",
                 "tabs": [
                     {
                         "id": "bom_rank",
-                        "label": "🔋 核心子系统价值权重",
+                        "label": "📊 核心数据对比",
                         "items": [
                             {"name": "推进与高密航空电池系统", "score": 95, "tag": "占整机价值约 35%-40% · 中创新航/亿纬锂能/孚能", "detail": "决定垂直起降瞬时放电倍率与有效航程，需同时满足高比能与零热失控蔓延要求。"},
                             {"name": "航电与多余度飞控系统 (FCC)", "score": 93, "tag": "占整机价值约 25%-30% · 适航取证关键系统", "detail": "三余度/四余度容错飞控架构，配合独立低压锂电供电，确保极端故障下安全迫降。"},
@@ -147,16 +147,16 @@ def build_builtin_creative_article(top_cat: str, crawled_context: list, today_st
                     },
                     {
                         "id": "debate_pk",
-                        "label": "⚡ 车规与航空规融合探讨",
+                        "label": "💡 行业观点分析",
                         "proTitle": "优势面：成熟新能源汽车供应链大幅降低 eVTOL 制造成本",
                         "proDesc": "依托珠三角与长三角成熟的动力电池、电机电控与智能座舱产线，国产主机厂能够有效控制整机 BOM 成本。",
                         "conTitle": "挑战面：航空级高可靠与适航追溯标准远高于地面车辆",
                         "conDesc": "高空低温、强电磁干扰与结构疲劳寿命要求严苛，上游供应商必须建立符合航空 DO-254/DO-178C 的正向开发体系。",
-                        "a1Verdict": "★ A1 新闻部观察：“车规级规模制造工艺 + 航空级冗余适航标准”的融合型供应商，将成为未来五年低空供应链的核心赢家。"
+                        "a1Verdict": "📌 AF1新闻部总结：“车规级规模制造工艺 + 航空级冗余适航标准”的融合型供应商，将成为未来五年低空供应链的核心赢家。"
                     },
                     {
                         "id": "compliance_calc",
-                        "label": "🛠️ 供应商配套四步路径",
+                        "label": "📋 落地实施指南",
                         "steps": [
                             {"code": "第一阶段 · 原理样机联合预研", "status": "技术定点", "tip": "针对主机厂专用条件需求，定制减重与高倍率样品（如亿纬锂能低压锂电合作模式）。"},
                             {"code": "第二阶段 · 适航符合性试验", "status": "地面台架", "tip": "配合主机厂完成环境、电磁兼容（EMC）、振动与极限热失控地面试验。"},
@@ -168,9 +168,9 @@ def build_builtin_creative_article(top_cat: str, crawled_context: list, today_st
             }
         },
         "competition": {
-            "creativeFormat": "赛事特色对比 + 参赛备赛要点",
+            "creativeFormat": "核心数据对比 + 行业观点分析 + 落地实施指南",
             "title": "从技术路演到场景签约：国家级低空经济大赛如何成为产业落地的“直通车”？",
-            "author": "A1 新闻部",
+            "author": "AF1新闻部",
             "readTime": "8 分钟深度阅读",
             "summary": "数字中国低空经济赛道促成 30+ 单位签约、国创赛珠海专业赛与美团 55 万具身智能赛同台竞技，专业赛事正成为连接创新团队、地方示范航线与产业基金的关键纽带。",
             "body": [
@@ -180,13 +180,13 @@ def build_builtin_creative_article(top_cat: str, crawled_context: list, today_st
             ],
             "creativeWidget": {
                 "type": "competition_radar_simulator",
-                "badge": "A1 深度专题互动看板",
+                "badge": "AF1新闻部专题图解",
                 "title": "国内三大标杆低空赛事定位与备赛指南",
                 "subtitle": "切换下方标签，对比三大重点赛事特色、参赛方向选择与项目落地流程",
                 "tabs": [
                     {
                         "id": "comp_rank",
-                        "label": "🏆 三大重点赛事对比",
+                        "label": "📊 核心数据对比",
                         "items": [
                             {"name": "数字中国创新大赛 · 低空经济赛道", "score": 96, "tag": "政企合作转化率高 · 单届30+单位签约", "detail": "适合具备完整空地协同管控软件、应急救援或支线物流实飞能力的成长期企业。"},
                             {"name": "中国创新创业大赛 · 珠海低空专业赛", "score": 94, "tag": "国家级双创平台 · 联动湾区示范航线", "detail": "联动中国航展与珠海“天空之城”航线，适合整机、新材料与核心零部件硬科技团队。"},
@@ -195,16 +195,16 @@ def build_builtin_creative_article(top_cat: str, crawled_context: list, today_st
                     },
                     {
                         "id": "debate_pk",
-                        "label": "⚡ 参赛赛道选择建议",
+                        "label": "💡 行业观点分析",
                         "proTitle": "方向一：整机与空管平台团队优先参加政企综合赛事",
                         "proDesc": "低空经济高度依赖空域协同与起降基建，通过国创赛与数字中国大赛可直接对接地方专班与示范园区。",
                         "conTitle": "方向二：机载感知与算法团队优先角逐产业龙头命题赛",
                         "conDesc": "企业命题赛直接对应真实的末端配送与视觉避障工程痛点，优秀算法团队更容易获得商业技术合作机会。",
-                        "a1Verdict": "★ A1 新闻部观察：整机与空管系统企业建议主攻“数字中国/国创赛”对接示范航线，机载视觉与飞控算法团队建议主攻“美团挑战赛”验证工程鲁棒性。"
+                        "a1Verdict": "📌 AF1新闻部总结：整机与空管系统企业建议主攻“数字中国/国创赛”对接示范航线，机载视觉与飞控算法团队建议主攻“美团挑战赛”验证工程鲁棒性。"
                     },
                     {
                         "id": "compliance_calc",
-                        "label": "🎯 备赛与转化四步法",
+                        "label": "📋 落地实施指南",
                         "steps": [
                             {"code": "第一步 · 完善核心自主知识产权", "status": "资格审查", "tip": "确保核心飞控代码、气动构型或航电硬件具备清晰自主知识产权（各大国创赛硬性要求）。"},
                             {"code": "第二步 · 对齐地方监管平台接口", "status": "技术加分", "tip": "在方案中展示与《低空飞行综合监管服务平台规范》兼容的数据上报能力。"},
@@ -216,9 +216,9 @@ def build_builtin_creative_article(top_cat: str, crawled_context: list, today_st
             }
         },
         "product": {
-            "creativeFormat": "四大构型对比看板 + 商业运营模式分析",
+            "creativeFormat": "核心数据对比 + 行业观点分析 + 落地实施指南",
             "title": "128万的“陆地航母”与239万的亿航EH216-S：四大技术构型如何算清商业化运营账？",
-            "author": "A1 新闻部",
+            "author": "AF1新闻部",
             "readTime": "9 分钟深度阅读",
             "summary": "随着亿航 EH216-S 集齐四证、小鹏汇天“陆地航母”斩获中东 600 台大单、峰飞与沃飞加速适航取证，国产 eVTOL 的核心议题已从技术验证转向商业场景闭环。",
             "body": [
@@ -229,13 +229,13 @@ def build_builtin_creative_article(top_cat: str, crawled_context: list, today_st
             ],
             "creativeWidget": {
                 "type": "product_roi_simulator",
-                "badge": "A1 深度专题互动看板",
+                "badge": "AF1新闻部专题图解",
                 "title": "中国四大主流 eVTOL 技术流派与商业化场景对比",
                 "subtitle": "切换下方标签，查看核心机型综合指标、B端与C端路线对比及典型运营场景",
                 "tabs": [
                     {
                         "id": "prod_rank",
-                        "label": "✈️ 四大机型核心指标",
+                        "label": "📊 核心数据对比",
                         "items": [
                             {"name": "亿航 EH216-S · 多旋翼无人载人", "score": 96, "tag": "指导价 239 万元 · 全球首家四证齐全 (TC/PC/AC/OC)", "detail": "无需人类飞行员，已实现 216 架年交付盈利与拉美首飞，景区观光与短途接驳可快速投入运营。"},
                             {"name": "小鹏汇天“陆地航母” · 分体式飞行汽车", "score": 95, "tag": "预估约 128 万元起 · 中东斩获 600 台海外订单", "detail": "陆行体可为飞行体移动补能，适配个人越野探索与野外应急搜救场景。"},
@@ -244,16 +244,16 @@ def build_builtin_creative_article(top_cat: str, crawled_context: list, today_st
                     },
                     {
                         "id": "debate_pk",
-                        "label": "⚡ B端与C端市场探讨",
+                        "label": "💡 行业观点分析",
                         "proTitle": "观点一：ToB/ToG 景区观光与城际航线是规模化运营主力",
                         "proDesc": "空域管理与维护保养要求较高，集中化机队运营（如亿航、峰飞、广汽高域模式）更容易建立标准化安全管理体系。",
                         "conTitle": "观点二：ToC 高端个人飞行汽车（如陆地航母）商业变现更快",
                         "conDesc": "中东 600 台订单与国内预订数据表明，面向飞行营地与户外玩家的个人飞行汽车能够快速形成销售规模。",
-                        "a1Verdict": "★ A1 新闻部观察：中国主机厂正在形成“B端无人驾驶空中巴士（亿航/峰飞/沃飞）+ C端分体式越野飞行车（小鹏汇天）”的双轨并行格局。"
+                        "a1Verdict": "📌 AF1新闻部总结：中国主机厂正在形成“B端无人驾驶空中巴士（亿航/峰飞/沃飞）+ C端分体式越野飞行车（小鹏汇天）”的双轨并行格局。"
                     },
                     {
                         "id": "compliance_calc",
-                        "label": "💰 四大商业应用场景",
+                        "label": "📋 落地实施指南",
                         "steps": [
                             {"code": "场景 01 · 5A景区低空游览", "status": "已商业化", "tip": "采用已获 OC 证机型（如 EH216-S），配合标准化起降场实现高频观光飞行。"},
                             {"code": "场景 02 · 跨海与海岛高值物流", "status": "高频刚需", "tip": "采用吨级货运 eVTOL（如峰飞 V2000CG），运输生鲜、医疗物资与高价值精密件。"},
@@ -272,7 +272,7 @@ def build_builtin_creative_article(top_cat: str, crawled_context: list, today_st
         "category": top_cat,
         "isOfficial": True,
         "isNewsroomDaily": True,
-        "publishSlot": "A1新闻部",
+        "publishSlot": "AF1新闻部",
         "creativeFormat": tpl["creativeFormat"],
         "title": tpl["title"],
         "author": tpl["author"],
@@ -281,7 +281,7 @@ def build_builtin_creative_article(top_cat: str, crawled_context: list, today_st
         "summary": tpl["summary"],
         "body": tpl["body"],
         "creativeWidget": tpl["creativeWidget"],
-        "tags": ["A1新闻部", cat_name, "深度专栏"],
+        "tags": ["AF1新闻部", cat_name, "深度专栏"],
         "sources": matched_sources if matched_sources else [
             {"title": "国家发改委设“低空司”与地方立法加速分析", "url": "https://www.zzyuam.com/news/detail/110ac5ced3770ff29b5fdbea86d5b62a"},
             {"title": "飞行汽车之家：中国eVTOL整机公司创始人及代表机型对比", "url": "https://flyingcarevtol.com/news/4613"}
@@ -310,16 +310,16 @@ def main():
             "category": top_cat,
             "isOfficial": True,
             "isNewsroomDaily": True,
-            "publishSlot": "A1新闻部",
+            "publishSlot": "AF1新闻部",
             "creativeFormat": llm_article.get("creativeFormat", "深度专题互动看板"),
             "title": llm_article["title"],
-            "author": "A1 新闻部",
+            "author": "AF1新闻部",
             "date": today_str,
             "readTime": llm_article.get("readTime", "9 分钟深度阅读"),
             "summary": llm_article["summary"],
             "body": llm_article["body"],
             "creativeWidget": llm_article.get("creativeWidget"),
-            "tags": llm_article.get("tags", ["A1新闻部", "深度专栏"]),
+            "tags": llm_article.get("tags", ["AF1新闻部", "深度专栏"]),
             "sources": crawled_today[0].get("sources", []) if crawled_today else []
         }
     else:

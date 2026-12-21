@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-A1 空中商城 · 每日品牌官网产品与价格自动巡检同步脚本 (scripts/daily_mall_updater.py)
+AF1 空中商城 · 每日品牌官网产品与价格自动巡检同步脚本 (scripts/daily_mall_updater.py)
 每日随 GitHub Actions 自动运行：
 1. 巡检八大合作主机厂（DJI 大疆、道通智能、极飞科技、纵横股份、亿航智能、小鹏汇天、峰飞航空、沃飞长空）官方商城及产品发布源；
 2. 校验各产品官方链接可用性、最新参考价格、套装配置与适航/量产状态；

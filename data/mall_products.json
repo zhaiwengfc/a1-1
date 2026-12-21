@@ -2,7 +2,7 @@
   "meta": {
     "moduleName": "A1 · 02 空中商城",
     "lastUpdatedDate": "2026-12-21",
-    "totalProducts": 14,
+    "totalProducts": 21,
     "partnerBrands": [
       "DJI 大疆",
       "道通智能 Autel",
@@ -11,11 +11,495 @@
       "亿航智能 EHang",
       "小鹏汇天 AeroHT",
       "峰飞航空 AutoFlight",
-      "沃飞长空 Aerofugia"
-    ],
-    "latestMarketSignal": "25秒极速换电开启低空新基建 大疆机场4正式发布 - 紫牛新闻"
+      "沃飞长空 Aerofugia",
+      "影翎 Antigravity"
+    ]
   },
   "products": [
+    {
+      "id": "dji-mini-5-pro",
+      "name": "DJI Mini 5 Pro",
+      "subtitle": "一英寸 5000 万像素大底 · 夜景级全向激光避障迷你旗舰",
+      "brand": "DJI 大疆",
+      "brandKey": "dji",
+      "usage": "航拍影像",
+      "tier": "消费级",
+      "weightClass": "微型",
+      "price": 4788,
+      "priceDisplay": "¥4,788 起",
+      "priceBucket": "under-1w",
+      "image": "https://se-cdn.djiits.com/tpc/uploads/spu/cover/be56c49e74ff1f62dd403ee3a4986586@ultra.png",
+      "fallbackImage": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20640%20400%22%3E%0A%20%20%3Crect%20width%3D%22640%22%20height%3D%22400%22%20rx%3D%2224%22%20fill%3D%22%23F8FAFC%22/%3E%0A%20%20%3Ccircle%20cx%3D%22320%22%20cy%3D%22185%22%20r%3D%2295%22%20fill%3D%22%230284C7%22%20fill-opacity%3D%220.10%22/%3E%0A%20%20%3Cpath%20d%3D%22M190%20190%20L320%20140%20L450%20190%20L320%20218%20Z%22%20fill%3D%22%230284C7%22%20fill-opacity%3D%220.22%22%20stroke%3D%22%230284C7%22%20stroke-width%3D%225%22%20stroke-linejoin%3D%22round%22/%3E%0A%20%20%3Ccircle%20cx%3D%22215%22%20cy%3D%22160%22%20r%3D%2224%22%20fill%3D%22none%22%20stroke%3D%22%230284C7%22%20stroke-width%3D%225%22/%3E%0A%20%20%3Ccircle%20cx%3D%22425%22%20cy%3D%22160%22%20r%3D%2224%22%20fill%3D%22none%22%20stroke%3D%22%230284C7%22%20stroke-width%3D%225%22/%3E%0A%20%20%3Ccircle%20cx%3D%22235%22%20cy%3D%22222%22%20r%3D%2220%22%20fill%3D%22none%22%20stroke%3D%22%230284C7%22%20stroke-width%3D%225%22/%3E%0A%20%20%3Ccircle%20cx%3D%22405%22%20cy%3D%22222%22%20r%3D%2220%22%20fill%3D%22none%22%20stroke%3D%22%230284C7%22%20stroke-width%3D%225%22/%3E%0A%20%20%3Ctext%20x%3D%22320%22%20y%3D%22305%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%20font-size%3D%2222%22%20font-weight%3D%22700%22%20fill%3D%22%231D1D1F%22%3EDJI%20Mini%205%20Pro%3C/text%3E%0A%20%20%3Ctext%20x%3D%22320%22%20y%3D%22338%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%20font-size%3D%2215%22%20font-weight%3D%22600%22%20fill%3D%22%236E6E73%22%3EDJI%20%E5%A4%A7%E7%96%86%3C/text%3E%0A%3C/svg%3E",
+      "officialUrl": "https://www.dji.com/cn/mini-5-pro",
+      "intro": "Mini 系列首次采用 1 英寸 5000 万像素 CMOS 传感器与 f/1.8 大光圈，机身正面搭载前视激光雷达实现夜景级全向主动避障，支持 225° 云台横滚旋转、内置 42GB 存储与最长 52 分钟长续航。",
+      "packages": [
+        {
+          "name": "标准套装 (DJI RC-N3)",
+          "price": "¥4,788",
+          "desc": "含 DJI Mini 5 Pro 主机、RC-N3 遥控器、1 块标准智能飞行电池及备用桨叶。"
+        },
+        {
+          "name": "畅飞套装 (DJI RC 2)",
+          "price": "¥6,488",
+          "desc": "含主机、DJI RC 2 带屏遥控器、3 块智能飞行电池、双向充电管家及单肩包。"
+        },
+        {
+          "name": "长续航畅飞套装 (DJI RC 2)",
+          "price": "¥7,188",
+          "desc": "含主机、DJI RC 2 及 3 块长续航电池，单电续航最长可达 52 分钟。"
+        }
+      ],
+      "highlights": [
+        {
+          "title": "1 英寸 5000 万像素大底主摄",
+          "desc": "f/1.8 大光圈，支持 10-bit H.265 录制及 D-Log M / HLG 色彩模式，暗光夜景表现媲美旗舰机。"
+        },
+        {
+          "title": "前视激光雷达夜景级全向避障",
+          "desc": "机身正面配备前视激光雷达并融合全向视觉，弱光环境下亦可精准识别障碍物与智能返航。"
+        },
+        {
+          "title": "225° 旋转云台与全向智能跟随",
+          "desc": "支持无损竖拍与 225° 创意横滚运镜，开阔场景跟随速度最高达 15 米/秒。"
+        },
+        {
+          "title": "O4+ 20 公里图传与 42GB 内置存储",
+          "desc": "支持 20 公里 10-bit O4+ 图传及蓝牙唤醒 Wi-Fi 6 百兆高速快传。"
+        }
+      ],
+      "specs": [
+        {
+          "label": "主相机传感器",
+          "value": "1 英寸 5000 万像素 CMOS (f/1.8)"
+        },
+        {
+          "label": "最长飞行时间",
+          "value": "36 分钟（标配）/ 52 分钟（长续航）"
+        },
+        {
+          "label": "图传距离",
+          "value": "20 公里 DJI O4+ 10-bit 图传"
+        },
+        {
+          "label": "机载存储与避障",
+          "value": "内置 42GB · 前视激光雷达全向避障"
+        }
+      ],
+      "gallery": [
+        {
+          "label": "DJI Mini 5 Pro 官图预览",
+          "url": "https://se-cdn.djiits.com/tpc/uploads/spu/cover/be56c49e74ff1f62dd403ee3a4986586@ultra.png"
+        }
+      ],
+      "lastVerifiedDate": "2026-12-21"
+    },
+    {
+      "id": "antigravity-a1",
+      "name": "影翎 Antigravity A1",
+      "subtitle": "影石联合研发 · 全球首款 249g 8K 360° 全景沉浸式无人机",
+      "brand": "影翎 Antigravity",
+      "brandKey": "antigravity",
+      "usage": "航拍影像",
+      "tier": "消费级",
+      "weightClass": "微型",
+      "price": 6799,
+      "priceDisplay": "¥6,799 起",
+      "priceBucket": "under-1w",
+      "image": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20640%20400%22%3E%0A%20%20%3Crect%20width%3D%22640%22%20height%3D%22400%22%20rx%3D%2224%22%20fill%3D%22%23F8FAFC%22/%3E%0A%20%20%3Ccircle%20cx%3D%22320%22%20cy%3D%22185%22%20r%3D%2295%22%20fill%3D%22%237C3AED%22%20fill-opacity%3D%220.10%22/%3E%0A%20%20%3Cpath%20d%3D%22M190%20190%20L320%20140%20L450%20190%20L320%20218%20Z%22%20fill%3D%22%237C3AED%22%20fill-opacity%3D%220.22%22%20stroke%3D%22%237C3AED%22%20stroke-width%3D%225%22%20stroke-linejoin%3D%22round%22/%3E%0A%20%20%3Ccircle%20cx%3D%22215%22%20cy%3D%22160%22%20r%3D%2224%22%20fill%3D%22none%22%20stroke%3D%22%237C3AED%22%20stroke-width%3D%225%22/%3E%0A%20%20%3Ccircle%20cx%3D%22425%22%20cy%3D%22160%22%20r%3D%2224%22%20fill%3D%22none%22%20stroke%3D%22%237C3AED%22%20stroke-width%3D%225%22/%3E%0A%20%20%3Ccircle%20cx%3D%22235%22%20cy%3D%22222%22%20r%3D%2220%22%20fill%3D%22none%22%20stroke%3D%22%237C3AED%22%20stroke-width%3D%225%22/%3E%0A%20%20%3Ccircle%20cx%3D%22405%22%20cy%3D%22222%22%20r%3D%2220%22%20fill%3D%22none%22%20stroke%3D%22%237C3AED%22%20stroke-width%3D%225%22/%3E%0A%20%20%3Ctext%20x%3D%22320%22%20y%3D%22305%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%20font-size%3D%2222%22%20font-weight%3D%22700%22%20fill%3D%22%231D1D1F%22%3EAntigravity%20A1%208K%20%E5%85%A8%E6%99%AF%E6%97%A0%E4%BA%BA%E6%9C%BA%3C/text%3E%0A%20%20%3Ctext%20x%3D%22320%22%20y%3D%22338%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%20font-size%3D%2215%22%20font-weight%3D%22600%22%20fill%3D%22%236E6E73%22%3E%E5%BD%B1%E7%BF%8E%20Antigravity%20%C2%B7%20%E5%BD%B1%E7%9F%B3%E8%81%94%E5%90%88%E7%A0%94%E5%8F%91%3C/text%3E%0A%3C/svg%3E",
+      "fallbackImage": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20640%20400%22%3E%0A%20%20%3Crect%20width%3D%22640%22%20height%3D%22400%22%20rx%3D%2224%22%20fill%3D%22%23F8FAFC%22/%3E%0A%20%20%3Ccircle%20cx%3D%22320%22%20cy%3D%22185%22%20r%3D%2295%22%20fill%3D%22%237C3AED%22%20fill-opacity%3D%220.10%22/%3E%0A%20%20%3Cpath%20d%3D%22M190%20190%20L320%20140%20L450%20190%20L320%20218%20Z%22%20fill%3D%22%237C3AED%22%20fill-opacity%3D%220.22%22%20stroke%3D%22%237C3AED%22%20stroke-width%3D%225%22%20stroke-linejoin%3D%22round%22/%3E%0A%20%20%3Ccircle%20cx%3D%22215%22%20cy%3D%22160%22%20r%3D%2224%22%20fill%3D%22none%22%20stroke%3D%22%237C3AED%22%20stroke-width%3D%225%22/%3E%0A%20%20%3Ccircle%20cx%3D%22425%22%20cy%3D%22160%22%20r%3D%2224%22%20fill%3D%22none%22%20stroke%3D%22%237C3AED%22%20stroke-width%3D%225%22/%3E%0A%20%20%3Ccircle%20cx%3D%22235%22%20cy%3D%22222%22%20r%3D%2220%22%20fill%3D%22none%22%20stroke%3D%22%237C3AED%22%20stroke-width%3D%225%22/%3E%0A%20%20%3Ccircle%20cx%3D%22405%22%20cy%3D%22222%22%20r%3D%2220%22%20fill%3D%22none%22%20stroke%3D%22%237C3AED%22%20stroke-width%3D%225%22/%3E%0A%20%20%3Ctext%20x%3D%22320%22%20y%3D%22305%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%20font-size%3D%2222%22%20font-weight%3D%22700%22%20fill%3D%22%231D1D1F%22%3EAntigravity%20A1%3C/text%3E%0A%20%20%3Ctext%20x%3D%22320%22%20y%3D%22338%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%20font-size%3D%2215%22%20font-weight%3D%22600%22%20fill%3D%22%236E6E73%22%3E%E5%BD%B1%E7%BF%8E%20Antigravity%3C/text%3E%0A%3C/svg%3E",
+      "officialUrl": "https://www.antigravity.tech/cn/drone/antigravity-a1/buy",
+      "intro": "影石 Insta360 联合研发的全球首款 8K 全景无人机，将 360° 全景影像、90° 视场角 Micro-OLED 沉浸式飞行与全向主动避障融合进 249 克可折叠轻量机身；现已全面拓展体感操控、双摇杆经典遥控器与腕上跟拍三大系列。",
+      "packages": [
+        {
+          "name": "全景飞行标准套装",
+          "price": "¥6,799",
+          "desc": "含影翎 A1 主机、体感遥控器、Antigravity Vision 飞行眼镜及标准电池（24 分钟续航，官网支持限时以旧换新至高补贴 1,000 元）。"
+        },
+        {
+          "name": "经典遥控器套装（新品）",
+          "price": "¥8,499",
+          "desc": "配备双摇杆经典遥控器、飞行眼镜及 4G 图传增强模块，面向经验飞手与专业航拍精准运镜（单配遥控器+4G模块 ¥699）。"
+        },
+        {
+          "name": "跟拍套装（新品）",
+          "price": "官网直选",
+          "desc": "配备遥控手表与遥控指环，腕上一点即自动跟拍，解放双手打造日常随行空中伙伴。"
+        },
+        {
+          "name": "长续航探索版",
+          "price": "¥8,499 起",
+          "desc": "配备高容量长续航电池组（最长 39 分钟续航）、充电管家及全套旅行收纳配件。"
+        }
+      ],
+      "highlights": [
+        {
+          "title": "8K 360° 全景无死角拍摄",
+          "desc": "先飞后构图，后期可自由切换小行星、第一视角与跟拍视角，降低复杂运镜门槛。"
+        },
+        {
+          "title": "249g 轻量化折叠机身",
+          "desc": "低于 250 克微型无人机门槛，折叠收纳随行，国内外旅行起飞更省心。"
+        },
+        {
+          "title": "双重体感操控与虚拟试飞场",
+          "desc": "支持直观体感指向飞行并内置虚拟试飞场，新手也能快速掌握沉浸式航拍。"
+        }
+      ],
+      "specs": [
+        {
+          "label": "起飞重量",
+          "value": "249 g（标准电池 · 可折叠微型机身）"
+        },
+        {
+          "label": "影像规格",
+          "value": "8K 30fps / 5.2K 60fps 360° 全景双镜头"
+        },
+        {
+          "label": "续航时间",
+          "value": "标准电池 24 分钟 / 长续航电池 39 分钟"
+        },
+        {
+          "label": "操控方式",
+          "value": "体感操控 / 双摇杆经典遥控 / 腕上跟拍手表+指环"
+        },
+        {
+          "label": "安全与显示",
+          "value": "全向主动避障 · 90° Micro-OLED 飞行眼镜"
+        }
+      ],
+      "gallery": [
+        {
+          "label": "影翎 Antigravity A1 机型示意",
+          "url": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20640%20400%22%3E%0A%20%20%3Crect%20width%3D%22640%22%20height%3D%22400%22%20rx%3D%2224%22%20fill%3D%22%23F8FAFC%22/%3E%0A%20%20%3Ccircle%20cx%3D%22320%22%20cy%3D%22185%22%20r%3D%2295%22%20fill%3D%22%237C3AED%22%20fill-opacity%3D%220.10%22/%3E%0A%20%20%3Cpath%20d%3D%22M190%20190%20L320%20140%20L450%20190%20L320%20218%20Z%22%20fill%3D%22%237C3AED%22%20fill-opacity%3D%220.22%22%20stroke%3D%22%237C3AED%22%20stroke-width%3D%225%22%20stroke-linejoin%3D%22round%22/%3E%0A%20%20%3Ccircle%20cx%3D%22215%22%20cy%3D%22160%22%20r%3D%2224%22%20fill%3D%22none%22%20stroke%3D%22%237C3AED%22%20stroke-width%3D%225%22/%3E%0A%20%20%3Ccircle%20cx%3D%22425%22%20cy%3D%22160%22%20r%3D%2224%22%20fill%3D%22none%22%20stroke%3D%22%237C3AED%22%20stroke-width%3D%225%22/%3E%0A%20%20%3Ccircle%20cx%3D%22235%22%20cy%3D%22222%22%20r%3D%2220%22%20fill%3D%22none%22%20stroke%3D%22%237C3AED%22%20stroke-width%3D%225%22/%3E%0A%20%20%3Ccircle%20cx%3D%22405%22%20cy%3D%22222%22%20r%3D%2220%22%20fill%3D%22none%22%20stroke%3D%22%237C3AED%22%20stroke-width%3D%225%22/%3E%0A%20%20%3Ctext%20x%3D%22320%22%20y%3D%22305%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%20font-size%3D%2222%22%20font-weight%3D%22700%22%20fill%3D%22%231D1D1F%22%3EAntigravity%20A1%3C/text%3E%0A%20%20%3Ctext%20x%3D%22320%22%20y%3D%22338%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%20font-size%3D%2215%22%20font-weight%3D%22600%22%20fill%3D%22%236E6E73%22%3E%E5%BD%B1%E7%BF%8E%20Antigravity%3C/text%3E%0A%3C/svg%3E"
+        }
+      ],
+      "lastVerifiedDate": "2026-12-21"
+    },
+    {
+      "id": "dji-matrice-5t",
+      "name": "DJI Matrice 5T",
+      "subtitle": "全场景轻型行业旗舰 · 首款标配激光雷达+毫米波雷达行业机",
+      "brand": "DJI 大疆",
+      "brandKey": "dji",
+      "usage": "巡检安防",
+      "tier": "工业级",
+      "weightClass": "轻型",
+      "price": 57488,
+      "priceDisplay": "¥57,488 起",
+      "priceBucket": "5w-50w",
+      "image": "https://www-cdn.djiits.com/cms/uploads/e2f81a8788ed614eed5f77cd06fec299@374*374.png",
+      "fallbackImage": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20640%20400%22%3E%0A%20%20%3Crect%20width%3D%22640%22%20height%3D%22400%22%20rx%3D%2224%22%20fill%3D%22%23F8FAFC%22/%3E%0A%20%20%3Ccircle%20cx%3D%22320%22%20cy%3D%22185%22%20r%3D%2295%22%20fill%3D%22%23059669%22%20fill-opacity%3D%220.10%22/%3E%0A%20%20%3Cpath%20d%3D%22M190%20190%20L320%20140%20L450%20190%20L320%20218%20Z%22%20fill%3D%22%23059669%22%20fill-opacity%3D%220.22%22%20stroke%3D%22%23059669%22%20stroke-width%3D%225%22%20stroke-linejoin%3D%22round%22/%3E%0A%20%20%3Ccircle%20cx%3D%22215%22%20cy%3D%22160%22%20r%3D%2224%22%20fill%3D%22none%22%20stroke%3D%22%23059669%22%20stroke-width%3D%225%22/%3E%0A%20%20%3Ccircle%20cx%3D%22425%22%20cy%3D%22160%22%20r%3D%2224%22%20fill%3D%22none%22%20stroke%3D%22%23059669%22%20stroke-width%3D%225%22/%3E%0A%20%20%3Ccircle%20cx%3D%22235%22%20cy%3D%22222%22%20r%3D%2220%22%20fill%3D%22none%22%20stroke%3D%22%23059669%22%20stroke-width%3D%225%22/%3E%0A%20%20%3Ccircle%20cx%3D%22405%22%20cy%3D%22222%22%20r%3D%2220%22%20fill%3D%22none%22%20stroke%3D%22%23059669%22%20stroke-width%3D%225%22/%3E%0A%20%20%3Ctext%20x%3D%22320%22%20y%3D%22305%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%20font-size%3D%2222%22%20font-weight%3D%22700%22%20fill%3D%22%231D1D1F%22%3EDJI%20Matrice%205T%3C/text%3E%0A%20%20%3Ctext%20x%3D%22320%22%20y%3D%22338%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%20font-size%3D%2215%22%20font-weight%3D%22600%22%20fill%3D%22%236E6E73%22%3EDJI%20%E5%A4%A7%E7%96%86%E8%A1%8C%E4%B8%9A%E5%BA%94%E7%94%A8%3C/text%3E%0A%3C/svg%3E",
+      "officialUrl": "https://store.dji.com/cn/product/dji-matrice-5t-worry-free-plus-combo",
+      "intro": "2026 年 11 月 5 日发布的全新全场景轻型行业旗舰，大疆首次在轻型行业无人机上标配激光雷达、毫米波雷达与全彩全向视觉感知系统，面向电力巡检、应急搜救与公共安全等高复杂度作业。",
+      "packages": [
+        {
+          "name": "DJI Matrice 5T 无忧旗舰版套装",
+          "price": "¥57,488",
+          "desc": "含 Matrice 5T 行业主机、专业带屏遥控器、行业智能电池及官方无忧保障服务。"
+        }
+      ],
+      "highlights": [
+        {
+          "title": "三传感器融合全向感知",
+          "desc": "轻型行业机首次标配激光雷达 + 毫米波雷达 + 全彩全向视觉，复杂导线与夜间避障能力大幅跃升。"
+        },
+        {
+          "title": "全场景多载荷协同",
+          "desc": "集广角、长焦、热成像红外与激光测距能力于一体，单架次覆盖巡检、侦察与精准定位。"
+        },
+        {
+          "title": "轻型便携快速展开",
+          "desc": "兼顾旗舰级感知冗余与单兵便携部署效率，适配应急消防与高海拔电网作业。"
+        }
+      ],
+      "specs": [
+        {
+          "label": "官方发布时间",
+          "value": "2026 年 11 月 5 日"
+        },
+        {
+          "label": "感知避障系统",
+          "value": "激光雷达 + 毫米波雷达 + 全彩全向视觉"
+        },
+        {
+          "label": "官方定价",
+          "value": "¥57,488（无忧旗舰版套装）"
+        },
+        {
+          "label": "适用场景",
+          "value": "电力巡检 / 应急救援 / 公共安防"
+        }
+      ],
+      "gallery": [
+        {
+          "label": "DJI Matrice 5T 行业系列参考图",
+          "url": "https://www-cdn.djiits.com/cms/uploads/e2f81a8788ed614eed5f77cd06fec299@374*374.png"
+        }
+      ],
+      "lastVerifiedDate": "2026-12-21"
+    },
+    {
+      "id": "dji-dock-4",
+      "name": "大疆机场 4 (DJI Dock 4 + Matrice 5TD)",
+      "subtitle": "25 秒自动换电无人值守平台 · 98.4% 任务占空比低空新基建",
+      "brand": "DJI 大疆",
+      "brandKey": "dji",
+      "usage": "巡检安防",
+      "tier": "工业级",
+      "weightClass": "中型",
+      "price": 167999,
+      "priceDisplay": "¥167,999 起",
+      "priceBucket": "5w-50w",
+      "image": "https://www-cdn.djiits.com/cms/uploads/62acad1f3c66ee6b79dd4b1f37d1ab08.png",
+      "fallbackImage": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20640%20400%22%3E%0A%20%20%3Crect%20width%3D%22640%22%20height%3D%22400%22%20rx%3D%2224%22%20fill%3D%22%23F8FAFC%22/%3E%0A%20%20%3Ccircle%20cx%3D%22320%22%20cy%3D%22185%22%20r%3D%2295%22%20fill%3D%22%23059669%22%20fill-opacity%3D%220.10%22/%3E%0A%20%20%3Cpath%20d%3D%22M190%20190%20L320%20140%20L450%20190%20L320%20218%20Z%22%20fill%3D%22%23059669%22%20fill-opacity%3D%220.22%22%20stroke%3D%22%23059669%22%20stroke-width%3D%225%22%20stroke-linejoin%3D%22round%22/%3E%0A%20%20%3Ccircle%20cx%3D%22215%22%20cy%3D%22160%22%20r%3D%2224%22%20fill%3D%22none%22%20stroke%3D%22%23059669%22%20stroke-width%3D%225%22/%3E%0A%20%20%3Ccircle%20cx%3D%22425%22%20cy%3D%22160%22%20r%3D%2224%22%20fill%3D%22none%22%20stroke%3D%22%23059669%22%20stroke-width%3D%225%22/%3E%0A%20%20%3Ccircle%20cx%3D%22235%22%20cy%3D%22222%22%20r%3D%2220%22%20fill%3D%22none%22%20stroke%3D%22%23059669%22%20stroke-width%3D%225%22/%3E%0A%20%20%3Ccircle%20cx%3D%22405%22%20cy%3D%22222%22%20r%3D%2220%22%20fill%3D%22none%22%20stroke%3D%22%23059669%22%20stroke-width%3D%225%22/%3E%0A%20%20%3Ctext%20x%3D%22320%22%20y%3D%22305%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%20font-size%3D%2222%22%20font-weight%3D%22700%22%20fill%3D%22%231D1D1F%22%3E%E5%A4%A7%E7%96%86%E6%9C%BA%E5%9C%BA%204%20%28Dock%204%29%3C/text%3E%0A%20%20%3Ctext%20x%3D%22320%22%20y%3D%22338%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%20font-size%3D%2215%22%20font-weight%3D%22600%22%20fill%3D%22%236E6E73%22%3EDJI%20%E5%A4%A7%E7%96%86%E8%A1%8C%E4%B8%9A%E5%BA%94%E7%94%A8%3C/text%3E%0A%3C/svg%3E",
+      "officialUrl": "https://www.dji.com/cn/media-center/announcements/dji-release-dock-4",
+      "intro": "2026 年 10 月 14 日发布的大疆首款自动换电无人值守平台，配套六模组 Matrice 5TD 无人机，以 25 秒自动换电、45 秒再起飞突破传统原位充电等待瓶颈，单架次续航 59 分钟、作业半径 10 公里。",
+      "packages": [
+        {
+          "name": "大疆机场 4 标准硬件套装",
+          "price": "¥167,999",
+          "desc": "包含 DJI Dock 4 自动换电机场主机、DJI Matrice 5TD 无人机及 DJI O4 地面站（软件与部署另计）。"
+        }
+      ],
+      "highlights": [
+        {
+          "title": "25 秒自动换电 · 持续在岗",
+          "desc": "由原位充电升级为机械自动换电，45 秒即可再次起飞，任务占空比高达 98.4%。"
+        },
+        {
+          "title": "59 分钟长续航与 10 公里作业半径",
+          "desc": "宽温域支持 -40℃ 至 50℃ 全天候部署，整机空重 66 公斤，适配电力、林草与城市治理。"
+        },
+        {
+          "title": "全链路机载 AI 识别",
+          "desc": "Matrice 5TD 支持 17 种机载端目标检测、400 米辨车牌与 3 公里精准定位。"
+        }
+      ],
+      "specs": [
+        {
+          "label": "补能与出动间隔",
+          "value": "25 秒自动换电 / 45 秒再起飞"
+        },
+        {
+          "label": "单架次续航 / 半径",
+          "value": "59 分钟 / 10 公里作业半径"
+        },
+        {
+          "label": "运行温域 / 占空比",
+          "value": "-40℃ 至 50℃ / 任务占空比 98.4%"
+        },
+        {
+          "label": "配套无人机",
+          "value": "DJI Matrice 5TD（17 种 AI 目标检测）"
+        }
+      ],
+      "gallery": [
+        {
+          "label": "大疆机场 4 平台参考图",
+          "url": "https://www-cdn.djiits.com/cms/uploads/62acad1f3c66ee6b79dd4b1f37d1ab08.png"
+        }
+      ],
+      "lastVerifiedDate": "2026-12-21"
+    },
+    {
+      "id": "xag-p200-2026",
+      "name": "极飞科技 P200（2026 款）农业无人飞机",
+      "subtitle": "85L 药箱 · 150L 播撒料箱 · 4D 成像雷达全能智慧农业旗舰",
+      "brand": "极飞科技 XAG",
+      "brandKey": "xag",
+      "usage": "农林植保",
+      "tier": "工业级",
+      "weightClass": "大型",
+      "price": 43999,
+      "priceDisplay": "¥43,999 起",
+      "priceBucket": "1w-5w",
+      "image": "https://static.xag.cn/img/products2024/p150/phone/p150-header.png?imageMogr2/format/webp",
+      "fallbackImage": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20640%20400%22%3E%0A%20%20%3Crect%20width%3D%22640%22%20height%3D%22400%22%20rx%3D%2224%22%20fill%3D%22%23F8FAFC%22/%3E%0A%20%20%3Ccircle%20cx%3D%22320%22%20cy%3D%22185%22%20r%3D%2295%22%20fill%3D%22%23EA580C%22%20fill-opacity%3D%220.10%22/%3E%0A%20%20%3Cpath%20d%3D%22M190%20190%20L320%20140%20L450%20190%20L320%20218%20Z%22%20fill%3D%22%23EA580C%22%20fill-opacity%3D%220.22%22%20stroke%3D%22%23EA580C%22%20stroke-width%3D%225%22%20stroke-linejoin%3D%22round%22/%3E%0A%20%20%3Ccircle%20cx%3D%22215%22%20cy%3D%22160%22%20r%3D%2224%22%20fill%3D%22none%22%20stroke%3D%22%23EA580C%22%20stroke-width%3D%225%22/%3E%0A%20%20%3Ccircle%20cx%3D%22425%22%20cy%3D%22160%22%20r%3D%2224%22%20fill%3D%22none%22%20stroke%3D%22%23EA580C%22%20stroke-width%3D%225%22/%3E%0A%20%20%3Ccircle%20cx%3D%22235%22%20cy%3D%22222%22%20r%3D%2220%22%20fill%3D%22none%22%20stroke%3D%22%23EA580C%22%20stroke-width%3D%225%22/%3E%0A%20%20%3Ccircle%20cx%3D%22405%22%20cy%3D%22222%22%20r%3D%2220%22%20fill%3D%22none%22%20stroke%3D%22%23EA580C%22%20stroke-width%3D%225%22/%3E%0A%20%20%3Ctext%20x%3D%22320%22%20y%3D%22305%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%20font-size%3D%2222%22%20font-weight%3D%22700%22%20fill%3D%22%231D1D1F%22%3E%E6%9E%81%E9%A3%9E%20P200%20%282026%20%E6%AC%BE%29%3C/text%3E%0A%20%20%3Ctext%20x%3D%22320%22%20y%3D%22338%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%20font-size%3D%2215%22%20font-weight%3D%22600%22%20fill%3D%22%236E6E73%22%3E%E6%9E%81%E9%A3%9E%E7%A7%91%E6%8A%80%20XAG%3C/text%3E%0A%3C/svg%3E",
+      "officialUrl": "https://www.xa.com/p200-2026",
+      "intro": "极飞新一代 2026 款大载重智慧农业旗舰，集成睿喷 6、睿播 6、睿运 3 与农田航测四合一能力；配备 85 升药箱、150 升超大料箱与 4D 成像毫米波雷达，全面替代上一代重型植保机型。",
+      "packages": [
+        {
+          "name": "P200 标准套装（丰收助力价）",
+          "price": "¥43,999",
+          "desc": "市场指导价 ¥58,999，含 P200 飞行平台、SuperX 5 Infinity 飞控及基础作业模块。"
+        },
+        {
+          "name": "P200 旗舰套装（丰收助力价）",
+          "price": "¥47,999",
+          "desc": "市场指导价 ¥62,999，含旗舰高亮遥控器、增强喷播组件与高倍率电池快充配套。"
+        }
+      ],
+      "highlights": [
+        {
+          "title": "睿喷 6 超大流量雾化",
+          "desc": "85 升标准药箱，标配 42 升/分钟流量，选配四喷头可达 52 升/分钟，60–500 微米细腻雾化。"
+        },
+        {
+          "title": "睿播 6 与 400kg/min 高速下料",
+          "desc": "150 升双边加料超大料箱，10 米有效播幅、13.8 米/秒作业速度，满足播撒投饲重载需求。"
+        },
+        {
+          "title": "4D 成像雷达 + AI/AR 避障",
+          "desc": "1.5–100 米全天候探测，结合 500 万像素广域视觉与一控双机，山地果园自主绕障更稳。"
+        }
+      ],
+      "specs": [
+        {
+          "label": "药箱 / 料箱容量",
+          "value": "85 L 标准药箱 / 150 L 超大料箱"
+        },
+        {
+          "label": "最大流量 / 下料量",
+          "value": "52 L/min（4喷头）/ 400 kg/min"
+        },
+        {
+          "label": "避障感知系统",
+          "value": "4D 成像雷达 (1.5-100m) + 视觉融合"
+        },
+        {
+          "label": "快充与防护",
+          "value": "最快 8 分钟充满 · IPX6K 整机水洗"
+        }
+      ],
+      "gallery": [
+        {
+          "label": "极飞 P200 农业无人飞机参考图",
+          "url": "https://static.xag.cn/img/products2024/p150/phone/p150-header.png?imageMogr2/format/webp"
+        }
+      ],
+      "lastVerifiedDate": "2026-12-21"
+    },
+    {
+      "id": "autoflight-v5000-tianjilong",
+      "name": "峰飞航空 V5000“天际龙”",
+      "subtitle": "5.7 吨级“1+9”十座载人 eVTOL · 混动版 1500 公里空中公务机",
+      "brand": "峰飞航空 AutoFlight",
+      "brandKey": "autoflight",
+      "usage": "城际/文旅载人",
+      "tier": "eVTOL/飞行汽车",
+      "weightClass": "大型",
+      "price": 10000000,
+      "priceDisplay": "机构询价 (1+9座)",
+      "priceBucket": "over-50w",
+      "image": "https://evtol.news/__media/Aircraft%20Directory%20Images%20Lift%20plus%20Cruise/Autoflight%20V1500M/Autoflight-V1500M-flying.jpg",
+      "fallbackImage": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20640%20400%22%3E%0A%20%20%3Crect%20width%3D%22640%22%20height%3D%22400%22%20rx%3D%2224%22%20fill%3D%22%23F8FAFC%22/%3E%0A%20%20%3Ccircle%20cx%3D%22320%22%20cy%3D%22185%22%20r%3D%2295%22%20fill%3D%22%230284C7%22%20fill-opacity%3D%220.10%22/%3E%0A%20%20%3Cpath%20d%3D%22M190%20190%20L320%20140%20L450%20190%20L320%20218%20Z%22%20fill%3D%22%230284C7%22%20fill-opacity%3D%220.22%22%20stroke%3D%22%230284C7%22%20stroke-width%3D%225%22%20stroke-linejoin%3D%22round%22/%3E%0A%20%20%3Ccircle%20cx%3D%22215%22%20cy%3D%22160%22%20r%3D%2224%22%20fill%3D%22none%22%20stroke%3D%22%230284C7%22%20stroke-width%3D%225%22/%3E%0A%20%20%3Ccircle%20cx%3D%22425%22%20cy%3D%22160%22%20r%3D%2224%22%20fill%3D%22none%22%20stroke%3D%22%230284C7%22%20stroke-width%3D%225%22/%3E%0A%20%20%3Ccircle%20cx%3D%22235%22%20cy%3D%22222%22%20r%3D%2220%22%20fill%3D%22none%22%20stroke%3D%22%230284C7%22%20stroke-width%3D%225%22/%3E%0A%20%20%3Ccircle%20cx%3D%22405%22%20cy%3D%22222%22%20r%3D%2220%22%20fill%3D%22none%22%20stroke%3D%22%230284C7%22%20stroke-width%3D%225%22/%3E%0A%20%20%3Ctext%20x%3D%22320%22%20y%3D%22305%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%20font-size%3D%2222%22%20font-weight%3D%22700%22%20fill%3D%22%231D1D1F%22%3EV5000%20%E5%A4%A9%E9%99%85%E9%BE%99%20%281%2B9%E5%BA%A7%29%3C/text%3E%0A%20%20%3Ctext%20x%3D%22320%22%20y%3D%22338%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%20font-size%3D%2215%22%20font-weight%3D%22600%22%20fill%3D%22%236E6E73%22%3E%E5%B3%B0%E9%A3%9E%E8%88%AA%E7%A9%BA%20AutoFlight%3C/text%3E%0A%3C/svg%3E",
+      "officialUrl": "https://www.autoflight.com/cn/",
+      "intro": "2026 年 12 月 8 日第十六届中国航展正式发布的 5 吨级十座载人 eVTOL，最大起飞重量 5.7 吨，采用“1 名飞行员 + 9 名乘客”公务机级客舱布局，提供纯电（250km）与混动（1500km）双版本。",
+      "packages": [
+        {
+          "name": "V5000 天际龙 · 纯电城际版（意向预订）",
+          "price": "机构询价",
+          "desc": "最大航程 250 公里，面向粤港澳大湾区、长三角等超级都市圈高频通勤接驳。"
+        },
+        {
+          "name": "V5000 天际龙 · 混动长航程版（意向预订）",
+          "price": "机构询价",
+          "desc": "最大航程 1500 公里，搭载宁德时代航空级动力电池，填补千公里级点到点商务出行空白。"
+        }
+      ],
+      "highlights": [
+        {
+          "title": "5.7 吨级 1+9 座直立客舱",
+          "desc": "客舱纵深 5.25 米、宽 1.8 米、过道高 1.85 米，配备洗手间与 1200 升行李舱（可装 20 个登机箱）。"
+        },
+        {
+          "title": "纯电 250km + 混动 1500km 双动力",
+          "desc": "兼顾都市圈零排放短途高频运营与跨省千公里级点到点直达能力。"
+        },
+        {
+          "title": "大幅摊薄单座公里成本",
+          "desc": "相比主流 4–6 座 eVTOL 单班运力翻倍，推动跨城商务低空出行走向常态化定价。"
+        }
+      ],
+      "specs": [
+        {
+          "label": "最大起飞重量",
+          "value": "5.7 吨（大型载人 eVTOL）"
+        },
+        {
+          "label": "座舱布局",
+          "value": "1 名飞行员 + 9 名乘客（可直立通行）"
+        },
+        {
+          "label": "最大航程",
+          "value": "纯电版 250 km / 混动版 1500 km"
+        },
+        {
+          "label": "行李舱容积",
+          "value": "1200 升（可容纳 20 个 20 寸登机箱）"
+        }
+      ],
+      "gallery": [
+        {
+          "label": "峰飞航空 V5000 天际龙参考图",
+          "url": "https://evtol.news/__media/Aircraft%20Directory%20Images%20Lift%20plus%20Cruise/Autoflight%20V1500M/Autoflight-V1500M-flying.jpg"
+        }
+      ],
+      "lastVerifiedDate": "2026-12-21"
+    },
+    {
+      "id": "xpeng-a868",
+      "name": "小鹏汇天 A868 全倾转电动飞行汽车",
+      "subtitle": "中国首款完成全尺寸样机全倾转过渡试飞的载人电动飞行汽车",
+      "brand": "小鹏汇天 AeroHT",
+      "brandKey": "xpeng",
+      "usage": "城际/文旅载人",
+      "tier": "eVTOL/飞行汽车",
+      "weightClass": "大型",
+      "price": 3000000,
+      "priceDisplay": "试飞验证 (意向关注)",
+      "priceBucket": "over-50w",
+      "image": "https://images.cdn.autocar.co.uk/sites/autocar.co.uk/files/images/car-reviews/first-drives/legacy/xpeng-aeroht-land-aircraft-carrier-wide-front.jpg",
+      "fallbackImage": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20640%20400%22%3E%0A%20%20%3Crect%20width%3D%22640%22%20height%3D%22400%22%20rx%3D%2224%22%20fill%3D%22%23F8FAFC%22/%3E%0A%20%20%3Ccircle%20cx%3D%22320%22%20cy%3D%22185%22%20r%3D%2295%22%20fill%3D%22%237C3AED%22%20fill-opacity%3D%220.10%22/%3E%0A%20%20%3Cpath%20d%3D%22M190%20190%20L320%20140%20L450%20190%20L320%20218%20Z%22%20fill%3D%22%237C3AED%22%20fill-opacity%3D%220.22%22%20stroke%3D%22%237C3AED%22%20stroke-width%3D%225%22%20stroke-linejoin%3D%22round%22/%3E%0A%20%20%3Ccircle%20cx%3D%22215%22%20cy%3D%22160%22%20r%3D%2224%22%20fill%3D%22none%22%20stroke%3D%22%237C3AED%22%20stroke-width%3D%225%22/%3E%0A%20%20%3Ccircle%20cx%3D%22425%22%20cy%3D%22160%22%20r%3D%2224%22%20fill%3D%22none%22%20stroke%3D%22%237C3AED%22%20stroke-width%3D%225%22/%3E%0A%20%20%3Ccircle%20cx%3D%22235%22%20cy%3D%22222%22%20r%3D%2220%22%20fill%3D%22none%22%20stroke%3D%22%237C3AED%22%20stroke-width%3D%225%22/%3E%0A%20%20%3Ccircle%20cx%3D%22405%22%20cy%3D%22222%22%20r%3D%2220%22%20fill%3D%22none%22%20stroke%3D%22%237C3AED%22%20stroke-width%3D%225%22/%3E%0A%20%20%3Ctext%20x%3D%22320%22%20y%3D%22305%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%20font-size%3D%2222%22%20font-weight%3D%22700%22%20fill%3D%22%231D1D1F%22%3E%E5%B0%8F%E9%B9%8F%E6%B1%87%E5%A4%A9%20A868%20%E5%85%A8%E5%80%BE%E8%BD%AC%3C/text%3E%0A%20%20%3Ctext%20x%3D%22320%22%20y%3D%22338%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%20font-size%3D%2215%22%20font-weight%3D%22600%22%20fill%3D%22%236E6E73%22%3E%E5%B0%8F%E9%B9%8F%E6%B1%87%E5%A4%A9%20AeroHT%3C/text%3E%0A%3C/svg%3E",
+      "officialUrl": "https://www.aeroht.com/",
+      "intro": "2026 年 11 月 22 日正式宣布完成全尺寸样机倾转过渡试飞，使小鹏汇天成为中国首家打通全尺寸全倾转过渡飞行的企业；全部旋翼可在垂直起降与高速固定翼平飞模态间自由切换。",
+      "packages": [
+        {
+          "name": "A868 城际商务构型（研发适航跟进）",
+          "price": "待官方公布",
+          "desc": "面向跨城高速点对点空中出行场景，目前已完成全尺寸全倾转过渡试飞，持续推进适航认证。"
+        }
+      ],
+      "highlights": [
+        {
+          "title": "全尺寸全倾转过渡试飞突破",
+          "desc": "突破垂直起降向高速固定翼平飞转换的核心气动与飞控难点，迈入国内第一梯队。"
+        },
+        {
+          "title": "全倾转高巡航效率构型",
+          "desc": "全部旋翼参与垂直升力与前飞推进，相比复合翼显著降低巡航死重、提升高速巡航效率。"
+        },
+        {
+          "title": "与“陆地航母”形成双线产品矩阵",
+          "desc": "陆地航母主攻个人探索与短途飞行，A868 瞄准中长距城际空中快线市场。"
+        }
+      ],
+      "specs": [
+        {
+          "label": "构型路线",
+          "value": "全尺寸全倾转旋翼 eVTOL"
+        },
+        {
+          "label": "最新里程碑",
+          "value": "2026-11-22 完成全倾转过渡试飞"
+        },
+        {
+          "label": "核心优势",
+          "value": "垂直起降 + 高速固定翼平飞无缝切换"
+        },
+        {
+          "label": "应用场景",
+          "value": "跨城商务通勤 / 区域空中快线"
+        }
+      ],
+      "gallery": [
+        {
+          "label": "小鹏汇天 A868 参考图",
+          "url": "https://images.cdn.autocar.co.uk/sites/autocar.co.uk/files/images/car-reviews/first-drives/legacy/xpeng-aeroht-land-aircraft-carrier-wide-front.jpg"
+        }
+      ],
+      "lastVerifiedDate": "2026-12-21"
+    },
     {
       "id": "dji-mavic-4-pro",
       "name": "DJI Mavic 4 Pro",

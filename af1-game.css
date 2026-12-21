@@ -1,0 +1,184 @@
+/* ============================================================================
+   AF1 游戏板块独立合并样式表 (af1-game.css)
+   规范说明：
+   1. 单页锁屏仅在桌面端且激活 body.af1-game-active 时生效，绝不影响主站其他板块滚动。
+   2. 纯白极简 3D 按钮与悬浮卡片覆写严格限定在 #viewAf1Game 作用域内，不污染主站黄色街机按钮。
+   3. 移动端/窄屏 (<1024px) 自动回退为纵向可滚动布局，兼容 iPhone / iPad mini 竖屏。
+   ============================================================================ */
+
+/* 仅桌面端激活游戏板块时锁定整页滚动，离开游戏板块移除该类即可恢复主站滚动 */
+@media (min-width: 1024px) {
+  html.af1-game-active,
+  body.af1-game-active {
+    height: 100%;
+    overflow: hidden;
+  }
+}
+
+/* 弹窗打开时的背景滚动锁 */
+html.af1-game-modal-lock,
+body.af1-game-modal-lock {
+  overflow: hidden;
+}
+
+/* 游戏容器在主站激活时的纯白视口布局 */
+#viewAf1Game {
+  --af1-game-font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Helvetica, Arial, sans-serif;
+  --af1-game-text-primary: #1D1D1F;
+  --af1-game-text-secondary: #424245;
+  --af1-game-text-muted: #6E6E73;
+  font-family: var(--af1-game-font);
+  color: var(--af1-game-text-primary);
+  background-color: #FFFFFF;
+}
+
+/* 作用域隔离：仅在 #viewAf1Game 内覆写纯白极简 3D 按键与三悬浮竖窗样式 */
+#viewAf1Game .arcade-btn {
+  font-family: var(--af1-game-font);
+  border: 1.5px solid #E2E8F0;
+  border-radius: 9999px;
+  background-color: #FFFFFF;
+  box-shadow: 0 3px 0 #CBD5E1, 0 4px 10px rgba(15, 23, 42, 0.05);
+  transition: transform 0.1s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.1s ease, background-color 0.14s ease, border-color 0.14s ease;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--af1-game-text-primary);
+}
+#viewAf1Game .arcade-btn:disabled { opacity: 0.48; cursor: not-allowed; }
+
+#viewAf1Game .arcade-btn-yellow {
+  background-color: #FFFFFF;
+  border-color: #1D1D1F;
+  box-shadow: 0 3.5px 0 #1D1D1F, 0 6px 14px rgba(15, 23, 42, 0.10);
+  color: #1D1D1F;
+  font-weight: 700;
+}
+#viewAf1Game .arcade-btn-cream {
+  background-color: #FFFFFF;
+  border-color: #E2E8F0;
+  box-shadow: 0 3px 0 #CBD5E1, 0 4px 10px rgba(15, 23, 42, 0.04);
+  color: var(--af1-game-text-secondary);
+}
+#viewAf1Game .arcade-btn:hover:not(:disabled) {
+  transform: translateY(-1.5px);
+  background-color: #FFFFFF;
+  border-color: #1D1D1F;
+  box-shadow: 0 4.5px 0 #1D1D1F, 0 10px 18px rgba(15, 23, 42, 0.09);
+  color: #1D1D1F;
+}
+#viewAf1Game .arcade-btn-yellow:hover:not(:disabled) {
+  background-color: #FFFFFF;
+}
+#viewAf1Game .arcade-btn:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 0.5px 0 #1D1D1F, 0 1px 3px rgba(0, 0, 0, 0.08);
+  background-color: #FFFFFF;
+  border-color: #1D1D1F;
+}
+
+#viewAf1Game .arcade-window {
+  background-color: #FFFFFF;
+  border: none;
+  border-radius: 24px;
+  box-shadow: none;
+}
+#viewAf1Game .arcade-card {
+  background-color: #FFFFFF;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 22px;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.065), 0 2px 8px rgba(15, 23, 42, 0.03);
+  transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease, border-color 0.14s ease;
+}
+
+/* AF1 游戏板块专属隔离样式（af1-game- 前缀） */
+#viewAf1Game .af1-game-tabular { font-variant-numeric: tabular-nums; }
+#viewAf1Game .af1-game-title-tight { font-weight: 700; letter-spacing: -0.02em; color: var(--af1-game-text-primary); }
+
+/* 飞行节奏三色实体按钮：绿(省电) / 蓝(均衡) / 红(强攻) */
+#viewAf1Game .af1-game-pace-eco-idle { background-color: #F0FDF4; color: #15803D; border-color: #86EFAC; box-shadow: 0 3px 0 #4ADE80; }
+#viewAf1Game .af1-game-pace-eco-active { background-color: #22C55E; color: #FFFFFF; border-color: #15803D; box-shadow: 0 3.5px 0 #15803D, 0 6px 14px rgba(34, 197, 94, 0.24); }
+#viewAf1Game .af1-game-pace-eco-active:hover:not(:disabled) { background-color: #16A34A; color: #FFFFFF; border-color: #15803D; box-shadow: 0 4.5px 0 #15803D; }
+
+#viewAf1Game .af1-game-pace-std-idle { background-color: #EFF6FF; color: #1D4ED8; border-color: #93C5FD; box-shadow: 0 3px 0 #60A5FA; }
+#viewAf1Game .af1-game-pace-std-active { background-color: #3B82F6; color: #FFFFFF; border-color: #1D4ED8; box-shadow: 0 3.5px 0 #1D4ED8, 0 6px 14px rgba(59, 130, 246, 0.24); }
+#viewAf1Game .af1-game-pace-std-active:hover:not(:disabled) { background-color: #2563EB; color: #FFFFFF; border-color: #1D4ED8; box-shadow: 0 4.5px 0 #1D4ED8; }
+
+#viewAf1Game .af1-game-pace-atk-idle { background-color: #FEF2F2; color: #B91C1C; border-color: #FCA5A5; box-shadow: 0 3px 0 #F87171; }
+#viewAf1Game .af1-game-pace-atk-active { background-color: #EF4444; color: #FFFFFF; border-color: #B91C1C; box-shadow: 0 3.5px 0 #B91C1C, 0 6px 14px rgba(239, 68, 68, 0.24); }
+#viewAf1Game .af1-game-pace-atk-active:hover:not(:disabled) { background-color: #DC2626; color: #FFFFFF; border-color: #B91C1C; box-shadow: 0 4.5px 0 #B91C1C; }
+
+#viewAf1Game .af1-game-icon-circle { width: 40px; height: 40px; padding: 0; border-radius: 9999px; flex-shrink: 0; }
+#viewAf1Game .af1-game-group { background-color: #FFFFFF; border: 1px solid rgba(15, 23, 42, 0.08); border-radius: 16px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.025); }
+
+#viewAf1Game .af1-game-comp-ring {
+  width: 22px; height: 22px; border-radius: 9999px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 11px; background: #1D1D1F; flex-shrink: 0;
+}
+#viewAf1Game .af1-game-comp-soft   { border: 3px solid #EF4444; color: #FCA5A5; }
+#viewAf1Game .af1-game-comp-medium { border: 3px solid #EAB308; color: #FEF08A; }
+#viewAf1Game .af1-game-comp-hard   { border: 3px solid #E2E8F0; color: #FFFFFF; }
+
+#viewAf1Game .af1-game-floating-dock {
+  background: rgba(255, 255, 255, 0.90);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.12);
+}
+
+#viewAf1Game .af1-game-3d-tag {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+  white-space: nowrap;
+  will-change: transform, left, top;
+}
+
+#viewAf1Game .af1-game-arena-grid {
+  flex: 1 1 0%;
+  min-height: 0;
+  height: 100%;
+}
+
+/* 窄屏设备 (<1024px) 兜底：允许整页纵向滚动，保证 3D 视口有充足高度 */
+@media (max-width: 1023px) {
+  #viewAf1Game .af1-game-arena-grid {
+    height: auto;
+    overflow: visible;
+  }
+  #viewAf1Game #af1GameCanvasWrap {
+    min-height: 380px;
+  }
+}
+
+#viewAf1Game .af1-game-scroll::-webkit-scrollbar { width: 4px; height: 4px; }
+#viewAf1Game .af1-game-scroll::-webkit-scrollbar-track { background: transparent; }
+#viewAf1Game .af1-game-scroll::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 99px; }
+#viewAf1Game .af1-game-cliff-zone {
+  background: repeating-linear-gradient(-45deg, rgba(239, 68, 68, 0.34) 0 4px, rgba(239, 68, 68, 0.10) 4px 8px);
+  border-right: 1.5px dashed #DC2626;
+}
+#viewAf1Game .af1-game-overview-dot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 22px; height: 22px;
+  border-radius: 9999px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; font-weight: 900;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+  pointer-events: none;
+  will-change: left, top;
+}
+
+/* 游戏态下可选避让主站右下角悬浮组件（防止遮挡右侧进站换电按钮） */
+body.af1-game-active #af1GameRightRace {
+  padding-bottom: 12px;
+}

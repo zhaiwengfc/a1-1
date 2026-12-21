@@ -1,0 +1,3346 @@
+/* ============================================================================
+   AF1 游戏板块核心引擎 (af1-game.js)
+   依赖加载顺序：three.min.js (r128) -> af1-craft-3d.js -> af1-game.js
+   生命周期 API：window.AF1Game.mount() / pause() / resume() / resize() / syncSoundState()
+   说明：已移除 window.onload 自动启动，需在主站切换到游戏标签页时按需调用 mount()/resume()。
+   ============================================================================ */
+(function () {
+  'use strict';
+
+  if (typeof window.soundEnabled === 'undefined') {
+    window.soundEnabled = true;
+  }
+
+  const STORAGE_KEY = 'af1_game_save_v1';
+  const LEGACY_KEYS = ['af1_game_state_v3', 'af1_game_state_v2'];
+  const WIN_NAME_PREFIX = 'AF1_GAME_SAVE_V1:';
+  const F1_POINTS = [15, 12, 10, 8, 6, 4, 2, 1, 0, 0, 0, 0];
+
+  // 4 条风格迥异的巡回分站立体赛道（按分站自动轮换）
+  const CIRCUITS = [
+    {
+      id: 'sz_bay',
+      name: '深圳湾高速环',
+      trait: '长直道极速 · 尾流优势',
+      glassHex: 0x38BDF8,
+      railHex: 0x0284C7,
+      straightBias: 1.04,
+      cornerDrag: 0.72,
+      brakingZones: [[0.22, 0.32], [0.58, 0.67], [0.78, 0.85]],
+      drsZones: [[0.02, 0.20], [0.40, 0.56]],
+      points: [
+        [-84, 22,  136], [-88, 25,   16], [-78, 44, -112], [  0, 52, -168],
+        [ 82, 46, -124], [ 88, 24,  -18], [ 46, 32,   48], [ 96, 22,  112],
+        [ 78, 22,  166], [ -6, 22,  168]
+      ]
+    },
+    {
+      id: 'cq_8d',
+      name: '重庆 8D 立体环',
+      trait: '高落差发卡弯 · 考验制动',
+      glassHex: 0x818CF8,
+      railHex: 0x4F46E5,
+      straightBias: 0.98,
+      cornerDrag: 0.64,
+      brakingZones: [[0.18, 0.30], [0.44, 0.56], [0.68, 0.80]],
+      drsZones: [[0.03, 0.16], [0.58, 0.66]],
+      points: [
+        [-80, 22,  138], [-92, 34,   34], [-42, 66,  -56], [-84, 78, -142],
+        [ 14, 68, -172], [ 90, 48,  -98], [ 34, 54,  -12], [ 96, 28,   74],
+        [ 76, 22,  164], [ -4, 22,  168]
+      ]
+    },
+    {
+      id: 'sh_bund',
+      name: '上海滨江长直道',
+      trait: '双超长直道 · 强攻超车',
+      glassHex: 0x2DD4BF,
+      railHex: 0x0D9488,
+      straightBias: 1.06,
+      cornerDrag: 0.70,
+      brakingZones: [[0.26, 0.36], [0.72, 0.82]],
+      drsZones: [[0.02, 0.24], [0.42, 0.68]],
+      points: [
+        [-88, 22,  140], [-92, 24,  -12], [-86, 30, -148], [-12, 36, -176],
+        [ 86, 34, -152], [ 94, 26,  -20], [ 92, 24,   98], [ 76, 22,  166],
+        [ 24, 22,  168], [-32, 22,  166]
+      ]
+    },
+    {
+      id: 'zh_coast',
+      name: '珠海金湾海风环',
+      trait: '连续高速 S 弯 · 均衡能耗',
+      glassHex: 0x60A5FA,
+      railHex: 0x2563EB,
+      straightBias: 1.01,
+      cornerDrag: 0.68,
+      brakingZones: [[0.20, 0.30], [0.50, 0.60], [0.76, 0.84]],
+      drsZones: [[0.02, 0.18], [0.34, 0.48]],
+      points: [
+        [-82, 22,  136], [-90, 28,   28], [-54, 46,  -62], [-72, 54, -148],
+        [ 18, 48, -166], [ 84, 40,  -94], [ 52, 36,   10], [ 98, 26,   94],
+        [ 76, 22,  166], [ -6, 22,  168]
+      ]
+    }
+  ];
+
+  function getLeagueConfig() {
+    if (state.selectedLeague === 'af3') return { label: 'AF3', aiMult: 0.94, prizeMult: 1.0 };
+    if (state.selectedLeague === 'af2') return { label: 'AF2', aiMult: 1.00, prizeMult: 1.3 };
+    return { label: 'AF1', aiMult: 1.05, prizeMult: 1.8 };
+  }
+
+  function getCurrentCircuit() {
+    if (state.selectedCircuitId) {
+      const hit = CIRCUITS.find(c => c.id === state.selectedCircuitId);
+      if (hit) return hit;
+    }
+    return CIRCUITS[(Math.max(1, state.round) - 1) % CIRCUITS.length];
+  }
+
+  // =========================================================================
+  // 五大飞行器零件分类库（整合普通性能件、品牌特殊件、纯特效外观件、可购买与可获得装备）
+  // =========================================================================
+  const PART_CATEGORIES = [
+    { key: 'fuselage', label: '机身' },
+    { key: 'rotors',   label: '旋翼' },
+    { key: 'battery',  label: '电池' },
+    { key: 'aero',     label: '气动' },
+    { key: 'power',    label: '动力' }
+  ];
+
+  const PARTS_CATALOG = [
+    // 1. 机身 (Fuselage — 双色涂装 + 涂鸦条纹 + 品牌标识)
+    { id: 'f_std',   cat: 'fuselage', name: 'AF1 标准亮黄单体壳', brand: 'AF1 厂队', brandCode: 'AF1', pattern: 'stripe',  bodyHex: 0xFACC15, accentHex: 0xDC2626, speedAdd: 0,  price: 800,  obtain: 'buy',   desc: '均衡轻量化碳纤机身' },
+    { id: 'f_sky',   cat: 'fuselage', name: '苍穹天际蓝竞赛壳',   brand: 'AF1 厂队', brandCode: 'AF1', pattern: 'chevron', bodyHex: 0x0EA5E9, accentHex: 0xFACC15, speedAdd: 2,  price: 1100, obtain: 'buy',   desc: '高刚性蓝涂装机身' },
+    { id: 'f_dji',   cat: 'fuselage', name: '大疆黑金碳纤联名壳', brand: '大疆联名', brandCode: 'DJI', pattern: 'carbon',  bodyHex: 0x1E293B, accentHex: 0xF59E0B, speedAdd: 8,  price: 2400, obtain: 'buy',   desc: '品牌特供 · 极速 +8 km/h' },
+    { id: 'f_xpeng', cat: 'fuselage', name: '汇天熔岩橙冠军壳',   brand: '汇天限定', brandCode: 'XP',  pattern: 'bolt',    bodyHex: 0xEA580C, accentHex: 0xF8FAFC, speedAdd: 12, price: 0,    obtain: 'quest', reqRaces: 1, desc: '完赛 1 站免费领取 · 极速 +12' },
+
+    // 2. 旋翼 (Rotors — 涵道形状 + 动态特效环 + 品牌徽章)
+    { id: 'r_std',   cat: 'rotors',   name: '标准静音碳纤旋翼组', brand: 'AF1 常规', brandCode: 'AF1', pattern: 'ring',    bodyHex: 0x334155, accentHex: 0x94A3B8, vfxHex: 0x64748B, speedAdd: 0,  price: 700,  obtain: 'buy',   desc: '四水平静态气动桨盘' },
+    { id: 'r_gold',  cat: 'rotors',   name: '金焰流光全息旋翼环', brand: '特效限定', brandCode: 'FX',  pattern: 'halo',    bodyHex: 0x1E293B, accentHex: 0xFACC15, vfxHex: 0xEAB308, speedAdd: 0,  price: 1800, obtain: 'buy',   desc: '明黄流光特效 · 零数值加成' },
+    { id: 'r_dji',   cat: 'rotors',   name: '大疆低噪高升力碳桨', brand: '大疆联名', brandCode: 'DJI', pattern: 'aero',    bodyHex: 0x0F172A, accentHex: 0x0EA5E9, vfxHex: 0x0EA5E9, speedAdd: 6,  price: 2200, obtain: 'buy',   desc: '过弯稳定 · 极速 +6 km/h' },
+    { id: 'r_plasma',cat: 'rotors',   name: '深空紫电脉冲旋翼环', brand: '特效限定', brandCode: 'FX',  pattern: 'plasma',  bodyHex: 0x1E1B4B, accentHex: 0xA855F7, vfxHex: 0x9333EA, speedAdd: 0,  price: 0,    obtain: 'quest', reqWins: 1, desc: '夺冠 1 次领取 · 紫电光环' },
+
+    // 3. 电池 (Battery — 固态电芯外观 + 散热鳍片 + 品牌涂装)
+    { id: 'b_std',   cat: 'battery',  name: '赛用均衡固态电芯包', brand: 'AF1 常规', brandCode: 'AF1', pattern: 'cells',   bodyHex: 0x334155, accentHex: 0xEAB308, speedAdd: 0,  price: 900,  obtain: 'buy',   desc: '稳定放电 · 衰减均衡' },
+    { id: 'b_ehang', cat: 'battery',  name: '亿航高密度长航电芯', brand: '亿航联名', brandCode: 'EH',  pattern: 'grid',    bodyHex: 0x0369A1, accentHex: 0x38BDF8, speedAdd: 5,  price: 2000, obtain: 'buy',   desc: '品牌特供 · 低发热 +5 km/h' },
+    { id: 'b_pro',   cat: 'battery',  name: 'S级 厂队高倍率电芯', brand: 'AF1 厂队', brandCode: 'S+',  pattern: 'bolt',    bodyHex: 0x991B1B, accentHex: 0xFACC15, speedAdd: 11, price: 3200, obtain: 'buy',   desc: '极致爆发放电 · +11 km/h' },
+
+    // 4. 空气动力组件 (Aero — 多片定风翼 + 涂鸦端板 + 品牌标志)
+    { id: 'a_std',   cat: 'aero',     name: '标准鲨鱼鳍导流套件', brand: 'AF1 常规', brandCode: 'AF1', pattern: 'stripe',  bodyHex: 0xFACC15, accentHex: 0x1E293B, speedAdd: 0,  price: 750,  obtain: 'buy',   desc: '标配双侧碳纤减速板' },
+    { id: 'a_xpeng', cat: 'aero',     name: '汇天低阻风洞导流罩', brand: '汇天联名', brandCode: 'XP',  pattern: 'chevron', bodyHex: 0xEA580C, accentHex: 0x0F172A, speedAdd: 9,  price: 2300, obtain: 'buy',   desc: '尾流减阻优化 · +9 km/h' },
+    { id: 'a_apex',  cat: 'aero',     name: 'AF1 冠军低风阻尾翼', brand: '赛事限定', brandCode: 'PRO', pattern: 'gold',    bodyHex: 0x0F172A, accentHex: 0xFACC15, speedAdd: 10, price: 0,    obtain: 'quest', reqRaces: 2, desc: '完赛 2 站免费领取 · +10' },
+
+    // 5. 动力系统 (Power — 变距反推尾桨涵道 + 金属喷口 + 品牌标志)
+    { id: 'p_std',   cat: 'power',    name: '标准变距反推尾桨毂', brand: 'AF1 常规', brandCode: 'AF1', pattern: 'ring',    bodyHex: 0x334155, accentHex: 0xCBD5E1, speedAdd: 0,  price: 1000, obtain: 'buy',   desc: '+28°正推 / -18°反推制动' },
+    { id: 'p_race',  cat: 'power',    name: 'A级 竞赛高速尾推总成',brand: 'AF1 竞赛', brandCode: 'A+',  pattern: 'stripe',  bodyHex: 0x1E293B, accentHex: 0xEF4444, speedAdd: 10, price: 2600, obtain: 'buy',   desc: '极速响应 · +10 km/h' },
+    { id: 'p_fact',  cat: 'power',    name: 'S级 厂队超导变距总成',brand: '大疆联名', brandCode: 'DJI', pattern: 'gold',    bodyHex: 0x0F172A, accentHex: 0xFACC15, speedAdd: 18, price: 4200, obtain: 'buy',   desc: '巅峰推重比 · +18 km/h' }
+  ];
+
+  function getPartDef(id) { return PARTS_CATALOG.find(x => x.id === id) || PARTS_CATALOG[0]; }
+
+  // 一队一机：12 支独立车队（玩家 1 机 + 11 位独立对手）
+  const PILOT_ROSTER = [
+    { id: 'p0',  teamName: 'zava',              name: 'zavaEV1',   short: 'zavaEV1', isPlayer: true,  hex: 0xFACC15, badgeColor: '#EAB308', skill: 1.00 },
+    { id: 'p1',  teamName: '苍穹翼队',          name: '苍穹 · 蓝翼', short: 'SKY',   isPlayer: false, hex: 0x0284C7, badgeColor: '#0284C7', skill: 1.01 },
+    { id: 'p2',  teamName: '苍鹰动力',          name: '维斯 · 鹰隼', short: 'VER',   isPlayer: false, hex: 0x64748B, badgeColor: '#64748B', skill: 1.02 },
+    { id: 'p3',  teamName: '疾风航空',          name: '佩雷 · 疾风', short: 'PER',   isPlayer: false, hex: 0x475569, badgeColor: '#475569', skill: 0.98 },
+    { id: 'p4',  teamName: '赤焰涵道',          name: '勒克 · 赤影', short: 'LEC',   isPlayer: false, hex: 0xDC2626, badgeColor: '#DC2626', skill: 1.01 },
+    { id: 'p5',  teamName: '烈焰厂队',          name: '赛恩 · 烈焰', short: 'SAI',   isPlayer: false, hex: 0xB91C1C, badgeColor: '#B91C1C', skill: 0.99 },
+    { id: 'p6',  teamName: '极光低空',          name: '汉密 · 极光', short: 'HAM',   isPlayer: false, hex: 0x9333EA, badgeColor: '#9333EA', skill: 1.01 },
+    { id: 'p7',  teamName: '银箭竞速',          name: '拉塞 · 银箭', short: 'RUS',   isPlayer: false, hex: 0x7E22CE, badgeColor: '#7E22CE', skill: 0.98 },
+    { id: 'p8',  teamName: '翡翠旋翼',          name: '诺里 · 翠刃', short: 'NOR',   isPlayer: false, hex: 0x059669, badgeColor: '#059669', skill: 1.00 },
+    { id: 'p9',  teamName: '疾翼推进',          name: '皮亚 · 疾翼', short: 'PIA',   isPlayer: false, hex: 0x047857, badgeColor: '#047857', skill: 0.97 },
+    { id: 'p10', teamName: '钛银风洞',          name: '阿隆 · 钛翼', short: 'ALO',   isPlayer: false, hex: 0xEA580C, badgeColor: '#EA580C', skill: 0.99 },
+    { id: 'p11', teamName: '破风气动',          name: '斯托 · 破风', short: 'STR',   isPlayer: false, hex: 0xC2410C, badgeColor: '#C2410C', skill: 0.96 }
+  ];
+
+  const AudioFX = {
+    ctx: null,
+    humOsc1: null,
+    humOsc2: null,
+    humGain: null,
+    humFilter: null,
+    isEnabled() { return window.soundEnabled !== false; },
+    init() {
+      if (!this.ctx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) this.ctx = new Ctx();
+      }
+      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+    },
+    ensureMotorHum() {
+      if (!this.isEnabled()) return;
+      this.init();
+      if (!this.ctx || this.humOsc1) return;
+      try {
+        const o1 = this.ctx.createOscillator();
+        const o2 = this.ctx.createOscillator();
+        const flt = this.ctx.createBiquadFilter();
+        const gain = this.ctx.createGain();
+        o1.type = 'triangle';
+        o2.type = 'sine';
+        o1.frequency.value = 110;
+        o2.frequency.value = 220;
+        flt.type = 'lowpass';
+        flt.frequency.value = 420;
+        gain.gain.value = 0.0001;
+        o1.connect(flt);
+        o2.connect(flt);
+        flt.connect(gain);
+        gain.connect(this.ctx.destination);
+        o1.start();
+        o2.start();
+        this.humOsc1 = o1;
+        this.humOsc2 = o2;
+        this.humFilter = flt;
+        this.humGain = gain;
+      } catch (e) {}
+    },
+    updateMotorHum(active, speedKmh, inSlipstream, inBoost) {
+      if (!active || !this.isEnabled()) {
+        if (this.humGain && this.ctx) {
+          this.humGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.08);
+        }
+        return;
+      }
+      if (!this.humOsc1) this.ensureMotorHum();
+      if (!this.humOsc1 || !this.ctx) return;
+      try {
+        const norm = Math.max(0, Math.min(1.25, speedKmh / 300));
+        const baseFreq = 95 + norm * 175 + (inSlipstream ? 22 : 0) + (inBoost ? 34 : 0);
+        const t = this.ctx.currentTime;
+        this.humOsc1.frequency.setTargetAtTime(baseFreq, t, 0.06);
+        this.humOsc2.frequency.setTargetAtTime(baseFreq * 1.98, t, 0.06);
+        this.humFilter.frequency.setTargetAtTime(320 + norm * 650, t, 0.08);
+        const targetVol = speedKmh > 10 ? (0.016 + norm * 0.018) : 0.004;
+        this.humGain.gain.setTargetAtTime(targetVol, t, 0.08);
+      } catch (e) {}
+    },
+    tone(freq, type, dur, vol = 0.09, endFreq = null) {
+      if (!this.isEnabled()) return;
+      this.init();
+      if (!this.ctx) return;
+      try {
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(freq, this.ctx.currentTime);
+        if (endFreq) o.frequency.exponentialRampToValueAtTime(endFreq, this.ctx.currentTime + dur);
+        g.gain.setValueAtTime(vol, this.ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + dur);
+        o.connect(g); g.connect(this.ctx.destination);
+        o.start(); o.stop(this.ctx.currentTime + dur);
+      } catch (e) {}
+    },
+    click() { this.tone(560, 'triangle', 0.05, 0.08, 780); },
+    redLight() { this.tone(440, 'sine', 0.14, 0.10); },
+    lightsOut() { this.tone(880, 'sawtooth', 0.30, 0.12, 1320); },
+    perfectLaunch() {
+      this.tone(660, 'triangle', 0.12, 0.12, 990);
+      setTimeout(() => this.tone(1046, 'triangle', 0.22, 0.12, 1568), 90);
+    },
+    weatherAlert() {
+      this.tone(520, 'sine', 0.16, 0.09, 390);
+      setTimeout(() => this.tone(390, 'sine', 0.20, 0.08, 520), 150);
+    },
+    checkeredFlag() {
+      this.tone(587, 'triangle', 0.12, 0.11);
+      setTimeout(() => this.tone(784, 'triangle', 0.12, 0.11), 110);
+      setTimeout(() => this.tone(1175, 'triangle', 0.28, 0.12), 220);
+    },
+    scAlert() { this.tone(680, 'square', 0.22, 0.09, 480); },
+    pitGun() { this.tone(320, 'sawtooth', 0.18, 0.10, 900); }
+  };
+
+  const state = {
+    viewMode: 'lobby',
+    activePartCat: 'fuselage',
+    round: 1,
+    selectedLeague: 'af1',
+    selectedCircuitId: 'sz_bay',
+    totalLaps: 6,
+    racesCompleted: 0,
+    winsCount: 0,
+    phase: 'grid',
+    simSpeed: 1,
+    paused: false,
+    camMode: 'manager',       // 'manager' (俯瞰高空缩放) | 'race' (驾驶员POV <-> 全管径追尾)
+    camHeight: 56,
+    targetCamHeight: 56,
+    raceCamDist: 14,
+    targetRaceCamDist: 14,
+    showroomYaw: 0.65,
+    showroomZoom: 11.2,
+    draggingShowroom: false,
+    lastDragX: 0,
+    startCompound: 'soft',
+    pitSelectedComp: 'medium',
+    coins: 12500,
+    checkedInDate: '',
+    claimedQuests: {},
+    // 仓库备用库存（不含当前已装在主力赛机上的部件）
+    inventory: {
+      f_std: 1, f_sky: 1, f_dji: 1,
+      r_std: 2, r_gold: 1,
+      b_std: 2, b_ehang: 1,
+      a_std: 2,
+      p_std: 2, p_race: 1
+    },
+    // 玩家唯一主力赛机当前 5 大分类装配与寿命 (0~100%)
+    craftLoadout: {
+      equipped: { fuselage: 'f_std', rotors: 'r_gold', battery: 'b_std', aero: 'a_std', power: 'p_race' },
+      wear:     { fuselage: 100,     rotors: 100,      battery: 100,     aero: 100,     power: 100 }
+    },
+    safetyDroneActive: false,
+    safetyDroneTimer: 0,
+    safetyDroneProgress: 0,
+    fastestLapTime: 999,
+    fastestLapPilotId: null,
+    finishCounter: 0,
+    raceElapsed: 0,
+    playerFinishCountdown: -1,
+    launchWindowOpen: false,
+    launchWindowStartMs: 0,
+    launchWindowTimer: null,
+    weatherType: 'clear',
+    weatherSchedule: [],
+    weatherStageIdx: 0,
+    rivalPilotId: 'p2',
+    lapBannerTimer: null,
+    pilots: [],
+    seasonPoints: {},
+    rafId: null,
+    lastTs: 0,
+    uiAccum: 0
+  };
+
+  PILOT_ROSTER.forEach(p => { state.seasonPoints[p.id] = 0; });
+  function $(id) { return document.getElementById(id); }
+
+  function getCraftTotalDurability() {
+    const w = state.craftLoadout.wear;
+    return Math.round((w.fuselage + w.rotors + w.battery + w.aero + w.power) / 5);
+  }
+
+  function getCraftBaseTopSpeed() {
+    const eq = state.craftLoadout.equipped;
+    let bonus = 0;
+    Object.values(eq).forEach(pid => { bonus += (getPartDef(pid).speedAdd || 0); });
+    return 275 + bonus;
+  }
+
+  function getDefaultInventory() {
+    return {
+      f_std: 1, f_sky: 1, f_dji: 1,
+      r_std: 2, r_gold: 1,
+      b_std: 2, b_ehang: 1,
+      a_std: 2,
+      p_std: 2, p_race: 1
+    };
+  }
+
+  function getDefaultLoadout() {
+    return {
+      equipped: { fuselage: 'f_std', rotors: 'r_gold', battery: 'b_std', aero: 'a_std', power: 'p_race' },
+      wear:     { fuselage: 100,     rotors: 100,      battery: 100,     aero: 100,     power: 100 }
+    };
+  }
+
+  function updateSaveIndicator(label) {
+    const el = $('af1GameSaveStatusText');
+    if (el) el.textContent = label;
+  }
+
+  function buildRaceSnapshot() {
+    if (state.viewMode !== 'race' || state.phase !== 'racing' || !state.pilots.length) return null;
+    return {
+      phase: 'racing',
+      simSpeed: state.simSpeed,
+      camMode: state.camMode,
+      camHeight: state.targetCamHeight,
+      raceCamDist: state.targetRaceCamDist,
+      safetyDroneActive: state.safetyDroneActive,
+      safetyDroneTimer: state.safetyDroneTimer,
+      safetyDroneProgress: state.safetyDroneProgress,
+      fastestLapTime: state.fastestLapTime,
+      fastestLapPilotId: state.fastestLapPilotId,
+      finishCounter: state.finishCounter,
+      raceElapsed: state.raceElapsed,
+      pilots: state.pilots.map(p => ({
+        id: p.id,
+        rank: p.rank,
+        lap: p.lap,
+        progress: p.progress,
+        totalDistance: p.totalDistance,
+        laneOffset: p.laneOffset,
+        targetLane: p.targetLane,
+        speedKmh: p.speedKmh,
+        pace: p.pace,
+        altitude: p.altitude,
+        currentAltVisual: p.currentAltVisual,
+        compound: p.compound,
+        usedCompounds: Array.from(p.usedCompounds || [p.compound]),
+        battery: p.battery,
+        wear: { ...p.wear },
+        powerUnit: p.powerUnit,
+        pitRequested: p.pitRequested,
+        pitNextComp: p.pitNextComp,
+        inPit: p.inPit,
+        pitPhase: p.pitPhase,
+        pitProgress: p.pitProgress,
+        pitDockBlend: p.pitDockBlend,
+        pitTimer: p.pitTimer,
+        dnf: p.dnf,
+        finished: p.finished,
+        finishOrder: p.finishOrder,
+        finishTime: p.finishTime,
+        bestLap: p.bestLap,
+        trackLimitWarns: p.trackLimitWarns || 0,
+        penaltyTimer: p.penaltyTimer || 0
+      }))
+    };
+  }
+
+  function savePersistentState(includeRace = false) {
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    const ss = String(now.getSeconds()).padStart(2, '0');
+    const payload = {
+      version: 1,
+      savedAt: `${hh}:${mm}:${ss}`,
+      round: state.round,
+      selectedLeague: state.selectedLeague,
+      selectedCircuitId: state.selectedCircuitId,
+      racesCompleted: state.racesCompleted,
+      winsCount: state.winsCount,
+      coins: state.coins,
+      checkedInDate: state.checkedInDate,
+      claimedQuests: state.claimedQuests,
+      activePartCat: state.activePartCat,
+      startCompound: state.startCompound,
+      pitSelectedComp: state.pitSelectedComp,
+      camMode: state.camMode,
+      soundEnabled: window.soundEnabled !== false,
+      inventory: state.inventory,
+      craftLoadout: state.craftLoadout,
+      seasonPoints: state.seasonPoints,
+      activeRace: includeRace ? buildRaceSnapshot() : null
+    };
+    const raw = JSON.stringify(payload);
+    try { localStorage.setItem(STORAGE_KEY, raw); } catch (e) {}
+    try {
+      if (typeof window.name === 'string' && (window.name === '' || window.name.startsWith(WIN_NAME_PREFIX))) {
+        window.name = WIN_NAME_PREFIX + raw;
+      }
+    } catch (e) {}
+    updateSaveIndicator(`已自动存档 ${hh}:${mm}`);
+  }
+
+  function readRawSave() {
+    try {
+      const primary = localStorage.getItem(STORAGE_KEY);
+      if (primary) return primary;
+      for (const k of LEGACY_KEYS) {
+        const leg = localStorage.getItem(k);
+        if (leg) return leg;
+      }
+    } catch (e) {}
+    try {
+      if (typeof window.name === 'string' && window.name.startsWith(WIN_NAME_PREFIX)) {
+        return window.name.slice(WIN_NAME_PREFIX.length);
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  let pendingRestoredRace = null;
+
+  function loadPersistentState() {
+    try {
+      const raw = readRawSave();
+      if (!raw) {
+        updateSaveIndicator('新建档案 · 自动存档');
+        return;
+      }
+      const data = JSON.parse(raw);
+      if (typeof data.round === 'number' && data.round >= 1) state.round = data.round;
+      if (typeof data.selectedLeague === 'string') state.selectedLeague = data.selectedLeague;
+      if (typeof data.selectedCircuitId === 'string') state.selectedCircuitId = data.selectedCircuitId;
+      if (typeof data.racesCompleted === 'number') state.racesCompleted = data.racesCompleted;
+      if (typeof data.winsCount === 'number') state.winsCount = data.winsCount;
+      if (typeof data.coins === 'number') state.coins = data.coins;
+      if (typeof data.checkedInDate === 'string') state.checkedInDate = data.checkedInDate;
+      if (data.claimedQuests) state.claimedQuests = data.claimedQuests;
+      if (typeof data.activePartCat === 'string') state.activePartCat = data.activePartCat;
+      if (typeof data.startCompound === 'string') state.startCompound = data.startCompound;
+      if (typeof data.pitSelectedComp === 'string') state.pitSelectedComp = data.pitSelectedComp;
+      if (data.camMode === 'race' || data.camMode === 'manager') state.camMode = data.camMode;
+      if (typeof data.soundEnabled === 'boolean') {
+        window.soundEnabled = data.soundEnabled;
+        const sb = $('af1GameGlobalSoundBtn');
+        if (sb) sb.textContent = window.soundEnabled ? '音效：开' : '音效：关';
+      }
+      if (data.inventory) state.inventory = { ...getDefaultInventory(), ...data.inventory };
+      if (data.craftLoadout && data.craftLoadout.equipped && data.craftLoadout.wear) {
+        state.craftLoadout = data.craftLoadout;
+      }
+      if (data.seasonPoints) state.seasonPoints = { ...state.seasonPoints, ...data.seasonPoints };
+      if (data.activeRace && data.activeRace.phase === 'racing' && Array.isArray(data.activeRace.pilots)) {
+        pendingRestoredRace = data.activeRace;
+      }
+      updateSaveIndicator(data.savedAt ? `已恢复存档 (${data.savedAt})` : `已恢复 · 第 ${state.round} 站`);
+    } catch (e) {}
+  }
+
+  function resetPersistentState() {
+    state.round = 1;
+    state.selectedCircuitId = 'sz_bay';
+    state.racesCompleted = 0;
+    state.winsCount = 0;
+    state.coins = 12500;
+    state.checkedInDate = '';
+    state.claimedQuests = {};
+    state.activePartCat = 'fuselage';
+    state.startCompound = 'soft';
+    state.pitSelectedComp = 'medium';
+    state.inventory = getDefaultInventory();
+    state.craftLoadout = getDefaultLoadout();
+    PILOT_ROSTER.forEach(p => { state.seasonPoints[p.id] = 0; });
+    pendingRestoredRace = null;
+    try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+    try {
+      if (typeof window.name === 'string' && window.name.startsWith(WIN_NAME_PREFIX)) window.name = '';
+    } catch (e) {}
+    savePersistentState(false);
+    setViewMode('lobby');
+    updateSaveIndicator('档案已重置');
+  }
+
+  function restoreActiveRaceSnapshot(snap) {
+    initRaceGrid();
+    state.phase = 'racing';
+    state.paused = true;
+    state.simSpeed = snap.simSpeed || 1;
+    state.camMode = snap.camMode === 'race' ? 'race' : 'manager';
+    state.targetCamHeight = snap.camHeight || 56;
+    state.camHeight = state.targetCamHeight;
+    state.targetRaceCamDist = Number.isFinite(snap.raceCamDist) ? snap.raceCamDist : 14;
+    state.raceCamDist = state.targetRaceCamDist;
+    state.safetyDroneActive = !!snap.safetyDroneActive;
+    state.safetyDroneTimer = snap.safetyDroneTimer || 0;
+    state.safetyDroneProgress = snap.safetyDroneProgress || 0;
+    state.fastestLapTime = snap.fastestLapTime || 999;
+    state.fastestLapPilotId = snap.fastestLapPilotId || null;
+    state.finishCounter = snap.finishCounter || 0;
+    state.raceElapsed = snap.raceElapsed || 0;
+
+    const nowSec = performance.now() / 1000;
+    snap.pilots.forEach(sp => {
+      const p = state.pilots.find(x => x.id === sp.id);
+      if (!p) return;
+      Object.assign(p, {
+        rank: sp.rank,
+        lap: sp.lap,
+        progress: sp.progress,
+        totalDistance: sp.totalDistance,
+        laneOffset: sp.laneOffset,
+        targetLane: sp.targetLane,
+        speedKmh: sp.speedKmh,
+        pace: sp.pace,
+        altitude: sp.altitude,
+        currentAltVisual: sp.currentAltVisual,
+        compound: sp.compound,
+        usedCompounds: new Set(sp.usedCompounds || [sp.compound]),
+        battery: sp.battery,
+        wear: sp.wear,
+        powerUnit: sp.powerUnit,
+        pitRequested: sp.pitRequested,
+        pitNextComp: sp.pitNextComp,
+        inPit: sp.inPit,
+        pitPhase: sp.pitPhase || 'none',
+        pitProgress: sp.pitProgress || 0,
+        pitDockBlend: sp.pitDockBlend || 0,
+        pitTimer: sp.pitTimer,
+        dnf: sp.dnf,
+        finished: sp.finished,
+        finishOrder: sp.finishOrder || 0,
+        finishTime: sp.finishTime || 0,
+        bestLap: sp.bestLap,
+        trackLimitWarns: sp.trackLimitWarns || 0,
+        penaltyTimer: sp.penaltyTimer || 0,
+        lapStartTime: nowSec
+      });
+    });
+
+    setLightsBoxVisible(false);
+    syncTopRaceControls();
+
+    const p0 = state.pilots.find(x => x.id === 'p0');
+    if (p0) {
+      $('af1GameLapCounter').textContent = String(Math.min(state.totalLaps, p0.lap));
+      setRadio(`已自动恢复第 ${state.round} 站比赛记忆（第 ${p0.lap} 圈 · 暂处于暂停状态），点击右上角「1X / 2X」继续竞速！`);
+    }
+    renderTimingTower();
+    syncPlayerCardUI();
+    syncCameraDockButtons();
+  }
+
+  // =========================================================================
+  // SHARED THREE.JS 3D RENDERER (STATIC AERO DISCS — ZERO ROTOR SPIN OVERHEAD)
+  // =========================================================================
+  let scene, camera, renderer, showroomGroup, trackGroup, circuitDynamicGroup, weatherFxGroup, rainLines, windLines, pitGuideLine, trackCurve, pitCurve, safetyDroneObj, builtCircuitId = null;
+  let showcaseRig = null, showroomBackdropTex = null, showroomOuterArc = null, showroomPulseRing = null, showroomPulseMat = null;
+  const craftMeshes = new Map();
+  const pitBayRigs = new Map();
+  const camCurrentPos = new THREE.Vector3(0, 65, 95);
+  const camCurrentLook = new THREE.Vector3(-42, 18, 65);
+  const tmpVec = new THREE.Vector3();
+  const tmpRight = new THREE.Vector3();
+  const worldUp = new THREE.Vector3(0, 1, 0);
+
+  function buildConfig2Craft3D(cfg, isShowcase = false) {
+    if (window.AF1Craft3D && typeof window.AF1Craft3D.buildConfig2Craft3D === 'function') {
+      return window.AF1Craft3D.buildConfig2Craft3D(cfg, isShowcase);
+    }
+    throw new Error('[AF1Game] 缺少共享 3D 模型脚本 af1-craft-3d.js，请先于 af1-game.js 引入。');
+  }
+
+  // 极简建筑模型风城市地标剪影（置于赛道内环中心与直道近景两侧，经理视角与比赛视角均清晰可见）
+  function buildCircuitLandmarks(circuitId) {
+    const grp = new THREE.Group();
+    const bodyMat  = new THREE.MeshStandardMaterial({ color: 0xCBD5E1, roughness: 0.48, metalness: 0.12 });
+    const shadeMat = new THREE.MeshStandardMaterial({ color: 0x94A3B8, roughness: 0.42, metalness: 0.18 });
+    const glassMat = new THREE.MeshStandardMaterial({ color: 0xDBEAFE, roughness: 0.25, metalness: 0.22 });
+    const lineMat  = new THREE.LineBasicMaterial({ color: 0x64748B, transparent: true, opacity: 0.55 });
+
+    function addOutlined(mesh) {
+      grp.add(mesh);
+      const edges = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry, 24), lineMat);
+      edges.position.copy(mesh.position);
+      edges.rotation.copy(mesh.rotation);
+      edges.scale.copy(mesh.scale);
+      grp.add(edges);
+      return mesh;
+    }
+
+    if (circuitId === 'sz_bay') {
+      // 深圳湾：赛道内环核心矗立标志性「春笋」摩天塔 + 滨海斜拉桥双塔 + 天际线群
+      const bamboo = new THREE.Mesh(new THREE.ConeGeometry(13, 108, 12), glassMat);
+      bamboo.position.set(-18, 54, -42);
+      addOutlined(bamboo);
+
+      [
+        [-42, 34, -18, 16, 68, 16],
+        [  8, 28, -58, 18, 56, 15],
+        [-12, 22,  10, 15, 44, 15],
+        [ 34, 30, -32, 16, 60, 14]
+      ].forEach(([x,y,z,w,h,d]) => {
+        const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), bodyMat);
+        b.position.set(x, y, z);
+        addOutlined(b);
+      });
+
+      // 深圳湾跨海斜拉桥横跨内环北侧
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(156, 2.4, 9), shadeMat);
+      deck.position.set(0, 12, -98);
+      addOutlined(deck);
+      [-38, 38].forEach(px => {
+        const tower = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 3.6, 76, 8), shadeMat);
+        tower.position.set(px, 38, -98);
+        addOutlined(tower);
+      });
+    } else if (circuitId === 'cq_8d') {
+      // 重庆 8D：赛道中央错层山城台地 + 来福士四塔弧帆与高空水晶连廊
+      [[-24, 14, -20, 62, 28, 52], [18, 20, -64, 58, 40, 44]].forEach(([x,y,z,w,h,d]) => {
+        const tier = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), bodyMat);
+        tier.position.set(x, y, z);
+        addOutlined(tier);
+      });
+      [-28, -10, 8, 26].forEach(rx => {
+        const sail = new THREE.Mesh(new THREE.BoxGeometry(8.5, 86, 12), glassMat);
+        sail.position.set(rx, 58, -52);
+        addOutlined(sail);
+      });
+      const skyBridge = new THREE.Mesh(new THREE.BoxGeometry(72, 8.5, 11), shadeMat);
+      skyBridge.position.set(-1, 84, -52);
+      addOutlined(skyBridge);
+    } else if (circuitId === 'sh_bund') {
+      // 上海滨江：内环中央陆家嘴三件套（上海中心 + 环球金融中心 + 金茂）+ 东方明珠塔
+      const shTower = new THREE.Mesh(new THREE.CylinderGeometry(6.5, 13.5, 118, 10), glassMat);
+      shTower.position.set(20, 59, -46);
+      addOutlined(shTower);
+
+      const swfc = new THREE.Mesh(new THREE.BoxGeometry(17, 100, 17), bodyMat);
+      swfc.position.set(46, 50, -18);
+      addOutlined(swfc);
+
+      const jinmao = new THREE.Mesh(new THREE.CylinderGeometry(5, 12, 88, 8), shadeMat);
+      jinmao.position.set(16, 44, -8);
+      addOutlined(jinmao);
+
+      // 东方明珠塔（标志三球 + 塔尖）
+      const pearlMast = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 3.2, 106, 10), shadeMat);
+      pearlMast.position.set(-28, 53, -44);
+      addOutlined(pearlMast);
+      [[28, 12.5], [64, 9.2], [88, 5.2]].forEach(([py, pr]) => {
+        const orb = new THREE.Mesh(new THREE.SphereGeometry(pr, 18, 14), glassMat);
+        orb.position.set(-28, py, -44);
+        grp.add(orb);
+      });
+    } else {
+      // 珠海金湾：赛道中央「日月贝」双贝壳大剧院 + 海岸风力发电机阵列
+      [[-24, 0, -34, 34], [8, 0, -14, 24]].forEach(([sx, sy, sz, rad]) => {
+        const shell = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, 8, 22, 1, false, 0, Math.PI).rotateZ(Math.PI / 2), glassMat);
+        shell.position.set(sx, rad * 0.52, sz);
+        shell.rotation.y = 0.45;
+        addOutlined(shell);
+      });
+      [[38, -76], [28, -22], [18, 30], [-42, 18]].forEach(([wx, wz]) => {
+        const mast = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 2.4, 66, 8), shadeMat);
+        mast.position.set(wx, 33, wz);
+        addOutlined(mast);
+        for (let b = 0; b < 3; b++) {
+          const blade = new THREE.Mesh(new THREE.BoxGeometry(1.8, 22, 0.8), bodyMat);
+          const ang = (b * Math.PI * 2) / 3;
+          blade.position.set(wx + Math.sin(ang) * 10, 66 + Math.cos(ang) * 10, wz + 2);
+          blade.rotation.z = -ang;
+          addOutlined(blade);
+        }
+      });
+    }
+    return grp;
+  }
+
+  function rebuildTrackForRound(roundNum) {
+    if (!circuitDynamicGroup) return;
+    const circuit = getCurrentCircuit();
+    if (builtCircuitId === circuit.id && trackCurve && pitCurve) return;
+    builtCircuitId = circuit.id;
+
+    while (circuitDynamicGroup.children.length > 0) {
+      circuitDynamicGroup.remove(circuitDynamicGroup.children[0]);
+    }
+    pitBayRigs.clear();
+
+    const ctrlPoints = circuit.points.map(([x, y, z]) => new THREE.Vector3(x, y, z));
+    trackCurve = new THREE.CatmullRomCurve3(ctrlPoints, true, 'catmullrom', 0.5);
+
+    circuitDynamicGroup.add(buildCircuitLandmarks(circuit.id));
+
+    const TRACK_RADIUS = 15.0;
+    circuitDynamicGroup.add(new THREE.Mesh(
+      new THREE.TubeGeometry(trackCurve, 260, TRACK_RADIUS, 24, true),
+      new THREE.MeshPhysicalMaterial({
+        color: circuit.glassHex,
+        emissive: circuit.railHex,
+        emissiveIntensity: 0.08,
+        roughness: 0.12,
+        metalness: 0.05,
+        transparent: true,
+        opacity: 0.21,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      })
+    ));
+
+    // 4 条纵向虚拟管桶边界光轨
+    const railOffsets = [{ r: 1, u: 0 }, { r: -1, u: 0 }, { r: 0, u: 1 }, { r: 0, u: -1 }];
+    const railMat = new THREE.MeshBasicMaterial({ color: circuit.railHex, transparent: true, opacity: 0.36 });
+    const railSampleCount = 180;
+    railOffsets.forEach(off => {
+      const pts = [];
+      const rVec = new THREE.Vector3();
+      for (let s = 0; s < railSampleCount; s++) {
+        const u = s / railSampleCount;
+        const c = trackCurve.getPointAt(u);
+        const t = trackCurve.getTangentAt(u);
+        rVec.crossVectors(t, worldUp).normalize();
+        pts.push(new THREE.Vector3(
+          c.x + rVec.x * off.r * TRACK_RADIUS,
+          c.y + off.u * TRACK_RADIUS,
+          c.z + rVec.z * off.r * TRACK_RADIUS
+        ));
+      }
+      const railCurve = new THREE.CatmullRomCurve3(pts, true);
+      circuitDynamicGroup.add(new THREE.Mesh(new THREE.TubeGeometry(railCurve, 200, 0.28, 6, true), railMat));
+    });
+
+    // 极简半透明边界环
+    const ribCount = 34;
+    const ribGeo = new THREE.TorusGeometry(TRACK_RADIUS + 0.14, 0.16, 8, 28);
+    const stdRibMat = new THREE.MeshStandardMaterial({ color: 0x94A3B8, roughness: 0.3, metalness: 0.2, transparent: true, opacity: 0.36 });
+    for (let i = 1; i < ribCount; i++) {
+      const u = i / ribCount;
+      const pt = trackCurve.getPointAt(u);
+      const tan = trackCurve.getTangentAt(u);
+      const ring = new THREE.Mesh(ribGeo, stdRibMat);
+      ring.position.copy(pt);
+      ring.lookAt(pt.clone().add(tan));
+      circuitDynamicGroup.add(ring);
+
+      if (i % 5 === 0) {
+        const pylonH = Math.max(1, pt.y - TRACK_RADIUS);
+        const pylon = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.24, 0.45, pylonH, 8),
+          new THREE.MeshStandardMaterial({ color: 0xCBD5E1, transparent: true, opacity: 0.32 })
+        );
+        pylon.position.set(pt.x, pylonH * 0.5, pt.z);
+        circuitDynamicGroup.add(pylon);
+      }
+    }
+
+    // 唯一醒目标记：起始/终点黑白方格拱门 (u = 0)
+    const sfPt = trackCurve.getPointAt(0);
+    const sfTan = trackCurve.getTangentAt(0);
+    const sfGroup = new THREE.Group();
+    sfGroup.position.copy(sfPt);
+    sfGroup.lookAt(sfPt.clone().add(sfTan));
+
+    sfGroup.add(new THREE.Mesh(
+      new THREE.TorusGeometry(TRACK_RADIUS + 0.45, 0.65, 10, 36),
+      new THREE.MeshStandardMaterial({ color: 0xFACC15, emissive: 0xCA8A04, emissiveIntensity: 0.32, roughness: 0.22 })
+    ));
+    const checkerSegs = 24;
+    const blackMat = new THREE.MeshBasicMaterial({ color: 0x1D1D1F });
+    const whiteMat = new THREE.MeshBasicMaterial({ color: 0xFFFFFF });
+    for (let c = 0; c < checkerSegs; c++) {
+      const ang = (c / checkerSegs) * Math.PI * 2;
+      const block = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.5, 1.0), c % 2 === 0 ? blackMat : whiteMat);
+      block.position.set(Math.cos(ang) * (TRACK_RADIUS - 0.15), Math.sin(ang) * (TRACK_RADIUS - 0.15), 0);
+      block.rotation.z = ang + Math.PI / 2;
+      sfGroup.add(block);
+    }
+
+    const sfCanvas = document.createElement('canvas');
+    sfCanvas.width = 512; sfCanvas.height = 112;
+    const sfCtx = sfCanvas.getContext('2d');
+    sfCtx.fillStyle = '#1D1D1F';
+    sfCtx.fillRect(0, 0, 512, 112);
+    sfCtx.strokeStyle = '#FACC15';
+    sfCtx.lineWidth = 10;
+    sfCtx.strokeRect(5, 5, 502, 102);
+    for (let r = 0; r < 4; r++) {
+      for (let col = 0; col < 2; col++) {
+        sfCtx.fillStyle = (r + col) % 2 === 0 ? '#FFFFFF' : '#1D1D1F';
+        sfCtx.fillRect(14 + col * 20, 16 + r * 20, 20, 20);
+        sfCtx.fillRect(458 + col * 20, 16 + r * 20, 20, 20);
+      }
+    }
+    sfCtx.fillStyle = '#FACC15';
+    sfCtx.font = 'bold 38px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+    sfCtx.textAlign = 'center';
+    sfCtx.textBaseline = 'middle';
+    sfCtx.fillText(`起始/终点 · ${circuit.name}`, 256, 58);
+
+    const sfSign = new THREE.Mesh(
+      new THREE.PlaneGeometry(19.5, 4.2),
+      new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sfCanvas), side: THREE.DoubleSide })
+    );
+    sfSign.position.set(0, TRACK_RADIUS + 3.4, 0);
+    sfGroup.add(sfSign);
+    circuitDynamicGroup.add(sfGroup);
+
+    // 根据当前赛道几何动态生成首尾无缝衔接的连续维修支道 (u=0.84 -> 平行 12 队机库 -> u=0.03)
+    const pEntry = trackCurve.getPointAt(0.84);
+    const pExit  = trackCurve.getPointAt(0.03);
+    const pitNodes = [pEntry.clone()];
+    const pitSamples = [0.87, 0.90, 0.935, 0.97, 0.002];
+    const tmpR = new THREE.Vector3();
+    pitSamples.forEach((su, idx) => {
+      const base = trackCurve.getPointAt(su);
+      const tan = trackCurve.getTangentAt(su);
+      tmpR.crossVectors(tan, worldUp).normalize();
+      const inward = (idx === 0 || idx === pitSamples.length - 1) ? 28 : 42;
+      pitNodes.push(new THREE.Vector3(base.x + tmpR.x * inward, 19, base.z + tmpR.z * inward));
+    });
+    pitNodes.push(pExit.clone());
+    pitCurve = new THREE.CatmullRomCurve3(pitNodes);
+
+    circuitDynamicGroup.add(new THREE.Mesh(
+      new THREE.TubeGeometry(pitCurve, 64, 5.8, 14, false),
+      new THREE.MeshPhysicalMaterial({ color: 0xFEF08A, emissive: 0xEAB308, emissiveIntensity: 0.12, roughness: 0.12, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false })
+    ));
+    circuitDynamicGroup.add(new THREE.Mesh(
+      new THREE.TubeGeometry(pitCurve, 64, 0.25, 6, false),
+      new THREE.MeshBasicMaterial({ color: 0xCA8A04, transparent: true, opacity: 0.52 })
+    ));
+    pitGuideLine = new THREE.Mesh(
+      new THREE.TubeGeometry(pitCurve, 72, 0.72, 8, false),
+      new THREE.MeshBasicMaterial({ color: 0x0EA5E9, transparent: true, opacity: 0.88 })
+    );
+    pitGuideLine.visible = false;
+    circuitDynamicGroup.add(pitGuideLine);
+
+    // 12 支车队真实 3D 维修站建筑群（自动贴合当前分站的维修支道）
+    const garageBodyMat = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.28, metalness: 0.10 });
+    const garageRoofMat = new THREE.MeshStandardMaterial({ color: 0x1E293B, roughness: 0.35, metalness: 0.42 });
+    const gantryArmMat  = new THREE.MeshStandardMaterial({ color: 0x64748B, roughness: 0.25, metalness: 0.65 });
+    const deckMat       = new THREE.MeshStandardMaterial({ color: 0xF5F5F7, roughness: 0.45, metalness: 0.12 });
+
+    PILOT_ROSTER.forEach((cfg, idx) => {
+      const boxU = 0.22 + (idx / (PILOT_ROSTER.length - 1)) * 0.56;
+      const lanePt = pitCurve.getPointAt(boxU);
+      const laneTan = pitCurve.getTangentAt(boxU);
+      const laneRight = new THREE.Vector3().crossVectors(laneTan, worldUp).normalize();
+      const bayPos = lanePt.clone().addScaledVector(laneRight, 9.2);
+
+      const bay = new THREE.Group();
+      bay.position.set(bayPos.x, 15.0, bayPos.z);
+      bay.lookAt(lanePt.x, 15.0, lanePt.z);
+
+      // 独立基座平台 + 支撑柱
+      const subDeck = new THREE.Mesh(new THREE.BoxGeometry(9.6, 1.2, 16.0), deckMat);
+      subDeck.position.set(0, -0.6, 2.5);
+      bay.add(subDeck);
+      if (idx % 3 === 0) {
+        const colMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 1.0, 14.4, 8), new THREE.MeshStandardMaterial({ color: 0xCBD5E1, roughness: 0.4 }));
+        colMesh.position.set(0, -8.0, 0);
+        bay.add(colMesh);
+      }
+
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(7.2, 5.2, 6.2), garageBodyMat);
+      wall.position.set(0, 2.6, -1.8);
+      bay.add(wall);
+
+      const canopyRoof = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.45, 10.5), garageRoofMat);
+      canopyRoof.position.set(0, 5.4, 0.6);
+      bay.add(canopyRoof);
+
+      const teamMat = new THREE.MeshStandardMaterial({
+        color: cfg.hex,
+        emissive: cfg.hex,
+        emissiveIntensity: cfg.isPlayer ? 0.55 : 0.22,
+        roughness: 0.2
+      });
+      const fascia = new THREE.Mesh(new THREE.BoxGeometry(7.4, cfg.isPlayer ? 1.05 : 0.72, 0.35), teamMat);
+      fascia.position.set(0, 5.45, 5.85);
+      bay.add(fascia);
+
+      // 可动双侧换电机械臂（进站悬停 2.2s 时动态下压合拢）
+      const armPivots = [];
+      [-2.35, 2.35].forEach(ax => {
+        const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.34, 4.7, 0.34), gantryArmMat);
+        pillar.position.set(ax, 2.35, 4.6);
+        bay.add(pillar);
+
+        const pivot = new THREE.Group();
+        pivot.position.set(ax, 4.2, 4.6);
+        const boom = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.26, 4.3), cfg.isPlayer ? teamMat : gantryArmMat);
+        boom.position.set(0, 0, 2.15);
+        pivot.add(boom);
+        const clampHead = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.32, 0.58), teamMat);
+        clampHead.position.set(0, -0.18, 4.25);
+        pivot.add(clampHead);
+        bay.add(pivot);
+        armPivots.push(pivot);
+      });
+
+      const padMat = new THREE.MeshBasicMaterial({ color: cfg.hex, side: THREE.DoubleSide, transparent: true, opacity: cfg.isPlayer ? 0.92 : 0.55 });
+      const padRing = new THREE.Mesh(new THREE.RingGeometry(2.2, 2.7, 24).rotateX(-Math.PI / 2), padMat);
+      padRing.position.set(0, 0.15, 9.2);
+      bay.add(padRing);
+
+      // 换电脉冲能量光环（仅机械臂换电作业期间亮起呼吸脉冲）
+      const swapRingMat = new THREE.MeshBasicMaterial({ color: cfg.isPlayer ? 0xFACC15 : 0x38BDF8, side: THREE.DoubleSide, transparent: true, opacity: 0.0 });
+      const swapRing = new THREE.Mesh(new THREE.RingGeometry(2.6, 3.3, 32).rotateX(-Math.PI / 2), swapRingMat);
+      swapRing.position.set(0, 2.4, 9.2);
+      swapRing.visible = false;
+      bay.add(swapRing);
+
+      pitBayRigs.set(cfg.id, { armL: armPivots[0], armR: armPivots[1], swapRing, swapRingMat, padMat, basePadOpacity: cfg.isPlayer ? 0.92 : 0.55 });
+
+      if (cfg.isPlayer) {
+        const pCan = document.createElement('canvas');
+        pCan.width = 256; pCan.height = 64;
+        const pCtx = pCan.getContext('2d');
+        pCtx.fillStyle = '#FACC15';
+        pCtx.fillRect(0, 0, 256, 64);
+        pCtx.strokeStyle = '#78350F';
+        pCtx.lineWidth = 6;
+        pCtx.strokeRect(3, 3, 250, 58);
+        pCtx.fillStyle = '#1D1D1F';
+        pCtx.font = 'bold 28px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+        pCtx.textAlign = 'center';
+        pCtx.textBaseline = 'middle';
+        pCtx.fillText('★ zava 维修站', 128, 34);
+        const signMesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(7.2, 1.8),
+          new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(pCan), side: THREE.DoubleSide })
+        );
+        signMesh.position.set(0, 7.1, 5.4);
+        bay.add(signMesh);
+      }
+      circuitDynamicGroup.add(bay);
+    });
+  }
+
+  function initThreeWorld() {
+    const canvas = $('af1GameCanvas');
+    const wrap = $('af1GameCanvasWrap');
+    if (!canvas || !wrap || typeof THREE === 'undefined') return;
+
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xFFFFFF);
+    scene.fog = new THREE.Fog(0xFFFFFF, 580, 1250);
+
+    camera = new THREE.PerspectiveCamera(45, Math.max(1, wrap.clientWidth) / Math.max(1, wrap.clientHeight), 0.5, 1900);
+
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(wrap.clientWidth, wrap.clientHeight, false);
+
+    scene.add(new THREE.HemisphereLight(0xFFFFFF, 0xCBD5E1, 1.12));
+    const keyLight = new THREE.DirectionalLight(0xFFFDF5, 1.05);
+    keyLight.position.set(75, 145, 95);
+    scene.add(keyLight);
+    const fillLight = new THREE.DirectionalLight(0xE0F2FE, 0.58);
+    fillLight.position.set(-95, 70, 60);
+    scene.add(fillLight);
+    const rimLight = new THREE.DirectionalLight(0xFEF08A, 0.45);
+    rimLight.position.set(-40, 90, -110);
+    scene.add(rimLight);
+
+    // GROUP A: 非比赛态 3D 亮黄透明流光圆形展台（借鉴 F1 经理斜切流动光带 + 双层发光圆台）
+    showroomGroup = new THREE.Group();
+
+    // 1) 背景流动斜切亮黄/透明光带画布纹理（无缝循环斜向流动）
+    const bgCan = document.createElement('canvas');
+    bgCan.width = 512; bgCan.height = 512;
+    const bgCtx = bgCan.getContext('2d');
+    bgCtx.clearRect(0, 0, 512, 512);
+    // 极淡暖白到透明的底部辉光
+    const bgGrad = bgCtx.createLinearGradient(0, 512, 0, 0);
+    bgGrad.addColorStop(0, 'rgba(254, 240, 138, 0.16)');
+    bgGrad.addColorStop(0.5, 'rgba(254, 240, 138, 0.14)');
+    bgGrad.addColorStop(1, 'rgba(254, 240, 138, 0.16)');
+    bgCtx.fillStyle = bgGrad;
+    bgCtx.fillRect(0, 0, 512, 512);
+
+    // 45° 斜切实心与镂空双层赛道速度光带（支持 RepeatWrapping 丝滑流动）
+    bgCtx.save();
+    const stripes = [
+      { x: -160, w: 46, fill: 'rgba(250, 204, 21, 0.28)', stroke: null },
+      { x:  -70, w: 18, fill: 'rgba(234, 179, 8, 0.22)',  stroke: null },
+      { x:    8, w: 34, fill: null, stroke: 'rgba(234, 179, 8, 0.42)' },
+      { x:   92, w: 58, fill: 'rgba(254, 240, 138, 0.36)', stroke: null },
+      { x:  196, w: 22, fill: null, stroke: 'rgba(250, 204, 21, 0.45)' },
+      { x:  264, w: 44, fill: 'rgba(250, 204, 21, 0.24)', stroke: null },
+      { x:  356, w: 26, fill: null, stroke: 'rgba(234, 179, 8, 0.38)' },
+      { x:  432, w: 52, fill: 'rgba(254, 240, 138, 0.30)', stroke: null }
+    ];
+    stripes.forEach(s => {
+      bgCtx.beginPath();
+      bgCtx.moveTo(s.x, 512);
+      bgCtx.lineTo(s.x + 260, 0);
+      bgCtx.lineTo(s.x + 260 + s.w, 0);
+      bgCtx.lineTo(s.x + s.w, 512);
+      bgCtx.closePath();
+      if (s.fill) { bgCtx.fillStyle = s.fill; bgCtx.fill(); }
+      if (s.stroke) { bgCtx.strokeStyle = s.stroke; bgCtx.lineWidth = 3; bgCtx.stroke(); }
+    });
+    bgCtx.restore();
+
+    showroomBackdropTex = new THREE.CanvasTexture(bgCan);
+    showroomBackdropTex.wrapS = THREE.RepeatWrapping;
+    showroomBackdropTex.wrapT = THREE.RepeatWrapping;
+    showroomBackdropTex.repeat.set(1.8, 1.8);
+    const backdropPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(58, 54),
+      new THREE.MeshBasicMaterial({ map: showroomBackdropTex, transparent: true, opacity: 0.95, depthWrite: false })
+    );
+    backdropPlane.position.set(0, -3.5, -10.5);
+    showroomGroup.add(backdropPlane);
+
+    // 2) 底部柔和亮黄径向透明光晕地面（模拟展台柔光反射）
+    const glowCan = document.createElement('canvas');
+    glowCan.width = 256; glowCan.height = 256;
+    const gCtx = glowCan.getContext('2d');
+    const rGrad = gCtx.createRadialGradient(128, 128, 12, 128, 128, 124);
+    rGrad.addColorStop(0.0, 'rgba(250, 204, 21, 0.34)');
+    rGrad.addColorStop(0.45, 'rgba(254, 240, 138, 0.22)');
+    rGrad.addColorStop(0.75, 'rgba(250, 204, 21, 0.08)');
+    rGrad.addColorStop(1.0, 'rgba(255, 255, 255, 0.0)');
+    gCtx.fillStyle = rGrad;
+    gCtx.fillRect(0, 0, 256, 256);
+
+    const glowFloor = new THREE.Mesh(
+      new THREE.CircleGeometry(6.8, 56).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(glowCan), transparent: true, depthWrite: false })
+    );
+    glowFloor.position.y = -1.24;
+    showroomGroup.add(glowFloor);
+
+    // 3) 高透明玻璃感圆形底座 + 双层发光亮黄霓虹环 + 慢速旋转分段外环 + 动态呼吸扩散环
+    const glassDeck = new THREE.Mesh(
+      new THREE.CylinderGeometry(3.45, 3.65, 0.16, 56),
+      new THREE.MeshPhysicalMaterial({ color: 0xFEF9C3, roughness: 0.12, metalness: 0.06, transparent: true, opacity: 0.42 })
+    );
+    glassDeck.position.y = -1.16;
+    showroomGroup.add(glassDeck);
+
+    const innerNeonRing = new THREE.Mesh(
+      new THREE.RingGeometry(3.32, 3.56, 64).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: 0xFACC15, side: THREE.DoubleSide, transparent: true, opacity: 0.92 })
+    );
+    innerNeonRing.position.y = -1.06;
+    showroomGroup.add(innerNeonRing);
+
+
+
+    // 持续向外扩散淡出的透明亮黄脉冲波纹环
+    showroomPulseMat = new THREE.MeshBasicMaterial({ color: 0xFACC15, side: THREE.DoubleSide, transparent: true, opacity: 0.55, depthWrite: false });
+    showroomPulseRing = new THREE.Mesh(
+      new THREE.RingGeometry(3.45, 3.62, 56).rotateX(-Math.PI / 2),
+      showroomPulseMat
+    );
+    showroomPulseRing.position.y = -1.12;
+    showroomGroup.add(showroomPulseRing);
+
+    showcaseRig = buildConfig2Craft3D({ hex: 0xFACC15, isPlayer: true }, true);
+    showcaseRig.plumeCone.visible = false;
+    showcaseRig.root.position.set(0, 0.35, 0);
+    showcaseRig.root.scale.setScalar(1.22);
+    showroomGroup.add(showcaseRig.root);
+    scene.add(showroomGroup);
+
+    // GROUP B: 动态多站 3D 透明玻璃管桶赛道容器（支持按分站轮换 4 条立体赛道）
+    trackGroup = new THREE.Group();
+    const floorGrid = new THREE.GridHelper(680, 52, 0xCBD5E1, 0xF1F5F9);
+    floorGrid.position.y = 0;
+    trackGroup.add(floorGrid);
+
+    circuitDynamicGroup = new THREE.Group();
+    trackGroup.add(circuitDynamicGroup);
+    rebuildTrackForRound(state.round);
+
+    safetyDroneObj = new THREE.Group();
+    safetyDroneObj.add(new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.9, 2.2), new THREE.MeshStandardMaterial({ color: 0xFACC15 })));
+    const scLight = new THREE.Mesh(new THREE.SphereGeometry(0.45, 10, 10), new THREE.MeshBasicMaterial({ color: 0xEF4444 }));
+    scLight.position.y = 0.7;
+    safetyDroneObj.add(scLight);
+    safetyDroneObj.visible = false;
+    trackGroup.add(safetyDroneObj);
+
+    // 3D 天气粒子特效层（低空急雨雨丝 / 高空阵风风切变流线）
+    weatherFxGroup = new THREE.Group();
+    const rainPos = [];
+    for (let i = 0; i < 240; i++) {
+      const rx = (Math.random() - 0.5) * 260;
+      const ry = Math.random() * 110;
+      const rz = (Math.random() - 0.5) * 260;
+      rainPos.push(rx, ry, rz, rx - 0.8, ry - 4.8, rz);
+    }
+    const rainGeo = new THREE.BufferGeometry();
+    rainGeo.setAttribute('position', new THREE.Float32BufferAttribute(rainPos, 3));
+    rainLines = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color: 0x64748B, transparent: true, opacity: 0.45 }));
+    rainLines.visible = false;
+    weatherFxGroup.add(rainLines);
+
+    const windPos = [];
+    for (let i = 0; i < 120; i++) {
+      const wx = (Math.random() - 0.5) * 260;
+      const wy = 12 + Math.random() * 75;
+      const wz = (Math.random() - 0.5) * 260;
+      windPos.push(wx, wy, wz, wx + 12, wy, wz + 4);
+    }
+    const windGeo = new THREE.BufferGeometry();
+    windGeo.setAttribute('position', new THREE.Float32BufferAttribute(windPos, 3));
+    windLines = new THREE.LineSegments(windGeo, new THREE.LineBasicMaterial({ color: 0x0EA5E9, transparent: true, opacity: 0.42 }));
+    windLines.visible = false;
+    weatherFxGroup.add(windLines);
+    trackGroup.add(weatherFxGroup);
+
+    craftMeshes.clear();
+    PILOT_ROSTER.forEach(cfg => {
+      const rig = buildConfig2Craft3D(cfg, false);
+      craftMeshes.set(cfg.id, rig);
+      trackGroup.add(rig.root);
+    });
+
+    trackGroup.visible = false;
+    scene.add(trackGroup);
+  }
+
+  function getPlayerCraftVisual() {
+    let eq = Object.assign({}, (state.craftLoadout && state.craftLoadout.equipped) || {});
+    if (!isMounted) {
+      try {
+        const raw = readRawSave();
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.craftLoadout && parsed.craftLoadout.equipped) {
+            eq = Object.assign(eq, parsed.craftLoadout.equipped);
+          }
+        }
+      } catch (e) {}
+    }
+    const fDef = getPartDef(eq.fuselage || 'f_std');
+    const rDef = getPartDef(eq.rotors || 'r_gold');
+    return {
+      fuselage: eq.fuselage || 'f_std',
+      rotors: eq.rotors || 'r_gold',
+      battery: eq.battery || 'b_std',
+      aero: eq.aero || 'a_std',
+      power: eq.power || 'p_race',
+      bodyHex: fDef.bodyHex || 0xFACC15,
+      accentHex: fDef.accentHex || 0xDC2626,
+      vfxHex: rDef.vfxHex || 0xEAB308
+    };
+  }
+
+  function applyLoadoutTo3D() {
+    const visual = getPlayerCraftVisual();
+
+    [showcaseRig, craftMeshes.get('p0')].forEach(rig => {
+      if (!rig) return;
+      rig.bodyMat.color.setHex(visual.bodyHex);
+      if (rig.accentMat) rig.accentMat.color.setHex(visual.accentHex);
+      rig.vfxMat.color.setHex(visual.vfxHex);
+      if (rig.aeroXpengGroup) rig.aeroXpengGroup.visible = (visual.aero === 'a_xpeng');
+      if (rig.aeroApexGroup)  rig.aeroApexGroup.visible  = (visual.aero === 'a_apex');
+      if (rig.powerRaceGroup) rig.powerRaceGroup.visible = (visual.power === 'p_race');
+      if (rig.powerFactGroup) rig.powerFactGroup.visible = (visual.power === 'p_fact');
+    });
+
+    try {
+      window.dispatchEvent(new CustomEvent('af1-game:craft-updated', { detail: visual }));
+    } catch (e) {}
+  }
+
+  function resizeThree() {
+    const wrap = $('af1GameCanvasWrap');
+    if (!wrap || !renderer || !camera) return;
+    const w = Math.max(1, wrap.clientWidth);
+    const h = Math.max(1, wrap.clientHeight);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h, false);
+  }
+
+  function getPilot3DTransform(p) {
+    const safeProg = Number.isFinite(p.progress) ? ((p.progress % 1) + 1) % 1 : 0;
+    if (p.inPit && pitCurve) {
+      const safeU = Number.isFinite(p.pitProgress) ? Math.max(0, Math.min(1, p.pitProgress)) : 0;
+      const pos = pitCurve.getPointAt(safeU).clone();
+      const tan = pitCurve.getTangentAt(safeU).clone();
+      // 停靠换电阶段平滑向自家维修站泊位微移并略降悬停高度，换完后平滑滑回支道中心
+      const dockPull = Number.isFinite(p.pitDockBlend) ? p.pitDockBlend : 0;
+      if (dockPull > 0.001) {
+        tmpRight.crossVectors(tan, worldUp).normalize();
+        pos.addScaledVector(tmpRight, dockPull * 2.1);
+        pos.y -= dockPull * 1.8;
+      }
+      return { pos, tan };
+    }
+    const center = trackCurve.getPointAt(safeProg);
+    const tan = trackCurve.getTangentAt(safeProg);
+    tmpRight.crossVectors(tan, worldUp).normalize();
+    const lateral = (p.laneOffset || 0) * 0.68;
+    const altShift = (p.currentAltVisual - 2) * 2.3;
+    const pos = center.clone().addScaledVector(tmpRight, lateral);
+    pos.y += altShift;
+    return { pos, tan };
+  }
+
+  function update3DScene(dt, nowMs) {
+    if (!renderer || !scene || !camera) return;
+
+    if (state.viewMode === 'lobby') {
+      showroomGroup.visible = true;
+      trackGroup.visible = false;
+      if (showcaseRig) {
+        showcaseRig.root.position.y = 0.35 + Math.sin(nowMs * 0.0022) * 0.12;
+        showcaseRig.root.rotation.y = state.showroomYaw;
+      }
+      if (showroomBackdropTex) {
+        showroomBackdropTex.offset.x = (nowMs * 0.000085) % 1;
+        showroomBackdropTex.offset.y = -(nowMs * 0.000045) % 1;
+      }
+      if (showroomOuterArc) {
+        showroomOuterArc.rotation.y -= dt * 0.42;
+      }
+      if (showroomPulseRing && showroomPulseMat) {
+        const wave = (nowMs * 0.00045) % 1;
+        showroomPulseRing.scale.setScalar(1.0 + wave * 0.52);
+        showroomPulseMat.opacity = (1 - wave) * 0.58;
+      }
+      if (Math.abs(camera.fov - 45) > 0.1) { camera.fov = 45; camera.updateProjectionMatrix(); }
+      camera.position.set(0, state.showroomZoom * 0.46, state.showroomZoom);
+      camera.lookAt(0, 0.15, 0);
+      AudioFX.updateMotorHum(false, 0, false, false);
+      renderer.render(scene, camera);
+      return;
+    }
+
+    showroomGroup.visible = false;
+    trackGroup.visible = true;
+    const pulse = 0.5 + 0.5 * Math.sin(nowMs * 0.007);
+
+    state.pilots.forEach(p => {
+      const rig = craftMeshes.get(p.id);
+      if (!rig) return;
+      const { pos, tan } = getPilot3DTransform(p);
+      if (!Number.isFinite(pos.x) || !Number.isFinite(pos.y) || !Number.isFinite(pos.z)) return;
+
+      rig.root.position.copy(pos);
+      tmpVec.copy(pos).add(tan);
+      rig.model.lookAt(tmpVec);
+      const targetRoll = (!p.dnf && !p.inPit) ? Math.max(-0.48, Math.min(0.48, -(p.laneVel || 0) * 0.045)) : 0;
+      p.rollAngle = (p.rollAngle || 0) + (targetRoll - (p.rollAngle || 0)) * Math.min(1, dt * 8);
+      rig.model.rotateZ(p.rollAngle);
+
+      const targetBrakeAngle = p.isBraking && !p.dnf && !p.inPit ? 0.85 : 0;
+      rig.leftBrake.rotation.y += (-targetBrakeAngle - rig.leftBrake.rotation.y) * Math.min(1, dt * 12);
+      rig.rightBrake.rotation.y += (targetBrakeAngle - rig.rightBrake.rotation.y) * Math.min(1, dt * 12);
+
+      rig.plumeCone.visible = !p.dnf && !p.inPit && !p.isBraking && p.speedKmh > 55;
+      if (rig.plumeCone.visible) {
+        rig.plumeCone.scale.set(1, 1, p.pace === 'attack' ? 1.35 : p.pace === 'eco' ? 0.65 : 1.0);
+      }
+
+      if (rig.beaconRing) {
+        rig.beaconRing.visible = !p.dnf;
+        rig.beaconRing.scale.setScalar(1.0 + pulse * 0.16);
+        rig.beaconRing.material.opacity = 0.88 - pulse * 0.35;
+      }
+
+      // 实时 3D 气流可视化（低压尾流流线流动 / 下洗乱流红环抖动）
+      if (rig.slipstreamGroup) {
+        const showSlip = !p.dnf && !p.inPit && p.wakeState === 'slipstream' && p.speedKmh > 80;
+        rig.slipstreamGroup.visible = showSlip;
+        if (showSlip) {
+          const flowShift = -((nowMs * 0.014) % 1.8);
+          rig.slipstreamGroup.position.z = flowShift;
+        }
+      }
+      if (rig.downwashGroup) {
+        const showWash = !p.dnf && !p.inPit && p.wakeState === 'downwash' && p.speedKmh > 60;
+        rig.downwashGroup.visible = showWash;
+        if (showWash) {
+          rig.downwashGroup.position.y = Math.sin(nowMs * 0.025) * 0.14;
+          rig.downwashGroup.rotation.z = Math.sin(nowMs * 0.018) * 0.08;
+        }
+      }
+
+      // 维修站龙门机械臂动态下压合拢 + 换电脉冲光环
+      const bayRig = pitBayRigs.get(p.id);
+      if (bayRig) {
+        const isServicing = p.inPit && p.pitPhase === 'service';
+        const targetPitch = isServicing ? (0.46 + Math.sin(nowMs * 0.016) * 0.04) : 0.0;
+        const targetYaw   = isServicing ? 0.24 : 0.0;
+        const lerpK = Math.min(1, dt * 8.0);
+        bayRig.armL.rotation.x += (targetPitch - bayRig.armL.rotation.x) * lerpK;
+        bayRig.armR.rotation.x += (targetPitch - bayRig.armR.rotation.x) * lerpK;
+        bayRig.armL.rotation.y += (targetYaw - bayRig.armL.rotation.y) * lerpK;
+        bayRig.armR.rotation.y += (-targetYaw - bayRig.armR.rotation.y) * lerpK;
+
+        bayRig.swapRing.visible = isServicing;
+        if (isServicing) {
+          const sPulse = 0.85 + pulse * 0.42;
+          bayRig.swapRing.scale.setScalar(sPulse);
+          bayRig.swapRing.position.y = 2.1 + pulse * 1.1;
+          bayRig.swapRingMat.opacity = 0.85 - pulse * 0.4;
+          bayRig.padMat.opacity = 1.0;
+        } else {
+          bayRig.padMat.opacity = bayRig.basePadOpacity;
+        }
+      }
+    });
+
+    if (weatherFxGroup && rainLines && windLines) {
+      const isRain = state.weatherType === 'rain';
+      const isWind = state.weatherType === 'tailwind' || state.weatherType === 'windshear';
+      rainLines.visible = isRain;
+      windLines.visible = isWind;
+      if (isRain) {
+        rainLines.position.y = -((nowMs * 0.085) % 42);
+      }
+      if (isWind) {
+        windLines.material.color.setHex(state.weatherType === 'windshear' ? 0xF59E0B : 0x0EA5E9);
+        windLines.position.x = ((nowMs * 0.09) % 48) - 24;
+      }
+    }
+
+    const p0Hum = state.pilots.find(x => x.id === 'p0');
+    const humOn = state.viewMode === 'race' && state.phase === 'racing' && !state.paused && p0Hum && !p0Hum.dnf && !p0Hum.finished;
+    AudioFX.updateMotorHum(humOn, p0Hum ? p0Hum.speedKmh : 0, p0Hum && p0Hum.wakeState === 'slipstream', p0Hum && (p0Hum.launchBoostTimer || 0) > 0);
+
+    if (safetyDroneObj) {
+      safetyDroneObj.visible = state.safetyDroneActive;
+      // 可预判的 3 段式天气预报时间轴推进
+    const nextWeatherStage = state.weatherSchedule[state.weatherStageIdx + 1];
+    if (nextWeatherStage && state.raceElapsed >= nextWeatherStage.startAt) {
+      state.weatherStageIdx++;
+      state.weatherType = nextWeatherStage.type;
+      AudioFX.weatherAlert();
+      if (state.weatherType === 'tailwind') setRadio('气象播报：顺风阵风如期抵达！全员极速 +14 km/h 且耗电降低 15%。');
+      else if (state.weatherType === 'windshear') setRadio('气象警告：侧向风切变抵达赛道！抗风修正功耗 +20%，注意电量！');
+      else if (state.weatherType === 'rain') setRadio('气象播报：低空急雨降临！湿空气阻力 -12 km/h，电池散热更佳。');
+      else setRadio('气象播报：赛场恢复晴朗微风状态。');
+    }
+    updateWeatherBadgeUI();
+
+    if (state.safetyDroneActive) {
+        const scU = ((state.safetyDroneProgress % 1) + 1) % 1;
+        const scPos = trackCurve.getPointAt(scU);
+        const scTan = trackCurve.getTangentAt(scU);
+        safetyDroneObj.position.copy(scPos);
+        safetyDroneObj.lookAt(scPos.clone().add(scTan));
+      }
+    }
+
+    // 预约进站或正在进站时点亮维修区蓝色引导线
+    const playerPilot = state.pilots.find(x => x.id === 'p0') || state.pilots[0];
+    if (pitGuideLine) {
+      pitGuideLine.visible = !!(playerPilot && (playerPilot.pitRequested || playerPilot.inPit) && !playerPilot.dnf);
+    }
+
+    // 双视角 3D 镜头引擎（+ 进站换电自动低角度特写镜头）
+    let desiredLook = new THREE.Vector3(0, 22, 12);
+    let desiredCam = new THREE.Vector3(0, state.camHeight, state.camHeight * 0.62);
+    let desiredFov = 45;
+    let posLerp = Math.min(1, dt * 6.5);
+    let lookLerp = Math.min(1, dt * 8.0);
+    let hideSelfTag = false;
+
+    if (playerPilot && playerPilot.inPit && playerPilot.pitPhase === 'service') {
+      // 进站换电 2.2s 自动切维修站低角度特写，近距离欣赏双机械臂换电
+      const { pos, tan } = getPilot3DTransform(playerPilot);
+      const fwd = tan.clone().normalize();
+      const side = new THREE.Vector3().crossVectors(fwd, worldUp).normalize();
+      desiredCam.set(
+        pos.x - side.x * 13.5 + fwd.x * 7.5,
+        pos.y + 6.2,
+        pos.z - side.z * 13.5 + fwd.z * 7.5
+      );
+      desiredLook.set(pos.x, pos.y + 0.8, pos.z);
+      desiredFov = 42;
+      posLerp = Math.min(1, dt * 5.5);
+      lookLerp = Math.min(1, dt * 8.0);
+    } else if (state.camMode === 'race' && playerPilot) {
+      state.raceCamDist += (state.targetRaceCamDist - state.raceCamDist) * Math.min(1, dt * 9.0);
+      const d = Math.max(0, Math.min(30, state.raceCamDist));
+      const { pos, tan } = getPilot3DTransform(playerPilot);
+      const fwd = tan.clone().normalize();
+
+      // d = 0: 驾驶员座舱第一人称 (紧贴 Halo 与机鼻正上方)；d = 30: 后退至可看清完整管桶直径与整架赛机
+      const cockpitFactor = Math.max(0, 1 - d / 4.0);
+      const forwardShift = cockpitFactor * 0.72;
+      const upOffset = 0.96 + d * 0.23;
+      const lookAheadDist = 36 - d * 0.45;
+
+      desiredCam.set(
+        pos.x - fwd.x * (d - forwardShift),
+        pos.y + upOffset,
+        pos.z - fwd.z * (d - forwardShift)
+      );
+      desiredLook.set(
+        pos.x + fwd.x * lookAheadDist,
+        pos.y + 0.55 + d * 0.04,
+        pos.z + fwd.z * lookAheadDist
+      );
+      desiredFov = 64 - (d / 30) * 6; // 驾驶员视角 64° 广角速度感 -> 全管径视角 58° 清晰无畸变
+      posLerp = Math.min(1, dt * (d < 3.5 ? 18.0 : 11.0));
+      lookLerp = Math.min(1, dt * 15.0);
+      hideSelfTag = d < 4.5;
+    } else {
+      state.camHeight += (state.targetCamHeight - state.camHeight) * Math.min(1, dt * 7);
+      const overviewBlend = Math.max(0, Math.min(1, (state.camHeight - 210) / 130));
+      if (playerPilot) {
+        const { pos, tan } = getPilot3DTransform(playerPilot);
+        const followDist = state.camHeight * 0.74;
+        const followCamPos = new THREE.Vector3(
+          pos.x - tan.x * followDist * 0.55,
+          pos.y + state.camHeight * 0.68,
+          pos.z + followDist * 0.62 - tan.z * followDist * 0.35
+        );
+        desiredLook.lerpVectors(pos, new THREE.Vector3(0, 22, 12), overviewBlend);
+        desiredCam.lerpVectors(followCamPos, new THREE.Vector3(0, state.camHeight, state.camHeight * 0.64 + 28), overviewBlend);
+      }
+      desiredFov = 45;
+    }
+
+    if (Math.abs(camera.fov - desiredFov) > 0.08) {
+      camera.fov += (desiredFov - camera.fov) * Math.min(1, dt * 8);
+      camera.updateProjectionMatrix();
+    }
+
+    if (Number.isFinite(desiredCam.x) && Number.isFinite(desiredCam.y) && Number.isFinite(desiredCam.z)) {
+      camCurrentPos.lerp(desiredCam, posLerp);
+      camCurrentLook.lerp(desiredLook, lookLerp);
+    }
+    camera.position.copy(camCurrentPos);
+    camera.lookAt(camCurrentLook);
+
+    renderer.render(scene, camera);
+
+    const wrap = $('af1GameCanvasWrap');
+    const tagEl = $('af1GameTagP0');
+    const dotsWrap = $('af1GameOverviewDots');
+    const rig = craftMeshes.get('p0');
+    if (wrap && tagEl && rig) {
+      const w = wrap.clientWidth, h = wrap.clientHeight;
+      const isOverviewDots = (state.camMode === 'manager' && state.camHeight >= 155 && !(playerPilot && playerPilot.inPit && playerPilot.pitPhase === 'service'));
+      if (dotsWrap) {
+        if (isOverviewDots) {
+          if (dotsWrap.childElementCount !== state.pilots.length) {
+            dotsWrap.innerHTML = state.pilots.map(pl =>
+              `<div id="af1GameDot_${pl.id}" class="af1-game-overview-dot" style="background:${pl.isPlayer ? '#FFFFFF' : pl.badgeColor}; color:${pl.isPlayer ? '#1D1D1F' : '#FFFFFF'}; border-color:${pl.isPlayer ? '#1D1D1F' : '#FFFFFF'}">${pl.rank}</div>`
+            ).join('');
+          }
+          dotsWrap.classList.remove('hidden');
+          state.pilots.forEach(pl => {
+            const dEl = $(`af1GameDot_${pl.id}`);
+            const rObj = craftMeshes.get(pl.id);
+            if (!dEl || !rObj) return;
+            if (pl.dnf) { dEl.style.display = 'none'; return; }
+            const pv = rObj.root.position.clone();
+            pv.project(camera);
+            if (pv.z > 1) { dEl.style.display = 'none'; }
+            else {
+              dEl.style.display = 'flex';
+              dEl.textContent = String(pl.rank);
+              dEl.style.left = `${((pv.x * 0.5 + 0.5) * w).toFixed(1)}px`;
+              dEl.style.top  = `${((-pv.y * 0.5 + 0.5) * h).toFixed(1)}px`;
+              dEl.style.zIndex = pl.isPlayer ? '20' : '10';
+            }
+          });
+        } else {
+          dotsWrap.classList.add('hidden');
+        }
+      }
+
+      if (hideSelfTag) {
+        tagEl.classList.add('hidden');
+      } else {
+        const projV = rig.root.position.clone();
+        projV.y += isOverviewDots ? 5.2 : 3.3;
+        projV.project(camera);
+        if (projV.z > 1) tagEl.classList.add('hidden');
+        else {
+          tagEl.classList.remove('hidden');
+          tagEl.style.left = `${((projV.x * 0.5 + 0.5) * w).toFixed(1)}px`;
+          tagEl.style.top = `${((-projV.y * 0.5 + 0.5) * h).toFixed(1)}px`;
+        }
+      }
+    }
+
+    const hLabel = $('af1GameCamHeightText');
+    if (hLabel) {
+      if (state.camMode === 'race') {
+        if (state.targetRaceCamDist <= 2.5) hLabel.textContent = '比赛视角：驾驶员第一人称 (滚轮后退)';
+        else if (state.targetRaceCamDist >= 23) hLabel.textContent = '比赛视角：完整赛道管径 + 赛机';
+        else hLabel.textContent = '比赛视角：追尾竞速跟拍 (滚轮前后调距)';
+      } else {
+        if (state.targetCamHeight >= 290) hLabel.textContent = '经理视角：高空全景 (完整赛道与维修站)';
+        else if (state.targetCamHeight <= 30) hLabel.textContent = '经理视角：低空贴近细节 (zavaEV1)';
+        else hLabel.textContent = '经理视角：中空居中跟拍 (zavaEV1)';
+      }
+    }
+  }
+
+  // =========================================================================
+  // VIEW SWITCHER & 5-CATEGORY PARTS WAREHOUSE RENDERER
+  // =========================================================================
+  function setViewMode(mode) {
+    state.viewMode = mode;
+    const isLobby = mode === 'lobby';
+
+    $('af1GameRaceTopBtns').classList.toggle('hidden', isLobby);
+    $('af1GameRaceTopBtns').classList.toggle('flex', !isLobby);
+
+    $('af1GameLeftLobby').classList.toggle('hidden', !isLobby);
+    $('af1GameLeftLobby').classList.toggle('flex', isLobby);
+    $('af1GameLeftRace').classList.toggle('hidden', isLobby);
+    $('af1GameLeftRace').classList.toggle('flex', !isLobby);
+
+    $('af1GameCenterLobbyBar').classList.toggle('hidden', !isLobby);
+    $('af1GameCenterLobbyBar').classList.toggle('flex', isLobby);
+
+    $('af1GameRightLobby').classList.toggle('hidden', !isLobby);
+    $('af1GameRightLobby').classList.toggle('flex', isLobby);
+    $('af1GameRightRace').classList.toggle('hidden', isLobby);
+    $('af1GameRightRace').classList.toggle('flex', !isLobby);
+
+    $('af1GameTagLayer').classList.toggle('hidden', isLobby);
+    $('af1GameCanvasLapPill').classList.toggle('hidden', isLobby);
+    $('af1GameCanvasLapPill').classList.toggle('flex', !isLobby);
+    $('af1GameWeatherIconBox').classList.toggle('hidden', isLobby);
+    $('af1GameWeatherIconBox').classList.toggle('flex', !isLobby);
+    if (isLobby) {
+      $('af1GameLightsBox').classList.add('hidden');
+      $('af1GameLightsBox').classList.remove('flex');
+    }
+
+    if (isLobby) {
+      $('af1GameCanvasWrap').classList.remove('cursor-pointer');
+      $('af1GameCanvasWrap').classList.add('cursor-grab');
+      syncLobbyUI();
+    } else {
+      $('af1GameCanvasWrap').classList.remove('cursor-grab');
+      $('af1GameCanvasWrap').classList.add('cursor-pointer');
+      initRaceGrid();
+      syncCameraDockButtons();
+    }
+    setTimeout(resizeThree, 20);
+  }
+
+  function hexToCss(num, fallback = '#FACC15') {
+    if (typeof num !== 'number') return fallback;
+    return '#' + num.toString(16).padStart(6, '0').toUpperCase();
+  }
+
+  // 为每个独立零件生成专属 3D 立体外观图（展示形状、涂装/涂鸦纹理与品牌徽标）
+  function renderPartArtworkSVG(item, large = false) {
+    const primary = hexToCss(item.bodyHex, '#FACC15');
+    const accent = hexToCss(item.accentHex, '#DC2626');
+    const vfx = hexToCss(item.vfxHex || item.accentHex, '#EAB308');
+    const bCode = item.brandCode || 'AF1';
+    const badgeBg = bCode === 'DJI' ? '#0F172A' : bCode === 'XP' ? '#EA580C' : bCode === 'EH' ? '#0284C7' : bCode === 'FX' ? '#7E22CE' : '#FEF08A';
+    const badgeFg = (bCode === 'AF1' || bCode === 'S+') ? '#1D1D1F' : '#FFFFFF';
+    const wCls = large ? 'w-[72px] h-[56px]' : 'w-[60px] h-[48px]';
+
+    let shapeSvg = '';
+    if (item.cat === 'fuselage') {
+      const graffiti = item.pattern === 'chevron'
+        ? `<polygon points="22,25 32,20 38,22 28,27" fill="${accent}"/><polygon points="36,20 44,17 49,19 41,22" fill="#FFFFFF" opacity="0.85"/>`
+        : item.pattern === 'bolt'
+        ? `<polyline points="18,27 32,20 35,23 50,16" fill="none" stroke="${accent}" stroke-width="2.6" stroke-linecap="round"/>`
+        : item.pattern === 'carbon'
+        ? `<line x1="20" y1="26" x2="48" y2="17" stroke="${accent}" stroke-width="2.2"/><line x1="25" y1="29" x2="52" y2="20" stroke="#F8FAFC" stroke-width="1" opacity="0.6"/>`
+        : `<line x1="16" y1="27" x2="56" y2="18" stroke="${accent}" stroke-width="3"/><line x1="18" y1="28" x2="54" y2="19.5" stroke="#FFFFFF" stroke-width="1"/>`;
+      shapeSvg = `
+        <polygon points="8,30 22,36 62,23 54,18" fill="#0F172A" opacity="0.22"/>
+        <polygon points="10,27 26,14 60,21 30,33" fill="${primary}" stroke="#1D1D1F" stroke-width="1.3" stroke-linejoin="round"/>
+        <polygon points="10,27 30,33 30,38 10,32" fill="#1E293B"/>
+        <polygon points="30,33 60,21 60,25 30,38" fill="${primary}" opacity="0.82"/>
+        ${graffiti}
+        <ellipse cx="33" cy="21" rx="8.5" ry="4" transform="rotate(-11 33 21)" fill="#0B132B" stroke="#94A3B8" stroke-width="1"/>
+        <polygon points="55,19 65,22 61,24" fill="${accent}"/>
+      `;
+    } else if (item.cat === 'rotors') {
+      shapeSvg = `
+        <ellipse cx="36" cy="30" rx="23" ry="11" fill="#0F172A"/>
+        <ellipse cx="36" cy="26" rx="23" ry="11" fill="${primary}" stroke="#1E293B" stroke-width="1.4"/>
+        <ellipse cx="36" cy="25" rx="19" ry="8.8" fill="#E2E8F0" fill-opacity="0.45" stroke="${vfx}" stroke-width="2.4"/>
+        <line x1="18" y1="25" x2="54" y2="25" stroke="#CBD5E1" stroke-width="2"/>
+        <line x1="36" y1="16.5" x2="36" y2="33.5" stroke="#CBD5E1" stroke-width="2"/>
+        <ellipse cx="36" cy="24" rx="5" ry="3.2" fill="#CBD5E1" stroke="#0F172A" stroke-width="1"/>
+        <polygon points="33,23 36,16 39,23" fill="${accent}"/>
+      `;
+    } else if (item.cat === 'battery') {
+      shapeSvg = `
+        <polygon points="13,18 36,9 59,18 36,27" fill="${primary}" stroke="#1E293B" stroke-width="1.2"/>
+        <polygon points="13,18 36,27 36,41 13,32" fill="#0F172A"/>
+        <polygon points="36,27 59,18 59,32 36,41" fill="#1E293B"/>
+        <polygon points="17,23 33,29 33,33 17,27" fill="${accent}"/>
+        <polygon points="17,29 29,34 29,37 17,32" fill="${accent}" opacity="0.65"/>
+        <path d="M37 12 L31 18.5 H36.5 L34.5 24 L41.5 17 H36 Z" fill="${accent}" stroke="#FFFFFF" stroke-width="0.6"/>
+      `;
+    } else if (item.cat === 'aero') {
+      shapeSvg = `
+        <polygon points="12,24 52,12 60,18 20,30" fill="#1E293B" stroke="#0F172A" stroke-width="1.2"/>
+        <polygon points="15,18 53,7 58,12 20,23" fill="${primary}" stroke="#1D1D1F" stroke-width="1.2"/>
+        <polygon points="17,17 53,6.5 55,8.5 19,19" fill="#FFFFFF" opacity="0.85"/>
+        <polygon points="10,20 18,26 18,40 10,34" fill="${accent}" stroke="#1D1D1F" stroke-width="1.1"/>
+        <polygon points="52,8 60,14 60,28 52,22" fill="${accent}" stroke="#1D1D1F" stroke-width="1.1"/>
+        <line x1="30" y1="26" x2="30" y2="38" stroke="#475569" stroke-width="2.5"/>
+        <line x1="42" y1="22" x2="42" y2="34" stroke="#475569" stroke-width="2.5"/>
+      `;
+    } else {
+      // power (rear variable-pitch thruster nacelle)
+      shapeSvg = `
+        <ellipse cx="23" cy="26" rx="11" ry="14" fill="#0F172A"/>
+        <polygon points="23,12 48,16 48,36 23,40" fill="${primary}" stroke="#1E293B" stroke-width="1.2"/>
+        <polygon points="28,15 44,17.5 44,21 28,19" fill="${accent}"/>
+        <ellipse cx="48" cy="26" rx="7.5" ry="10" fill="#1E293B" stroke="${accent}" stroke-width="2.4"/>
+        <polygon points="48,21 63,26 48,31" fill="#CBD5E1" stroke="#334155" stroke-width="1"/>
+        <line x1="25" y1="30" x2="43" y2="32" stroke="#94A3B8" stroke-width="1.3" opacity="0.7"/>
+      `;
+    }
+
+    return `
+      <div class="relative ${wCls} shrink-0 rounded-[12px] bg-gradient-to-br from-[#F8FAFC] to-[#EEF2F6] border border-[#E2E8F0] flex items-center justify-center overflow-hidden shadow-inner">
+        <svg viewBox="0 0 72 52" class="w-full h-full" aria-hidden="true">${shapeSvg}</svg>
+        <span class="absolute top-1 left-1 px-1 py-[1px] rounded-[5px] text-[8px] font-black leading-none tracking-tight shadow-sm" style="background:${badgeBg}; color:${badgeFg};">${bCode}</span>
+      </div>
+    `;
+  }
+
+  function renderPartsCatalog() {
+    const container = $('af1GamePartsCatalogBody');
+    if (!container) return;
+
+    const cat = state.activePartCat;
+    const loadout = state.craftLoadout;
+    const eqId = loadout.equipped[cat];
+    const eqDef = getPartDef(eqId);
+    const eqWear = Math.round(loadout.wear[cat]);
+    const eqSpareCount = state.inventory[eqId] || 0;
+
+    const catItems = PARTS_CATALOG.filter(item => item.cat === cat);
+    const inStockItems = catItems.filter(item => (state.inventory[item.id] || 0) > 0 && item.id !== eqId);
+    const shopOrQuestItems = catItems.filter(item => item.id !== eqId);
+    const wearColor = eqWear < 45 ? '#DC2626' : eqWear < 75 ? '#424245' : '#15803D';
+
+    let html = `
+      <!-- 1. 当前装配与单部件 3D 图鉴 + 寿命 -->
+      <div class="rounded-[16px] bg-white border border-[#CBD5E1] p-2.5 flex items-center gap-2.5">
+        ${renderPartArtworkSVG(eqDef, true)}
+        <div class="flex-1 min-w-0 space-y-1.5">
+          <div class="flex items-center justify-between gap-1.5">
+            <div class="flex items-center gap-1 min-w-0">
+              <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-white border border-[#1D1D1F] text-[#1D1D1F] shrink-0">已装配</span>
+              <span class="text-xs font-extrabold text-[#1D1D1F] truncate">${eqDef.name}</span>
+            </div>
+            <span class="text-[11px] font-black af1-game-tabular shrink-0" style="color:${wearColor}">${eqWear <= 0 ? '已报废 0%' : eqWear + '%'}</span>
+          </div>
+          <div class="text-[10px] text-[#424245] truncate">${eqDef.brand} · ${eqDef.desc}</div>
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex-1 h-1.5 bg-white/90 rounded-full overflow-hidden border border-[#E2E8F0]">
+              <div class="h-full" style="width:${eqWear}%; background:${wearColor}"></div>
+            </div>
+            ${eqWear < 100
+              ? (eqSpareCount > 0
+                ? `<button type="button" data-af1-action="replace" data-af1-part="${eqId}" class="arcade-btn arcade-btn-yellow px-2 py-0.5 text-[10px] shrink-0">换新(余${eqSpareCount})</button>`
+                : `<span class="text-[10px] text-[#DC2626] font-bold shrink-0">无备件</span>`)
+              : `<span class="text-[10px] text-[#15803D] font-bold shrink-0">完好</span>`
+            }
+          </div>
+        </div>
+      </div>
+    `;
+
+    // 2. 仓库现有库存（每件配专属 3D 零件外观图 + 品牌标志 + 文字辅助）
+    html += `<div class="space-y-1.5">
+      <div class="text-[11px] font-extrabold text-[#424245]">仓库现有库存（含品牌装备 · 点击直接装配）</div>`;
+    if (inStockItems.length === 0) {
+      html += `<div class="af1-game-group px-3 py-2.5 text-[11px] text-[#6E6E73]">当前类别暂无其他闲置库存，可在下方购买或完成赛事获取。</div>`;
+    } else {
+      html += inStockItems.map(item => {
+        const qty = state.inventory[item.id] || 0;
+        return `
+          <div class="bg-white border border-[#E5E7EB] rounded-[14px] p-2 flex items-center gap-2.5">
+            ${renderPartArtworkSVG(item, false)}
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-1">
+                <span class="text-xs font-bold text-[#1D1D1F] truncate">${item.name}</span>
+              </div>
+              <div class="text-[10px] text-[#6E6E73] mt-0.5 truncate">${item.brand} · ${item.desc}</div>
+              <div class="text-[10px] font-bold text-[#1D1D1F] mt-0.5 af1-game-tabular">库存 ×${qty}</div>
+            </div>
+            <button type="button" data-af1-action="equip" data-af1-part="${item.id}" class="arcade-btn arcade-btn-yellow px-3 py-1 text-[11px] shrink-0">装备</button>
+          </div>
+        `;
+      }).join('');
+    }
+    html += `</div>`;
+
+    // 3. 可购买与可获得装备（每件配专属 3D 零件外观图 + 品牌标志 + 文字辅助）
+    html += `<div class="space-y-1.5">
+      <div class="text-[11px] font-extrabold text-[#424245]">可购买与可获得装备（补充仓库备件）</div>`;
+    html += shopOrQuestItems.map(item => {
+      const qty = state.inventory[item.id] || 0;
+      let actionBtn = '';
+      if (item.obtain === 'buy') {
+        const canAfford = state.coins >= item.price;
+        actionBtn = `<button type="button" data-af1-action="buy" data-af1-part="${item.id}" class="arcade-btn ${canAfford ? 'arcade-btn-cream' : 'arcade-btn-cream opacity-50'} px-2.5 py-1 text-[10px] shrink-0 af1-game-tabular">${item.price.toLocaleString()}币</button>`;
+      } else {
+        const met = (item.reqRaces && state.racesCompleted >= item.reqRaces) || (item.reqWins && state.winsCount >= item.reqWins);
+        const claimed = !!state.claimedQuests[item.id];
+        if (claimed) {
+          actionBtn = `<span class="text-[10px] font-bold text-[#15803D] px-2 py-1 rounded-full bg-[#DCFCE7] shrink-0">已领取</span>`;
+        } else if (met) {
+          actionBtn = `<button type="button" data-af1-action="claim" data-af1-part="${item.id}" class="arcade-btn arcade-btn-yellow px-2.5 py-1 text-[10px] shrink-0">领取</button>`;
+        } else {
+          actionBtn = `<span class="text-[10px] font-semibold text-[#6E6E73] px-2 py-1 rounded-full bg-white shrink-0">待解锁</span>`;
+        }
+      }
+      return `
+        <div class="af1-game-group p-2 flex items-center gap-2.5">
+          ${renderPartArtworkSVG(item, false)}
+          <div class="flex-1 min-w-0">
+            <div class="text-xs font-bold text-[#1D1D1F] truncate">${item.name}</div>
+            <div class="text-[10px] text-[#6E6E73] mt-0.5 truncate">${item.brand} · ${item.desc}</div>
+            <div class="text-[10px] text-[#6E6E73] mt-0.5 af1-game-tabular">仓库已有 ×${qty}</div>
+          </div>
+          ${actionBtn}
+        </div>
+      `;
+    }).join('');
+    html += `</div>`;
+
+    container.innerHTML = html;
+  }
+
+  function renderLeagueStandingsModal() {
+    const listEl = $('af1GameLeagueList');
+    const subEl = $('af1GameLeagueSub');
+    if (!listEl) return;
+    const curCirc = getCurrentCircuit();
+    if (subEl) {
+      subEl.textContent = `第 ${state.round} 站 (${curCirc.name}) · 已完赛 ${state.racesCompleted} 站 · 单站前 8 名得分`;
+    }
+    const sorted = [...PILOT_ROSTER].sort((a, b) => (state.seasonPoints[b.id] || 0) - (state.seasonPoints[a.id] || 0));
+    const leaderPts = sorted[0] ? (state.seasonPoints[sorted[0].id] || 0) : 0;
+
+    listEl.innerHTML = sorted.map((cfg, idx) => {
+      const pts = state.seasonPoints[cfg.id] || 0;
+      const rank = idx + 1;
+      const gap = leaderPts - pts;
+      const rankBadge = rank === 1 ? 'bg-white text-[#1D1D1F] border-[#1D1D1F]'
+        : rank === 2 ? 'bg-[#F1F5F9] text-[#334155] border-[#CBD5E1]'
+        : rank === 3 ? 'bg-[#FFEDD5] text-[#9A3412] border-[#FDBA74]'
+        : 'bg-white text-[#6E6E73] border-[#E5E7EB]';
+      const rowBg = cfg.isPlayer ? 'bg-white ring-1 ring-inset ring-[#1D1D1F]/20' : 'bg-white';
+      const gapText = rank === 1 ? (leaderPts > 0 ? '领跑榜首' : '并列首位') : `-${gap} 分`;
+
+      return `
+        <div class="px-4 py-2.5 flex items-center justify-between gap-3 ${rowBg} af1-game-tabular">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-6 h-6 rounded-full border text-[11px] font-black inline-flex items-center justify-center shrink-0 ${rankBadge}">${rank}</span>
+            <span class="w-1.5 h-6 rounded-full shrink-0" style="background:${cfg.badgeColor}"></span>
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold text-[#1D1D1F] truncate">${cfg.isPlayer ? '★ ' : ''}${cfg.teamName}</div>
+              <div class="text-[10px] text-[#6E6E73] truncate">${cfg.name}</div>
+            </div>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="text-sm font-black text-[#1D1D1F]">${pts} <span class="text-[10px] font-bold text-[#6E6E73]">分</span></div>
+            <div class="text-[10px] font-semibold ${rank === 1 ? 'text-[#1D1D1F]' : 'text-[#6E6E73]'}">${gapText}</div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function syncLobbyUI() {
+    const sortedPilots = [...PILOT_ROSTER].sort((a, b) => (state.seasonPoints[b.id] || 0) - (state.seasonPoints[a.id] || 0));
+    const myRank = sortedPilots.findIndex(p => p.isPlayer) + 1;
+    const myPts = state.seasonPoints.p0 || 0;
+    const topSpeed = getCraftBaseTopSpeed();
+    const totalDur = getCraftTotalDurability();
+
+    const curCirc = getCurrentCircuit();
+    $('af1GameRoundBadge').textContent = curCirc.name;
+    $('af1GameCoinsDisplay').textContent = state.coins.toLocaleString();
+    $('af1GameProfileRank').textContent = `第 ${myRank} 名 · 总榜`;
+    $('af1GameProfilePts').textContent = String(myPts);
+    $('af1GameProfileRaces').textContent = String(state.racesCompleted);
+    $('af1GameProfileWins').textContent = String(state.winsCount);
+
+    $('af1GameWarehouseTitle').textContent = '零件仓库 · zavaEV1';
+    $('af1GameCraftSpeedStat').textContent = `${topSpeed} km/h`;
+    $('af1GameLeftSpeedPill').textContent = `${topSpeed} km/h`;
+
+    const durTxt = $('af1GameCraftTotalDur');
+    durTxt.textContent = `总耐久 ${totalDur}%`;
+    durTxt.className = `text-xs font-black af1-game-tabular ${totalDur < 45 ? 'text-[#DC2626]' : totalDur < 75 ? 'text-[#1D1D1F]' : 'text-[#15803D]'}`;
+    const durBar = $('af1GameCraftDurBar');
+    durBar.style.width = `${totalDur}%`;
+    durBar.className = `h-full transition-all duration-150 ${totalDur < 45 ? 'bg-[#EF4444]' : totalDur < 75 ? 'bg-[#1D1D1F]' : 'bg-[#22C55E]'}`;
+
+    // 左窗 5 大部件快捷状态胶囊（低耐久高亮提醒 + 点击直达右侧分类）
+    const pillsEl = $('af1GameLeftPartPills');
+    const brokenCats = [];
+    const criticalCats = [];
+    const wornCats = [];
+    const freeStockCats = [];
+    let buyMissingCost = 0;
+
+    PART_CATEGORIES.forEach(c => {
+      const w = Math.round(state.craftLoadout.wear[c.key]);
+      if (w < 100) {
+        const eqId = state.craftLoadout.equipped[c.key];
+        const def = getPartDef(eqId);
+        if (w <= 0) brokenCats.push(c.label);
+        else if (w < 30) criticalCats.push(c.label);
+        else if (w < 60) wornCats.push(c.label);
+        if ((state.inventory[eqId] || 0) > 0) {
+          freeStockCats.push({ cat: c.key, partId: eqId });
+        } else if (def.obtain === 'buy' && def.price > 0) {
+          buyMissingCost += def.price;
+        }
+      }
+    });
+
+    if (pillsEl) {
+      pillsEl.innerHTML = PART_CATEGORIES.map(c => {
+        const w = Math.round(state.craftLoadout.wear[c.key]);
+        const active = state.activePartCat === c.key;
+        const col = w <= 0 ? 'text-[#B91C1C]' : w < 30 ? 'text-[#DC2626]' : w < 60 ? 'text-[#1D1D1F]' : 'text-[#15803D]';
+        const borderCls = active
+          ? 'bg-white border-[#1D1D1F]'
+          : w <= 0 ? 'bg-[#FEE2E2] border-[#DC2626]'
+          : w < 30 ? 'bg-[#FEF2F2] border-[#EF4444]'
+          : w < 60 ? 'bg-white border-[#94A3B8]'
+          : 'bg-white border-[#E5E7EB] hover:border-[#1D1D1F]';
+        return `
+          <button type="button" data-af1-jumpcat="${c.key}" class="rounded-[10px] py-1 px-0.5 border transition-colors cursor-pointer ${borderCls}">
+            <div class="text-[9px] font-bold text-[#6E6E73]">${c.label}</div>
+            <div class="text-[10px] font-black ${col}">${w <= 0 ? '报废' : w + '%'}</div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    // 低耐久度与报废提醒横幅（耐久归零前不影响性能；归零直接报废禁止出赛）
+    const alertEl = $('af1GameLowWearAlert');
+    if (alertEl) {
+      if (brokenCats.length > 0) {
+        alertEl.className = 'rounded-[12px] px-2.5 py-1.5 text-[10px] font-bold leading-snug bg-[#FEE2E2] text-[#B91C1C] border border-[#EF4444]';
+        alertEl.textContent = `[报废] 部件已报废：${brokenCats.join('、')}耐久归零无法使用，请先换新后再发车！`;
+      } else if (criticalCats.length > 0) {
+        alertEl.className = 'rounded-[12px] px-2.5 py-1.5 text-[10px] font-bold leading-snug bg-[#FEF2F2] text-[#B91C1C] border border-[#FCA5A5]';
+        alertEl.textContent = `[预警] 报废预警：${criticalCats.join('、')}低于 30%，赛中归零将直接报废退赛（归零前不影响极速）。`;
+      } else if (wornCats.length > 0) {
+        alertEl.className = 'rounded-[12px] px-2.5 py-1.5 text-[10px] font-bold leading-snug bg-white text-[#424245] border border-[#CBD5E1]';
+        alertEl.textContent = `[提醒] 耐久提醒：${wornCats.join('、')}低于 60%，归零前性能无衰减，建议适时换新。`;
+      } else {
+        alertEl.className = 'hidden';
+      }
+    }
+
+    // 若存在已报废 (0%) 部件，禁用「比赛」入口直至换新
+    const openPrepBtn = $('af1GameOpenPrepBtn');
+    if (openPrepBtn) {
+      if (brokenCats.length > 0) {
+        openPrepBtn.disabled = true;
+        openPrepBtn.textContent = `${brokenCats.join('、')}已报废 · 请先换新`;
+      } else {
+        openPrepBtn.disabled = false;
+        openPrepBtn.textContent = '比赛';
+      }
+    }
+    const enterBtn = $('af1GameEnterRaceBtn');
+    if (enterBtn) {
+      enterBtn.disabled = brokenCats.length > 0;
+      enterBtn.textContent = '进入比赛';
+    }
+
+    // 一键批量换新按钮状态
+    const batchBtn = $('af1GameBatchReplaceBtn');
+    const anyDamagedCount = PART_CATEGORIES.filter(c => Math.round(state.craftLoadout.wear[c.key]) < 100).length;
+    if (batchBtn) {
+      if (anyDamagedCount === 0) {
+        batchBtn.disabled = true;
+        batchBtn.className = 'arcade-btn arcade-btn-cream w-full py-1.5 text-[11px] font-extrabold';
+        batchBtn.textContent = 'zavaEV1 全机满血状态';
+      } else if (freeStockCats.length > 0) {
+        batchBtn.disabled = false;
+        batchBtn.className = 'arcade-btn arcade-btn-yellow w-full py-1.5 text-[11px] font-extrabold';
+        batchBtn.textContent = `一键用库存批量换新 (${freeStockCats.length} 项)`;
+      } else if (buyMissingCost > 0) {
+        const canBuyAll = state.coins >= buyMissingCost;
+        batchBtn.disabled = !canBuyAll;
+        batchBtn.className = `arcade-btn ${canBuyAll ? 'arcade-btn-yellow' : 'arcade-btn-cream'} w-full py-1.5 text-[11px] font-extrabold af1-game-tabular`;
+        batchBtn.textContent = canBuyAll
+          ? `一键购件满血整备 (${buyMissingCost.toLocaleString()} 币)`
+          : `备件与资金不足 (需 ${buyMissingCost.toLocaleString()} 币)`;
+      } else {
+        batchBtn.disabled = true;
+        batchBtn.className = 'arcade-btn arcade-btn-cream w-full py-1.5 text-[11px] font-extrabold';
+        batchBtn.textContent = '限定受损件请在右侧切换其他备件';
+      }
+    }
+
+    const today = new Date().toISOString().slice(0, 10);
+    const ciBtn = $('af1GameDailyCheckIn');
+    if (state.checkedInDate === today) { ciBtn.textContent = '今日已签'; ciBtn.disabled = true; }
+    else { ciBtn.textContent = '每日签到'; ciBtn.disabled = false; }
+
+    document.querySelectorAll('.af1-game-cat-btn').forEach(b => {
+      b.className = `af1-game-cat-btn arcade-btn py-1.5 px-1 flex-col !rounded-[14px] !gap-0.5 text-[10px] ${b.dataset.af1Cat === state.activePartCat ? 'arcade-btn-yellow' : 'arcade-btn-cream'}`;
+    });
+
+    document.querySelectorAll('.af1-game-league-btn').forEach(b => {
+      const active = state.selectedLeague === b.dataset.af1League;
+      b.className = `af1-game-league-btn arcade-btn py-3 px-2 flex-col !rounded-[18px] !gap-1.5 ${active ? 'arcade-btn-yellow' : 'arcade-btn-cream'}`;
+    });
+
+    document.querySelectorAll('.af1-game-circuit-btn').forEach(b => {
+      const active = curCirc.id === b.dataset.af1Circuit;
+      b.className = `af1-game-circuit-btn arcade-btn py-2.5 px-1.5 flex-col !rounded-[18px] !gap-1 ${active ? 'arcade-btn-yellow' : 'arcade-btn-cream'}`;
+    });
+
+    document.querySelectorAll('.af1-game-start-comp').forEach(b => {
+      const active = state.startCompound === b.dataset.af1Startc;
+      b.className = `af1-game-start-comp arcade-btn py-3 !rounded-[16px] ${active ? 'arcade-btn-yellow' : 'arcade-btn-cream'}`;
+    });
+
+    renderPartsCatalog();
+    applyLoadoutTo3D();
+  }
+
+  // =========================================================================
+  // RACE SIMULATION & RULES ENGINE
+  // =========================================================================
+  function setModalOpen(modalId, open) {
+    const el = $(modalId);
+    if (!el) return;
+    if (open) {
+      el.classList.remove('hidden'); el.classList.add('flex');
+      document.documentElement.classList.add('af1-game-modal-lock');
+    } else {
+      el.classList.add('hidden'); el.classList.remove('flex');
+      const anyOpen = ['af1GameStandingsModal', 'af1GameLeagueModal', 'af1GamePrepModal']
+        .some(id => $(id) && !$(id).classList.contains('hidden'));
+      if (!anyOpen) document.documentElement.classList.remove('af1-game-modal-lock');
+    }
+  }
+
+  function setRadio(msg) { const el = $('af1GameRadioMsg'); if (el) el.textContent = msg; }
+  function setLightsBoxVisible(show) {
+    const el = $('af1GameLightsBox');
+    if (!el) return;
+    el.classList.toggle('hidden', !show);
+    el.classList.toggle('flex', show);
+  }
+
+  function syncTopRaceControls() {
+    const ppBtn = $('af1GamePlayPauseBtn');
+    const spBtn = $('af1GameSpeedToggleBtn');
+    if (ppBtn) {
+      if (state.launchWindowOpen) {
+        ppBtn.disabled = false;
+        ppBtn.textContent = '弹射起步!';
+        ppBtn.className = 'arcade-btn arcade-btn-yellow px-4 py-1.5 text-xs';
+      } else if (state.phase === 'grid') {
+        ppBtn.disabled = false;
+        ppBtn.textContent = '▶ 开启比赛';
+        ppBtn.className = 'arcade-btn arcade-btn-yellow px-4 py-1.5 text-xs';
+      } else if (state.phase === 'lights') {
+        ppBtn.disabled = false;
+        ppBtn.textContent = '等待熄灯...';
+        ppBtn.className = 'arcade-btn arcade-btn-cream px-4 py-1.5 text-xs';
+      } else if (state.phase === 'finished') {
+        ppBtn.disabled = true;
+        ppBtn.textContent = '已完赛';
+        ppBtn.className = 'arcade-btn arcade-btn-cream px-4 py-1.5 text-xs';
+      } else if (state.paused) {
+        ppBtn.disabled = false;
+        ppBtn.textContent = '▶ 继续';
+        ppBtn.className = 'arcade-btn arcade-btn-yellow px-4 py-1.5 text-xs';
+      } else {
+        ppBtn.disabled = false;
+        ppBtn.textContent = '⏸ 暂停';
+        ppBtn.className = 'arcade-btn arcade-btn-cream px-4 py-1.5 text-xs';
+      }
+    }
+    if (spBtn) {
+      spBtn.textContent = `${state.simSpeed}X`;
+      spBtn.className = `arcade-btn px-3.5 py-1.5 text-xs af1-game-tabular ${state.simSpeed === 2 ? 'arcade-btn-yellow' : 'arcade-btn-cream'}`;
+    }
+  }
+
+  function setStartLights(count) {
+    document.querySelectorAll('#viewAf1Game .af1-game-start-light').forEach((el, idx) => {
+      el.className = idx < count
+        ? 'af1-game-start-light w-3 h-3 rounded-full bg-[#EF4444] shadow-[0_0_10px_#EF4444]'
+        : 'af1-game-start-light w-3 h-3 rounded-full bg-[#3F3F46]';
+    });
+  }
+  function compLabel(c) { return c === 'soft' ? '红标软电' : c === 'hard' ? '白标硬电' : '黄标中电'; }
+  function compBoostText(c) { return c === 'soft' ? '108% 爆发' : c === 'hard' ? '95% 长续航' : '100% 均衡'; }
+  function compLetter(c) { return c === 'soft' ? 'S' : c === 'hard' ? 'H' : 'M'; }
+  function compRingClass(c) {
+    return c === 'soft' ? 'af1-game-comp-ring af1-game-comp-soft'
+      : c === 'hard' ? 'af1-game-comp-ring af1-game-comp-hard'
+      : 'af1-game-comp-ring af1-game-comp-medium';
+  }
+
+  function initRaceGrid() {
+    rebuildTrackForRound(state.round);
+    // 若当前预约换电配方与首发相同，自动预选另一种配方方便一键满足 F1 双配方规则
+    if (state.pitSelectedComp === state.startCompound) {
+      state.pitSelectedComp = state.startCompound === 'soft' ? 'medium' : 'soft';
+    }
+    state.playerFinishCountdown = -1;
+    state.launchWindowOpen = false;
+    if (state.launchWindowTimer) { clearTimeout(state.launchWindowTimer); state.launchWindowTimer = null; }
+    // 生成可预判的 3 段式天气预报时间轴（玩家可提前 18 秒布局进站策略）
+    const wPool = ['tailwind', 'windshear', 'rain'];
+    const stage1 = wPool[Math.floor(Math.random() * wPool.length)];
+    const remainPool = wPool.filter(x => x !== stage1);
+    const stage2 = Math.random() < 0.5 ? 'clear' : remainPool[Math.floor(Math.random() * remainPool.length)];
+    state.weatherSchedule = [
+      { type: 'clear',  startAt: 0 },
+      { type: stage1,   startAt: 18 },
+      { type: stage2,   startAt: 36 }
+    ];
+    state.weatherStageIdx = 0;
+    state.weatherType = 'clear';
+
+    // 自动匹配本场 1v1 宿敌对手（积分榜上紧咬 zava 的竞争车队）
+    const aiStandings = PILOT_ROSTER.filter(x => !x.isPlayer)
+      .sort((a, b) => Math.abs((state.seasonPoints[a.id] || 0) - (state.seasonPoints.p0 || 0)) - Math.abs((state.seasonPoints[b.id] || 0) - (state.seasonPoints.p0 || 0)));
+    state.rivalPilotId = aiStandings[0] ? aiStandings[0].id : 'p2';
+    const rivalCfg = PILOT_ROSTER.find(x => x.id === state.rivalPilotId);
+    if ($('af1GameRivalNameTop') && rivalCfg) $('af1GameRivalNameTop').textContent = rivalCfg.short;
+    updateWeatherBadgeUI();
+    const ordered = [...PILOT_ROSTER];
+    if (state.round > 1) {
+      ordered.sort((a, b) => (state.seasonPoints[b.id] || 0) - (state.seasonPoints[a.id] || 0));
+    }
+    state.phase = 'grid';
+    state.safetyDroneActive = false;
+    state.safetyDroneTimer = 0;
+    state.fastestLapTime = 999;
+    state.fastestLapPilotId = null;
+    state.finishCounter = 0;
+    state.raceElapsed = 0;
+
+    state.pilots = ordered.map((cfg, gridIdx) => {
+      const startComp = cfg.isPlayer ? state.startCompound : (gridIdx % 3 === 0 ? 'soft' : gridIdx % 3 === 1 ? 'medium' : 'hard');
+      const wear = cfg.isPlayer ? { ...state.craftLoadout.wear } : { fuselage: 100, rotors: 100, battery: 100, aero: 100, power: 100 };
+      return {
+        ...cfg,
+        color: cfg.badgeColor,
+        baseTopSpeed: cfg.isPlayer ? getCraftBaseTopSpeed() : 288 * cfg.skill * getLeagueConfig().aiMult,
+        gridPos: gridIdx + 1,
+        rank: gridIdx + 1,
+        lap: 1,
+        progress: (1.0 - 0.015 - gridIdx * 0.008) % 1,
+        totalDistance: -0.015 - gridIdx * 0.008,
+        laneOffset: (gridIdx % 2 === 0 ? -7.5 : 7.5),
+        targetLane: (gridIdx % 2 === 0 ? -7.5 : 7.5),
+        laneVel: 0,
+        avoidAltOffset: 0,
+        isAvoiding: false,
+        avoidTimer: 0,
+        rollAngle: 0,
+        trackLimitWarns: 0,
+        penaltyTimer: 0,
+        offTrackCooldown: 0,
+        collisionFlash: 0,
+        launchBoostTimer: 0,
+        speedKmh: 0,
+        pace: 'std',
+        altitude: 2,
+        currentAltVisual: 2,
+        compound: startComp,
+        usedCompounds: new Set([startComp]),
+        battery: 100,
+        wear,
+        powerUnit: 100,
+        wakeState: 'clean',
+        isBraking: false,
+        pitRequested: false,
+        pitNextComp: state.pitSelectedComp,
+        inPit: false,
+        pitPhase: 'none',
+        pitProgress: 0,
+        pitDockBlend: 0,
+        pitBoxU: 0.22 + (PILOT_ROSTER.findIndex(r => r.id === cfg.id) / (PILOT_ROSTER.length - 1)) * 0.56,
+        pitTimer: 0,
+        dnf: false,
+        finished: false,
+        finishOrder: 0,
+        finishTime: 0,
+        lapStartTime: 0,
+        bestLap: 999,
+        aiDecisionTimer: 1 + Math.random() * 2
+      };
+    });
+
+    const curCirc = getCurrentCircuit();
+    $('af1GameRoundBadge').textContent = curCirc.name;
+    
+    $('af1GameLapCounter').textContent = '1';
+    state.paused = false;
+    setStartLights(0);
+    setLightsBoxVisible(true);
+    syncTopRaceControls();
+    applyLoadoutTo3D();
+    syncPlayerCardUI();
+    renderTimingTower();
+  }
+
+  function triggerLaunchBoost() {
+    if (!state.launchWindowOpen || state.phase !== 'racing') return;
+    const reactionSec = Math.max(0.08, (performance.now() - state.launchWindowStartMs) / 1000);
+    state.launchWindowOpen = false;
+    if (state.launchWindowTimer) { clearTimeout(state.launchWindowTimer); state.launchWindowTimer = null; }
+    setLightsBoxVisible(false);
+    const p0 = state.pilots.find(p => p.id === 'p0');
+    if (p0 && !p0.dnf) {
+      p0.launchBoostTimer = 3.6;
+      p0.speedKmh = Math.max(p0.speedKmh, 135);
+    }
+    AudioFX.perfectLaunch();
+    syncTopRaceControls();
+    setRadio(`完美弹射起步！反应耗时 ${reactionSec.toFixed(2)}s，zavaEV1 瞬间爆发额外推力抢占先机！`);
+  }
+
+  function startFiveLightsSequence() {
+    if (state.launchWindowOpen) { triggerLaunchBoost(); return; }
+    if (state.phase === 'lights') {
+      setRadio('红灯尚未熄灭！请紧盯赛道上方五盏红灯，熄灭瞬间再点击或按空格键弹射起步！');
+      return;
+    }
+    if (state.phase !== 'grid') return;
+    state.phase = 'lights';
+    state.paused = false;
+    setLightsBoxVisible(true);
+    setStartLights(0);
+    syncTopRaceControls();
+    setRadio('五盏红灯依次点亮——红灯熄灭瞬间点击「弹射起步!」或按空格键可触发起步爆发！');
+
+    let lit = 0;
+    const timer = setInterval(() => {
+      lit++;
+      setStartLights(lit);
+      AudioFX.redLight();
+      if (lit >= 5) {
+        clearInterval(timer);
+        setTimeout(() => {
+          if (state.viewMode !== 'race' || state.phase !== 'lights') return;
+          setStartLights(0);
+          AudioFX.lightsOut();
+          state.phase = 'racing';
+          state.launchWindowOpen = true;
+          state.launchWindowStartMs = performance.now();
+          const nowSec = performance.now() / 1000;
+          state.pilots.forEach(p => { p.lapStartTime = nowSec; });
+          syncTopRaceControls();
+          setRadio('红灯熄灭！立刻点击「弹射起步!」或按空格键爆发冲刺！');
+
+          state.launchWindowTimer = setTimeout(() => {
+            state.launchWindowOpen = false;
+            setLightsBoxVisible(false);
+            syncTopRaceControls();
+          }, 950);
+        }, 600 + Math.random() * 450);
+      }
+    }, 420);
+  }
+
+  function deploySafetyDrone(reasonText) {
+    if (state.safetyDroneActive || state.phase !== 'racing') return;
+    state.safetyDroneActive = true;
+    state.safetyDroneTimer = 14;
+    const leader = state.pilots.find(p => !p.dnf && !p.finished) || state.pilots[0];
+    state.safetyDroneProgress = (leader.progress + 0.035) % 1;
+    AudioFX.scAlert();
+    
+    setRadio(`黄旗警告！${reasonText} 安全无人机已出动压速 50%，右侧可直接一键预约进站换电！`);
+  }
+
+  function isBrakingSegment(u) {
+    return getCurrentCircuit().brakingZones.some(([a, b]) => u > a && u < b);
+  }
+  function isDrsSegment(u) {
+    return getCurrentCircuit().drsZones.some(([a, b]) => u > a && u < b);
+  }
+
+  function weatherIconSVG(type, size = 18) {
+    if (type === 'rain') {
+      return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="#334155" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="雨"><path d="M16 13a4 4 0 0 0 0-8h-1.26A6 6 0 1 0 5 13h11z" fill="#E2E8F0"/><line x1="8" y1="16" x2="7" y2="20" stroke="#0284C7"/><line x1="12" y1="16" x2="11" y2="20" stroke="#0284C7"/><line x1="16" y1="16" x2="15" y2="20" stroke="#0284C7"/></svg>`;
+    }
+    if (type === 'windshear') {
+      return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="#B45309" stroke-width="2.1" stroke-linecap="round" aria-label="风切变"><path d="M3 8h13a3 3 0 1 0-3-3"/><path d="M3 12h16a2.5 2.5 0 1 1-2.5 2.5"/><path d="M3 16h9a2 2 0 1 1-2 2"/></svg>`;
+    }
+    if (type === 'tailwind') {
+      return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="#0284C7" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-label="阵风"><path d="M4 9h11l-2.5-2.5"/><path d="M4 15h14l-2.5 2.5"/><line x1="4" y1="12" x2="20" y2="12"/></svg>`;
+    }
+    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="#CA8A04" stroke-width="2" stroke-linecap="round" aria-label="晴"><circle cx="12" cy="12" r="4.5" fill="#FEF08A"/><line x1="12" y1="2.5" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="21.5"/><line x1="4.9" y1="4.9" x2="6.7" y2="6.7"/><line x1="17.3" y1="17.3" x2="19.1" y2="19.1"/><line x1="2.5" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="21.5" y2="12"/><line x1="4.9" y1="19.1" x2="6.7" y2="17.3"/><line x1="17.3" y1="6.7" x2="19.1" y2="4.9"/></svg>`;
+  }
+
+  function updateWeatherBadgeUI() {
+    const box = $('af1GameWeatherIconBox');
+    if (!box) return;
+    const cur = state.weatherType;
+    const nextStage = state.weatherSchedule[state.weatherStageIdx + 1];
+    if (nextStage) {
+      const secsLeft = Math.max(0, Math.ceil(nextStage.startAt - state.raceElapsed));
+      box.innerHTML = `${weatherIconSVG(cur, 19)}<span class="text-[10px] font-bold text-[#94A3B8]">→</span>${weatherIconSVG(nextStage.type, 15)}<span class="text-[10px] font-extrabold text-[#424245]">${secsLeft}s</span>`;
+    } else {
+      box.innerHTML = weatherIconSVG(cur, 19);
+    }
+  }
+
+  function showLapBanner(msg) {
+    const el = $('af1GameLapBanner');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    if (state.lapBannerTimer) clearTimeout(state.lapBannerTimer);
+    state.lapBannerTimer = setTimeout(() => { el.classList.add('hidden'); }, 3200);
+  }
+
+  function lockPilotFinish(p) {
+    if (p.finished) return;
+    p.finished = true;
+    state.finishCounter++;
+    p.finishOrder = state.finishCounter;
+    p.finishTime = state.raceElapsed;
+    p.rank = p.finishOrder;
+    if (p.isPlayer) {
+      state.playerFinishCountdown = 2.0;
+      const ruleNote = p.usedCompounds.size >= 2 ? '双配方规则达标' : '未满足双配方规则（将罚时 +20s）';
+      setRadio(`格子旗挥动！${p.name} 冲线锁榜 P${p.finishOrder}（${ruleNote}），2 秒后自动快速结算全场！`);
+    }
+  }
+
+  function updateSimulation(dt) {
+    if (state.viewMode !== 'race' || state.phase !== 'racing' || state.paused) return;
+    const simDt = dt * state.simSpeed;
+    state.raceElapsed += simDt;
+    const nowSec = performance.now() / 1000;
+
+    if (state.safetyDroneActive) {
+      state.safetyDroneTimer -= simDt;
+      state.safetyDroneProgress = (state.safetyDroneProgress + 0.022 * simDt) % 1;
+      if (state.safetyDroneTimer <= 0) {
+        state.safetyDroneActive = false;
+        
+        setRadio('安全无人机已撤离！绿旗重开！');
+      }
+    }
+
+    for (let i = 0; i < state.pilots.length; i++) {
+      const p = state.pilots[i];
+      if (p.dnf || p.finished) { p.speedKmh = Math.max(0, p.speedKmh - 120 * simDt); continue; }
+
+      p.altitude = isDrsSegment(p.progress) ? 3 : isBrakingSegment(p.progress) ? 1 : 2;
+      p.currentAltVisual += (p.altitude - p.currentAltVisual) * Math.min(1, simDt * 4.5);
+
+      if (p.inPit) {
+        if (p.pitPhase === 'entry') {
+          // 阶段 1：平稳减速至 60 km/h 驶入维修支道并滑向自家车队维修站
+          p.speedKmh += (60 - p.speedKmh) * Math.min(1, simDt * 5.0);
+          p.pitProgress += 0.24 * simDt;
+          const distToBox = p.pitBoxU - p.pitProgress;
+          if (distToBox < 0.08) p.pitDockBlend = Math.min(1, p.pitDockBlend + simDt * 3.5);
+          if (p.pitProgress >= p.pitBoxU) {
+            p.pitProgress = p.pitBoxU;
+            p.pitDockBlend = 1;
+            p.pitPhase = 'service';
+            p.pitTimer = 2.2;
+            p.speedKmh = 0;
+            if (p.isPlayer) {
+              setRadio(`${p.name} 已精准停靠在 zava 维修站！机械臂正在执行 2.2s 固态电池快换...`);
+              syncPlayerCardUI();
+            }
+          }
+        } else if (p.pitPhase === 'service') {
+          // 阶段 2：在自家维修站内真实悬停静止（0 km/h）2.2 秒完成换电
+          p.speedKmh = 0;
+          p.pitDockBlend = 1;
+          p.pitTimer -= simDt;
+          p.battery = Math.min(100, p.battery + (100 / 2.2) * simDt);
+          if (p.pitTimer <= 0) {
+            p.compound = p.pitNextComp;
+            p.usedCompounds.add(p.compound);
+            p.battery = 100;
+            p.powerUnit = Math.min(100, p.powerUnit + 35);
+            p.pitPhase = 'exit';
+            AudioFX.pitGun();
+            if (p.isPlayer) {
+              setRadio(`${p.name} 换电完毕（${compLabel(p.compound)}）！正驶离维修区加速汇入主赛道！`);
+              syncPlayerCardUI();
+            }
+          }
+        } else {
+          // 阶段 3：从维修站平滑滑出并加速，抵达支道终点 (u=1.0) 无缝汇入主赛道 (u=0.03)
+          p.pitDockBlend = Math.max(0, p.pitDockBlend - simDt * 3.2);
+          p.speedKmh += (115 - p.speedKmh) * Math.min(1, simDt * 3.5);
+          p.pitProgress += 0.28 * simDt;
+          if (p.pitProgress >= 1.0) {
+            p.inPit = false;
+            p.pitPhase = 'none';
+            p.pitRequested = false;
+            p.pitProgress = 0;
+            p.pitDockBlend = 0;
+            // 无缝衔接：pitCurve 末端精确落在主赛道 u = 0.03，同步推进圈数与总里程，绝无跳跃！
+            const deltaAlongTrack = (1.0 - p.progress) + 0.03;
+            p.progress = 0.03;
+            p.totalDistance += deltaAlongTrack;
+            p.laneOffset = 0;
+            p.targetLane = 0;
+            p.laneVel = 0;
+            if (p.lap >= state.totalLaps) lockPilotFinish(p);
+            else p.lap++;
+            p.lapStartTime = nowSec;
+            if (p.isPlayer) syncPlayerCardUI();
+          }
+        }
+        continue;
+      }
+
+      if (p.pace === 'attack') {
+        p.powerUnit = Math.max(0, p.powerUnit - 9.5 * simDt);
+        if (p.powerUnit <= 0.1) { p.pace = 'std'; if (p.isPlayer) setRadio(`${p.name} 动力单元耗尽，已自动切回均衡模式回能。`); }
+      } else if (p.pace === 'std') p.powerUnit = Math.min(100, p.powerUnit + 3.8 * simDt);
+      else p.powerUnit = Math.min(100, p.powerUnit + 9.2 * simDt);
+
+      if (!p.isPlayer) {
+        p.aiDecisionTimer -= simDt;
+        if (p.aiDecisionTimer <= 0) {
+          p.aiDecisionTimer = 2.0 + Math.random() * 2.5;
+          const mustPitForRule = (p.usedCompounds.size < 2 && p.lap >= state.totalLaps - 1);
+          if ((p.battery < 28 || mustPitForRule) && p.lap < state.totalLaps && !p.pitRequested) {
+            p.pitRequested = true;
+            p.pitNextComp = p.compound === 'soft' ? 'medium' : (p.compound === 'medium' ? 'soft' : 'medium');
+          }
+          if (p.powerUnit < 20 || p.battery < 30) p.pace = 'eco';
+          else if (p.powerUnit > 65 && p.lap >= state.totalLaps - 1) p.pace = 'attack';
+          else p.pace = 'std';
+        }
+      }
+
+      p.wakeState = 'clean';
+      for (let j = 0; j < state.pilots.length; j++) {
+        if (i === j) continue;
+        const other = state.pilots[j];
+        if (other.dnf || other.inPit || other.finished) continue;
+        const distGap = other.totalDistance - p.totalDistance;
+        if (distGap > 0.008 && distGap < 0.042) { p.wakeState = (p.altitude - other.altitude >= 0) ? 'slipstream' : 'downwash'; break; }
+      }
+
+      const brakingZone = isBrakingSegment(p.progress);
+      const drsZone = isDrsSegment(p.progress);
+      p.isBraking = brakingZone && !state.safetyDroneActive;
+
+      const paceMult = p.pace === 'attack' ? 1.09 : p.pace === 'eco' ? 0.90 : 1.0;
+      const compMult = p.compound === 'soft' ? 1.08 : p.compound === 'hard' ? 0.95 : 1.0;
+      const softSagMult = (p.compound === 'soft' && p.battery < 25) ? 0.88 : 1.0;
+      // 耐久度归零前不影响飞行器任何竞赛性能；一旦任一部件降为 0 则直接报废无法使用
+      const healthMult = 1.0;
+      const curCircuit = getCurrentCircuit();
+      const cornerMult = brakingZone ? curCircuit.cornerDrag : (drsZone ? 1.06 * curCircuit.straightBias : 0.96 * curCircuit.straightBias);
+      const wakeAdd = p.wakeState === 'slipstream' ? 24 : p.wakeState === 'downwash' ? -18 : 0;
+
+      // 三维主动防撞规避系统：提前预判邻近赛机，提升功耗执行横向/高度层立体闪避，极大避免碰撞
+      let evadeForceX = 0;
+      let evadeForceY = 0;
+      let threatCount = 0;
+      let nearestAhead = null;
+
+      for (let j = 0; j < state.pilots.length; j++) {
+        if (i === j) continue;
+        const other = state.pilots[j];
+        if (other.dnf || other.inPit || other.finished) continue;
+
+        const dDist = other.totalDistance - p.totalDistance;
+        const dLat  = other.laneOffset - p.laneOffset;
+        const dAlt  = other.currentAltVisual - p.currentAltVisual;
+
+        // 提前预判超车航道（前方 0.046 圈内有较慢赛机）
+        if (dDist > 0.002 && dDist < 0.046 && Math.abs(dLat) < 6.2 && p.speedKmh > other.speedKmh - 5) {
+          if (!nearestAhead || dDist < (nearestAhead.totalDistance - p.totalDistance)) {
+            nearestAhead = other;
+          }
+        }
+
+        // 主动防撞安全气泡检测（提前斥离，横向 + 垂直高度错层避让）
+        if (Math.abs(dDist) < 0.015 && Math.abs(dLat) < 6.8 && Math.abs(dAlt) < 1.25) {
+          threatCount++;
+          const prox = 1 - Math.max(Math.abs(dDist) / 0.015, Math.abs(dLat) / 6.8);
+          const awayX = dLat >= 0 ? -1 : 1;
+          const awayY = dAlt >= 0 ? -1 : 1;
+          evadeForceX += awayX * (9.5 + prox * 14.0);
+          evadeForceY += awayY * (0.75 + prox * 0.65);
+        }
+
+        // 仅在极端被完全夹死的情况下才会发生罕见擦碰
+        if (Math.abs(dDist) < 0.0024 && Math.abs(dLat) < 2.1 && Math.abs(dAlt) < 0.52) {
+          const pushDir = dLat >= 0 ? -1 : 1;
+          p.laneVel += pushDir * 14.0 * simDt;
+          other.laneVel -= pushDir * 14.0 * simDt;
+          p.speedKmh *= (1 - 0.08 * simDt * 10);
+          p.wear.fuselage = Math.max(0, p.wear.fuselage - 0.35 * simDt);
+          if (p.isPlayer && p.collisionFlash <= 0) {
+            p.collisionFlash = 2.8;
+            AudioFX.scAlert();
+            setRadio(`极限避让擦碰！${p.name} 与 ${other.name} 间距过近发生轻微刮擦，飞控已紧急拉离。`);
+          }
+        }
+      }
+
+      if (threatCount > 0) {
+        p.isAvoiding = true;
+        p.avoidTimer = 0.65;
+        // 大幅闪避时可能为了躲开多机包夹而被迫切出虚拟赛道管桶外沿
+        p.targetLane = Math.max(-21.5, Math.min(21.5, p.laneOffset + evadeForceX * 0.42));
+        p.avoidAltOffset = Math.max(-1.05, Math.min(1.05, p.avoidAltOffset + evadeForceY * simDt * 2.4));
+      } else {
+        if (p.avoidTimer > 0) p.avoidTimer = Math.max(0, p.avoidTimer - simDt);
+        p.isAvoiding = p.avoidTimer > 0;
+        p.avoidAltOffset += (0 - p.avoidAltOffset) * Math.min(1, simDt * 1.8);
+        if (nearestAhead) {
+          // 优先选择管桶内宽敞一侧并排超车，并略微错开垂直高度层
+          const openSide = nearestAhead.laneOffset >= 0 ? -9.2 : 9.2;
+          p.targetLane += (openSide - p.targetLane) * Math.min(1, simDt * 3.6);
+          const altSep = nearestAhead.currentAltVisual > 2.0 ? -0.55 : 0.55;
+          p.avoidAltOffset += (altSep - p.avoidAltOffset) * Math.min(1, simDt * 2.2);
+        } else {
+          const idealLane = Math.sin(p.progress * Math.PI * 6) * 5.0;
+          p.targetLane += (idealLane - p.targetLane) * Math.min(1, simDt * 1.8);
+        }
+      }
+
+      // 将主动避让高度错层叠加进视觉飞行高度
+      p.currentAltVisual = Math.max(0.85, Math.min(3.35, p.currentAltVisual + p.avoidAltOffset * simDt * 2.6));
+
+      // 高响应横向矢量机动（避让时提升姿态响应速率）
+      const steerGain = p.isAvoiding ? 7.8 : 4.2;
+      p.laneVel += (p.targetLane - p.laneOffset) * steerGain * simDt;
+      p.laneVel *= Math.max(0, 1 - 4.8 * simDt);
+      p.laneOffset += p.laneVel * simDt;
+      if (p.collisionFlash > 0) p.collisionFlash = Math.max(0, p.collisionFlash - simDt);
+      if (p.offTrackCooldown > 0) p.offTrackCooldown = Math.max(0, p.offTrackCooldown - simDt);
+
+      // 主动避让期间飞控提高瞬时功耗（额外耗电与动力单元微耗）
+      if (p.isAvoiding) {
+        p.battery = Math.max(0, p.battery - 0.52 * simDt);
+        p.powerUnit = Math.max(0, p.powerUnit - 2.6 * simDt);
+      }
+
+      // 虚拟赛道边界检测：不与赛道发生物理碰撞，但因大幅闪避或抄近道飞出虚拟管桶外（|lateral| > 11.4）将触发赛道边界警告/罚时
+      const lateralWorld = Math.abs(p.laneOffset * 0.68);
+      if (lateralWorld > 11.4 && p.offTrackCooldown <= 0) {
+        p.offTrackCooldown = 3.6;
+        p.trackLimitWarns++;
+        const reasonStr = p.isAvoiding ? '规避动作过大冲出虚拟赛道边界' : '利用虚拟赛道外空间获利';
+        if (p.trackLimitWarns >= 2) {
+          p.penaltyTimer = 3.2;
+          p.trackLimitWarns = 0;
+          if (p.isPlayer) {
+            AudioFX.scAlert();
+            setRadio(`赛会罚时！${p.name} 因${reasonStr}，触发 3 秒动力限制处罚！`);
+          }
+        } else if (p.isPlayer) {
+          setRadio(`赛道边界警告 (1/2)：${p.name} ${reasonStr}，再次越界将触发罚时！`);
+        }
+      }
+
+      let penaltyMult = 1.0;
+      if (p.penaltyTimer > 0) {
+        p.penaltyTimer = Math.max(0, p.penaltyTimer - simDt);
+        penaltyMult = 0.78;
+      }
+
+      let weatherSpeedAdd = 0;
+      if (state.weatherType === 'tailwind') weatherSpeedAdd = 14;
+      else if (state.weatherType === 'rain') weatherSpeedAdd = -12;
+      else if (state.weatherType === 'windshear') {
+        p.laneVel += Math.sin(state.raceElapsed * 3.1 + i) * 3.2 * simDt;
+      }
+      let launchAdd = 0;
+      if ((p.launchBoostTimer || 0) > 0) {
+        p.launchBoostTimer = Math.max(0, p.launchBoostTimer - simDt);
+        launchAdd = 24;
+      }
+
+      let targetKmh = (p.baseTopSpeed * paceMult * compMult * softSagMult * healthMult * cornerMult * penaltyMult) + wakeAdd + weatherSpeedAdd + launchAdd;
+      if (state.safetyDroneActive) targetKmh = Math.min(targetKmh, 135);
+      p.speedKmh += (targetKmh - p.speedKmh) * Math.min(1, simDt * (p.isBraking ? 4.8 : 2.8));
+
+      const prevProg = p.progress;
+      const progressDelta = (p.speedKmh / 6200) * simDt;
+      p.progress = (p.progress + progressDelta) % 1;
+      p.totalDistance += progressDelta;
+
+      if (p.pitRequested && prevProg < 0.84 && p.progress >= 0.84) {
+        p.inPit = true;
+        p.pitPhase = 'entry';
+        p.pitProgress = 0;
+        p.pitDockBlend = 0;
+        p.progress = 0.84;
+        if (p.isPlayer) setRadio(`${p.name} 已平稳切入维修支道，正限速 60 km/h 驶向 zava 维修站...`);
+        continue;
+      }
+
+      if (prevProg > 0.85 && p.progress < 0.15 && p.totalDistance > 0.5) {
+        const lapDuration = (nowSec - p.lapStartTime) * state.simSpeed;
+        p.lapStartTime = nowSec;
+        if (lapDuration > 8 && lapDuration < p.bestLap) {
+          p.bestLap = lapDuration;
+          const isOverallFL = lapDuration < state.fastestLapTime;
+          if (isOverallFL) { state.fastestLapTime = lapDuration; state.fastestLapPilotId = p.id; }
+          if (p.isPlayer) {
+            showLapBanner(isOverallFL
+              ? `★ zavaEV1 刷新全场最快单圈 ${lapDuration.toFixed(2)}s！`
+              : `★ zavaEV1 刷新个人最佳单圈 ${lapDuration.toFixed(2)}s`);
+          }
+        }
+        if (p.lap >= state.totalLaps) lockPilotFinish(p); else p.lap++;
+      }
+
+      const compDrain = p.compound === 'soft' ? 1.48 : p.compound === 'hard' ? 0.72 : 1.02;
+      const paceDrain = p.pace === 'attack' ? 1.38 : p.pace === 'eco' ? 0.65 : 1.0;
+      const scDrainMult = state.safetyDroneActive ? 0.35 : 1.0;
+      const weatherDrainMult = state.weatherType === 'windshear' ? 1.20 : state.weatherType === 'tailwind' ? 0.85 : state.weatherType === 'rain' ? 0.92 : 1.0;
+      p.battery = Math.max(0, p.battery - compDrain * paceDrain * scDrainMult * weatherDrainMult * 1.15 * simDt);
+
+      const wearMult = (p.pace === 'attack' ? 1.4 : p.pace === 'eco' ? 0.65 : 1.0) * scDrainMult;
+      p.wear.fuselage = Math.max(0, p.wear.fuselage - 0.12 * wearMult * simDt);
+      p.wear.rotors   = Math.max(0, p.wear.rotors   - (p.wakeState === 'downwash' ? 0.65 : 0.18) * wearMult * simDt);
+      p.wear.battery  = Math.max(0, p.wear.battery  - 0.18 * compDrain * wearMult * simDt);
+      p.wear.aero     = Math.max(0, p.wear.aero     - (p.isBraking ? 0.45 : 0.14) * wearMult * simDt);
+      p.wear.power    = Math.max(0, p.wear.power    - (p.isBraking ? 0.48 : 0.16) * wearMult * simDt);
+
+      const brokenCat = PART_CATEGORIES.find(c => p.wear[c.key] <= 0);
+      if (p.battery <= 0 || brokenCat) {
+        p.dnf = true; p.speedKmh = 0;
+        const dnfReason = p.battery <= 0 ? '电量耗尽' : `${brokenCat.label}耐久归零报废`;
+        deploySafetyDrone(`${p.name} 因${dnfReason}退赛！`);
+        if (p.isPlayer && state.playerFinishCountdown < 0) state.playerFinishCountdown = 2.5;
+      }
+    }
+
+    const ranked = [...state.pilots].sort((a, b) => {
+      if (a.dnf && !b.dnf) return 1;
+      if (!a.dnf && b.dnf) return -1;
+      if (a.finished && b.finished) return a.finishOrder - b.finishOrder;
+      if (a.finished && !b.finished) return -1;
+      if (!a.finished && b.finished) return 1;
+      return b.totalDistance - a.totalDistance;
+    });
+    ranked.forEach((p, idx) => { p.rank = idx + 1; });
+
+
+
+    if (ranked[0]) $('af1GameLapCounter').textContent = String(Math.min(state.totalLaps, ranked[0].lap));
+    if (state.playerFinishCountdown > 0) {
+      state.playerFinishCountdown -= dt;
+      if (state.playerFinishCountdown <= 0) {
+        // 自动推演仍在赛道的剩余 AI 赛机完赛时间并锁榜，告别漫长等待
+        const remaining = state.pilots
+          .filter(x => !x.finished && !x.dnf)
+          .sort((a, b) => b.totalDistance - a.totalDistance);
+        remaining.forEach((ai, rIdx) => {
+          ai.finished = true;
+          state.finishCounter++;
+          ai.finishOrder = state.finishCounter;
+          const remLaps = Math.max(0.05, state.totalLaps - Math.max(0, ai.totalDistance));
+          ai.finishTime = state.raceElapsed + remLaps * 22 + rIdx * 0.4;
+          // 若 AI 仍在最后一圈且已预约进站，视作合规完赛
+          if (ai.pitRequested) ai.usedCompounds.add(ai.pitNextComp || 'medium');
+        });
+      }
+    }
+    if (state.pilots.every(p => p.finished || p.dnf)) finishRaceAndScore();
+  }
+
+  function finishRaceAndScore() {
+    if (state.phase === 'finished') return;
+    state.phase = 'finished';
+    state.playerFinishCountdown = -1;
+    state.racesCompleted++;
+    
+    AudioFX.checkeredFlag();
+    setLightsBoxVisible(false);
+    syncTopRaceControls();
+
+    // 执行 F1 强制双配方规则核验：完赛但仅用过 1 种电池配方者，施加 +20 秒赛后罚时并重排最终成绩
+    state.pilots.forEach(p => {
+      p.compoundPenalty = false;
+      if (!p.dnf && p.usedCompounds && p.usedCompounds.size < 2) {
+        p.compoundPenalty = true;
+        p.finishTime = (p.finishTime || state.raceElapsed) + 20.0;
+      }
+    });
+
+    const ranked = [...state.pilots].sort((a, b) => {
+      if (a.dnf && !b.dnf) return 1;
+      if (!a.dnf && b.dnf) return -1;
+      if (a.dnf && b.dnf) return b.totalDistance - a.totalDistance;
+      return (a.finishTime || 9999) - (b.finishTime || 9999);
+    });
+    ranked.forEach((p, idx) => { p.rank = idx + 1; });
+
+    let p0EarnedPts = 0;
+    let p0HasFL = false;
+    ranked.forEach((p, idx) => {
+      if (p.dnf) return;
+      let pts = F1_POINTS[idx] || 0;
+      if (p.id === state.fastestLapPilotId && idx < 8) {
+        pts += 1;
+        if (p.isPlayer) p0HasFL = true;
+      }
+      state.seasonPoints[p.id] = (state.seasonPoints[p.id] || 0) + pts;
+      if (p.isPlayer) p0EarnedPts = pts;
+    });
+
+    const p0 = state.pilots.find(p => p.id === 'p0');
+    if (p0 && !p0.dnf && p0.rank === 1) state.winsCount++;
+
+    // 回写 5 大部件赛后寿命至机库持久化档案
+    if (p0) {
+      state.craftLoadout.wear = {
+        fuselage: Math.round(p0.wear.fuselage),
+        rotors:   Math.round(p0.wear.rotors),
+        battery:  Math.round(p0.wear.battery),
+        aero:     Math.round(p0.wear.aero),
+        power:    Math.round(p0.wear.power)
+      };
+    }
+
+    const rivalP = state.pilots.find(p => p.id === state.rivalPilotId);
+    const beatRival = !!(p0 && !p0.dnf && (!rivalP || rivalP.dnf || p0.rank < rivalP.rank));
+    const rivalBonus = beatRival ? 500 : 0;
+    const podiumBonus = (p0 && !p0.dnf && p0.rank <= 3) ? 2000 : 0;
+    const basePrize = Math.round((1200 + (p0 && !p0.dnf ? Math.max(0, (12 - p0.rank) * 200) : 0)) * getLeagueConfig().prizeMult);
+    const totalEarned = basePrize + podiumBonus + rivalBonus;
+    state.coins += totalEarned;
+
+    renderTimingTower();
+    syncPlayerCardUI();
+    savePersistentState(false);
+
+    const banner = $('af1GameSponsorBanner');
+    banner.classList.remove('hidden');
+    const rivalNote = beatRival && rivalP ? ` 击败宿敌 ${rivalP.short}(+500币) ·` : '';
+    const compPenaltyNote = p0 && p0.compoundPenalty
+      ? ' 未满足双配方规则（已加罚 +20 秒）· '
+      : ' 已满足双配方规则 · ';
+    banner.textContent = podiumBonus > 0
+      ? `领奖台悬赏达成！${compPenaltyNote}${rivalNote} 本站入账奖金 +${totalEarned.toLocaleString()} 币（机库右侧可领限定件）`
+      : `本站完赛结算（${getCurrentCircuit().name}）：${compPenaltyNote}${rivalNote} 入账奖金 +${totalEarned.toLocaleString()} 币`;
+
+    const wearItems = [
+      { label: '机身单体壳', val: Math.round(p0.wear.fuselage) },
+      { label: '四水平旋翼', val: Math.round(p0.wear.rotors) },
+      { label: '固态电芯包', val: Math.round(p0.wear.battery) },
+      { label: '气动导流件', val: Math.round(p0.wear.aero) },
+      { label: '尾推变距系统', val: Math.round(p0.wear.power) }
+    ];
+
+    $('af1GamePostWearGrid').innerHTML = `
+      <div class="af1-game-group p-4 flex items-center justify-between gap-3 af1-game-tabular">
+        <div>
+          <div class="text-sm font-extrabold text-[#1D1D1F]">★ zavaEV1 · 本站成绩</div>
+          <div class="text-[11px] text-[#6E6E73] mt-0.5">
+            本场积分 <strong class="text-[#1D1D1F]">+${p0EarnedPts}</strong>${p0HasFL ? '（含最快圈 +1）' : ''} · 整机总耐久 <strong class="text-[#1D1D1F]">${getCraftTotalDurability()}%</strong>
+          </div>
+        </div>
+        <span class="px-3.5 py-1.5 rounded-full bg-white border border-[#1D1D1F] text-sm font-black text-[#1D1D1F]">
+          ${p0.dnf ? '退赛 DNF' : `完赛 P${p0.rank}`}
+        </span>
+      </div>
+      <div class="af1-game-group p-4 space-y-2.5 af1-game-tabular">
+        <div class="text-xs font-extrabold text-[#1D1D1F]">五大核心部件赛后剩余寿命</div>
+        ${wearItems.map(item => {
+          const barCol = item.val <= 0 ? 'bg-[#DC2626]' : item.val < 30 ? 'bg-[#EF4444]' : item.val < 60 ? 'bg-[#1D1D1F]' : 'bg-[#22C55E]';
+          const txtCol = item.val <= 0 ? 'text-[#B91C1C]' : item.val < 30 ? 'text-[#DC2626]' : item.val < 60 ? 'text-[#1D1D1F]' : 'text-[#15803D]';
+          return `
+            <div class="space-y-1">
+              <div class="flex justify-between text-xs">
+                <span class="text-[#424245] font-semibold">${item.label}</span>
+                <strong class="${txtCol}">${item.val <= 0 ? '已报废 0%' : item.val + '%'}</strong>
+              </div>
+              <div class="h-1.5 bg-white rounded-full overflow-hidden border border-[#E5E7EB]">
+                <div class="h-full ${barCol}" style="width:${item.val}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+
+    setModalOpen('af1GameStandingsModal', true);
+  }
+
+  // =========================================================================
+  // RACE DOM SYNC & EVENTS
+  // =========================================================================
+  function renderTimingTower() {
+    const list = $('af1GameTimingList');
+    if (!list) return;
+    const ranked = [...state.pilots].sort((a, b) => a.rank - b.rank);
+    const leader = ranked[0];
+    const leaderDist = leader ? leader.totalDistance : 0;
+    const leaderFinishTime = (leader && leader.finished) ? leader.finishTime : 0;
+
+    list.innerHTML = ranked.map(p => {
+      const gapSec = p.finished && leaderFinishTime > 0
+        ? Math.max(0, p.finishTime - leaderFinishTime).toFixed(1)
+        : Math.max(0, (leaderDist - p.totalDistance) * 24).toFixed(1);
+      const statusStr = p.dnf ? '<span class="text-[#DC2626] font-extrabold">退赛</span>'
+        : p.finished ? (p.rank === 1 ? '<span class="text-[#1D1D1F] font-extrabold">完赛</span>' : `<span class="text-[#15803D] font-bold">+${gapSec}s</span>`)
+        : p.inPit ? '<span class="text-[#0284C7] font-extrabold">进站</span>'
+        : p.rank === 1 ? '<span class="text-[#1D1D1F] font-extrabold">领跑</span>'
+        : `<span class="text-[#6E6E73]">+${gapSec}s</span>`;
+
+      const rowBg = p.isPlayer ? 'bg-white ring-1 ring-inset ring-[#1D1D1F]/20' : 'bg-white';
+      const compCol = p.compound === 'soft' ? '#EF4444' : p.compound === 'hard' ? '#94A3B8' : '#EAB308';
+
+      return `
+        <div class="flex-1 min-h-0 px-3.5 flex items-center justify-between gap-1.5 ${rowBg} af1-game-tabular">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="w-4 text-center font-extrabold ${p.rank <= 3 ? 'text-[#1D1D1F]' : 'text-[#6E6E73]'}">${p.rank}</span>
+            <span class="w-1.5 h-3.5 rounded-full shrink-0" style="background:${p.color}"></span>
+            <span class="font-bold truncate ${p.isPlayer ? 'text-[#1D1D1F]' : 'text-[#424245]'}">${p.isPlayer ? '★ ' + p.short : p.short}</span>
+          </div>
+          <div class="flex items-center gap-1.5 text-[11px] shrink-0">
+            <span class="w-4 h-4 rounded-full inline-flex items-center justify-center font-black text-[9px] bg-[#1D1D1F]" style="border:2px solid ${compCol}; color:#fff">${compLetter(p.compound)}</span>
+            <span class="w-9 text-right">${statusStr}</span>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    $('af1GameCoinsDisplay').textContent = state.coins.toLocaleString();
+  }
+
+  function syncPlayerCardUI() {
+    const p = state.pilots.find(x => x.id === 'p0');
+    if (!p) return;
+
+    // 1. 蓝区：仅更新当前电池图标与速度
+    const cb = $('af1GameP0Comp');
+    if (cb) {
+      cb.textContent = compLetter(p.compound);
+      cb.className = `${compRingClass(p.compound)} !w-11 !h-11 !text-lg shadow-sm`;
+    }
+    const spdEl = $('af1GameP0Speed');
+    if (spdEl) spdEl.textContent = String(Math.round(p.speedKmh));
+
+    // 2. 绿区：驱动电量 & 动力单元双圆形进度条 (r=50, circumference ≈ 314.16)
+    const CIRC = 314.16;
+    const batInt = Math.max(0, Math.min(100, Math.round(p.battery)));
+    const puInt  = Math.max(0, Math.min(100, Math.round(p.powerUnit)));
+
+    const batTxt = $('af1GameP0BatTxt');
+    const batColorHex = (p.compound === 'soft' && batInt < 25) || batInt < 22 ? '#DC2626' : batInt < 50 ? '#EAB308' : '#22C55E';
+    if (batTxt) {
+      batTxt.textContent = `${batInt}%`;
+      batTxt.style.color = batColorHex === '#22C55E' ? '#15803D' : batColorHex === '#EAB308' ? '#B45309' : '#DC2626';
+    }
+    const batArc = $('af1GameBatRingArc');
+    if (batArc) {
+      batArc.setAttribute('stroke-dashoffset', (CIRC * (1 - batInt / 100)).toFixed(2));
+      batArc.setAttribute('stroke', batColorHex);
+    }
+
+    const puTxt = $('af1GameP0PuTxt');
+    if (puTxt) puTxt.textContent = `${puInt}%`;
+    const puArc = $('af1GamePuRingArc');
+    if (puArc) {
+      puArc.setAttribute('stroke-dashoffset', (CIRC * (1 - puInt / 100)).toFixed(2));
+    }
+
+    // 3. 黄区：绿(省电) / 蓝(均衡) / 红(强攻) 三色实体按钮
+    document.querySelectorAll('.af1-game-pace-btn').forEach(b => {
+      const paceKey = b.dataset.af1Pace;
+      const active = paceKey === p.pace;
+      const cls = paceKey === 'eco'
+        ? (active ? 'af1-game-pace-eco-active' : 'af1-game-pace-eco-idle')
+        : paceKey === 'std'
+        ? (active ? 'af1-game-pace-std-active' : 'af1-game-pace-std-idle')
+        : (active ? 'af1-game-pace-atk-active' : 'af1-game-pace-atk-idle');
+      b.className = `af1-game-pace-btn arcade-btn ${cls} py-3 text-sm font-extrabold !rounded-[16px]`;
+    });
+
+    // 4. 红区：三枚纯图标电池按钮 + 进站换电主按钮
+    document.querySelectorAll('.af1-game-pit-comp').forEach(b => {
+      const active = state.pitSelectedComp === b.dataset.af1Pitcomp;
+      b.className = `af1-game-pit-comp arcade-btn py-3 !rounded-[16px] ${active ? 'arcade-btn-yellow' : 'arcade-btn-cream'}`;
+    });
+
+    const pitGridEl = $('af1GamePitCompGrid');
+    const pitBpEl   = $('af1GamePitBlueprintBox');
+    if (pitGridEl && pitBpEl) {
+      const showBp = p.inPit && !p.dnf;
+      pitGridEl.classList.toggle('hidden', showBp);
+      pitBpEl.classList.toggle('hidden', !showBp);
+      if (showBp) {
+        const pct = p.pitPhase === 'entry' ? 15
+          : p.pitPhase === 'service' ? Math.round(20 + (1 - Math.max(0, p.pitTimer) / 2.2) * 75)
+          : 100;
+        $('af1GamePitBpBar').style.width = `${pct}%`;
+        $('af1GamePitBpLabel').textContent = '进站换电';
+        $('af1GamePitBpTime').textContent = p.pitPhase === 'service' ? `${Math.max(0, p.pitTimer).toFixed(1)}s` : '60 km/h';
+      }
+    }
+
+    const pitBtn = $('af1GamePitToggleBtn');
+    if (pitBtn) {
+      if (p.dnf) {
+        pitBtn.disabled = true;
+        pitBtn.textContent = '已退赛';
+        pitBtn.className = 'arcade-btn arcade-btn-cream py-3 text-sm w-full font-extrabold';
+      } else if (p.inPit) {
+        pitBtn.disabled = true;
+        pitBtn.textContent = '进站换电中...';
+        pitBtn.className = 'arcade-btn arcade-btn-yellow py-3 text-sm w-full font-extrabold';
+      } else if (p.pitRequested) {
+        pitBtn.disabled = false;
+        pitBtn.textContent = '取消进站换电';
+        pitBtn.className = 'arcade-btn arcade-btn-cream py-3 text-sm w-full font-extrabold';
+      } else {
+        pitBtn.disabled = false;
+        pitBtn.textContent = '进站换电';
+        pitBtn.className = 'arcade-btn arcade-btn-yellow py-3 text-sm w-full font-extrabold';
+      }
+    }
+  }
+
+  function syncCameraDockButtons() {}
+
+  function setCameraMode(mode) {
+    state.camMode = mode === 'race' ? 'race' : 'manager';
+    syncCameraDockButtons();
+    savePersistentState(state.viewMode === 'race' && state.phase === 'racing');
+  }
+
+  function setCameraHeight(h) {
+    state.targetCamHeight = Math.max(18, Math.min(395, h));
+    syncCameraDockButtons();
+  }
+
+  function setRaceCamDist(d) {
+    state.targetRaceCamDist = Math.max(0, Math.min(30, d));
+    syncCameraDockButtons();
+  }
+
+  function bindEvents() {
+    const gSoundBtn = $('af1GameGlobalSoundBtn');
+    if (gSoundBtn) {
+      gSoundBtn.addEventListener('click', () => {
+        window.soundEnabled = !window.soundEnabled;
+        gSoundBtn.textContent = window.soundEnabled ? '音效：开' : '音效：关';
+        savePersistentState(state.viewMode === 'race' && state.phase === 'racing');
+        if (window.soundEnabled) AudioFX.click();
+      });
+    }
+
+    const wrap = $('af1GameCanvasWrap');
+    wrap.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      if (state.viewMode === 'lobby') {
+        state.showroomZoom = Math.max(6.5, Math.min(18, state.showroomZoom + (e.deltaY > 0 ? 1.1 : -1.1)));
+      } else if (state.camMode === 'race') {
+        // 比赛视角：滚轮上滚往前推进至驾驶员视角 (0)，下滚后退至完整管径+飞机 (30)
+        setRaceCamDist(state.targetRaceCamDist + (e.deltaY > 0 ? 2.6 : -2.6));
+      } else {
+        setCameraHeight(state.targetCamHeight + (e.deltaY > 0 ? 28 : -28));
+      }
+    }, { passive: false });
+
+    wrap.addEventListener('pointerdown', (e) => {
+      if (state.viewMode === 'lobby') {
+        state.draggingShowroom = true;
+        state.lastDragX = e.clientX;
+      }
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (state.draggingShowroom) {
+        state.showroomYaw += (e.clientX - state.lastDragX) * 0.01;
+        state.lastDragX = e.clientX;
+      }
+    });
+    window.addEventListener('pointerup', () => { state.draggingShowroom = false; });
+
+    // 左窗：点击 5 大部件状态小胶囊，快速切到右侧对应零件分类
+    $('af1GameLeftPartPills').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-af1-jumpcat]');
+      if (!btn) return;
+      AudioFX.click();
+      state.activePartCat = btn.dataset.af1Jumpcat;
+      savePersistentState(false);
+      syncLobbyUI();
+    });
+
+    // 左窗：一键批量换新（优先消耗仓库同名备件；无备件时自动一键采购并换新）
+    $('af1GameBatchReplaceBtn').addEventListener('click', () => {
+      let replaced = 0;
+      PART_CATEGORIES.forEach(c => {
+        const w = Math.round(state.craftLoadout.wear[c.key]);
+        if (w >= 100) return;
+        const eqId = state.craftLoadout.equipped[c.key];
+        if ((state.inventory[eqId] || 0) > 0) {
+          state.inventory[eqId]--;
+          state.craftLoadout.wear[c.key] = 100;
+          replaced++;
+        }
+      });
+
+      // 若本次没有可用库存备件，则执行一键购件整备
+      if (replaced === 0) {
+        let needCost = 0;
+        const buyList = [];
+        PART_CATEGORIES.forEach(c => {
+          const w = Math.round(state.craftLoadout.wear[c.key]);
+          if (w >= 100) return;
+          const eqId = state.craftLoadout.equipped[c.key];
+          const def = getPartDef(eqId);
+          if (def.obtain === 'buy' && def.price > 0) {
+            needCost += def.price;
+            buyList.push(c.key);
+          }
+        });
+        if (buyList.length > 0 && state.coins >= needCost) {
+          state.coins -= needCost;
+          buyList.forEach(k => { state.craftLoadout.wear[k] = 100; });
+          replaced = buyList.length;
+        }
+      }
+
+      if (replaced > 0) {
+        AudioFX.pitGun();
+        savePersistentState(false);
+        syncLobbyUI();
+        updateSaveIndicator(`已完成 ${replaced} 项部件批量换新`);
+      }
+    });
+
+    // 右窗：五大零件分类切换
+    document.querySelectorAll('.af1-game-cat-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        AudioFX.click();
+        state.activePartCat = btn.dataset.af1Cat;
+        savePersistentState(false);
+        syncLobbyUI();
+      });
+    });
+
+    // 右窗动态零件操作委托（装备 / 替换受损件 / 购买入库 / 免费领取任务限定件）
+    $('af1GamePartsCatalogBody').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-af1-action]');
+      if (!btn) return;
+      const action = btn.dataset.af1Action;
+      const partId = btn.dataset.af1Part;
+      const def = getPartDef(partId);
+      const loadout = state.craftLoadout;
+
+      if (action === 'equip') {
+        const qty = state.inventory[partId] || 0;
+        if (qty <= 0) return;
+        AudioFX.pitGun();
+        const oldId = loadout.equipped[def.cat];
+        if (loadout.wear[def.cat] > 0) {
+          state.inventory[oldId] = (state.inventory[oldId] || 0) + 1;
+        }
+        state.inventory[partId] = qty - 1;
+        loadout.equipped[def.cat] = partId;
+        loadout.wear[def.cat] = 100;
+        savePersistentState();
+        syncLobbyUI();
+      } else if (action === 'replace') {
+        const qty = state.inventory[partId] || 0;
+        if (qty <= 0) return;
+        AudioFX.pitGun();
+        state.inventory[partId] = qty - 1;
+        loadout.wear[def.cat] = 100;
+        savePersistentState();
+        syncLobbyUI();
+      } else if (action === 'buy') {
+        if (state.coins < def.price) return;
+        AudioFX.pitGun();
+        state.coins -= def.price;
+        state.inventory[partId] = (state.inventory[partId] || 0) + 1;
+        savePersistentState();
+        syncLobbyUI();
+      } else if (action === 'claim') {
+        if (state.claimedQuests[partId]) return;
+        AudioFX.pitGun();
+        state.claimedQuests[partId] = true;
+        state.inventory[partId] = (state.inventory[partId] || 0) + 1;
+        savePersistentState();
+        syncLobbyUI();
+      }
+    });
+
+    $('af1GameDailyCheckIn').addEventListener('click', () => {
+      const today = new Date().toISOString().slice(0, 10);
+      if (state.checkedInDate === today) return;
+      AudioFX.pitGun();
+      state.checkedInDate = today;
+      state.coins += 1000;
+      state.inventory.r_std = (state.inventory.r_std || 0) + 1;
+      savePersistentState();
+      syncLobbyUI();
+    });
+
+    document.querySelectorAll('.af1-game-circuit-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        AudioFX.click();
+        state.selectedCircuitId = btn.dataset.af1Circuit;
+        savePersistentState(false);
+        syncLobbyUI();
+      });
+    });
+
+    document.querySelectorAll('.af1-game-start-comp').forEach(btn => {
+      btn.addEventListener('click', () => {
+        AudioFX.click();
+        state.startCompound = btn.dataset.af1Startc;
+        savePersistentState();
+        syncLobbyUI();
+      });
+    });
+
+    // 大厅 <-> 赛场 双态切换
+    $('af1GameOpenPrepBtn').addEventListener('click', () => {
+      if (PART_CATEGORIES.some(c => Math.round(state.craftLoadout.wear[c.key]) <= 0)) return;
+      AudioFX.click();
+      syncLobbyUI();
+      setModalOpen('af1GamePrepModal', true);
+    });
+    $('af1GameClosePrepModal').addEventListener('click', () => { AudioFX.click(); setModalOpen('af1GamePrepModal', false); });
+
+    document.querySelectorAll('.af1-game-league-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        AudioFX.click();
+        state.selectedLeague = btn.dataset.af1League;
+        savePersistentState(false);
+        syncLobbyUI();
+      });
+    });
+
+    $('af1GameEnterRaceBtn').addEventListener('click', () => {
+      if (PART_CATEGORIES.some(c => Math.round(state.craftLoadout.wear[c.key]) <= 0)) return;
+      AudioFX.click();
+      setModalOpen('af1GamePrepModal', false);
+      setViewMode('race');
+    });
+    $('af1GameBtnBackLobby').addEventListener('click', () => { AudioFX.click(); savePersistentState(false); setViewMode('lobby'); });
+
+    $('af1GameProfileRank').addEventListener('click', () => {
+      AudioFX.click();
+      renderLeagueStandingsModal();
+      setModalOpen('af1GameLeagueModal', true);
+    });
+    $('af1GameCloseLeagueModal').addEventListener('click', () => { AudioFX.click(); setModalOpen('af1GameLeagueModal', false); });
+
+
+
+    // 比赛态双视角镜头与极简顶栏控制事件（开启/暂停 + 倍速切换 + 空格弹射）
+    // 比赛画面直接鼠标点击切换「经理视角 <-> 比赛视角」
+    wrap.addEventListener('click', () => {
+      if (state.viewMode !== 'race') return;
+      AudioFX.click();
+      const nextMode = state.camMode === 'manager' ? 'race' : 'manager';
+      setCameraMode(nextMode);
+      showLapBanner(nextMode === 'race' ? '已切换：比赛视角（滚轮前后调距）' : '已切换：经理视角（滚轮拉高全景）');
+    });
+
+    $('af1GamePlayPauseBtn').addEventListener('click', () => {
+      if (state.launchWindowOpen) { triggerLaunchBoost(); return; }
+      if (state.phase === 'grid' || state.phase === 'lights') {
+        startFiveLightsSequence();
+        return;
+      }
+      if (state.phase === 'racing') {
+        AudioFX.click();
+        state.paused = !state.paused;
+        syncTopRaceControls();
+      }
+    });
+
+    $('af1GameSpeedToggleBtn').addEventListener('click', () => {
+      AudioFX.click();
+      state.simSpeed = state.simSpeed === 1 ? 2 : 1;
+      syncTopRaceControls();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && state.viewMode === 'race' && state.launchWindowOpen) {
+        e.preventDefault();
+        triggerLaunchBoost();
+      }
+    });
+
+    // 飞行节奏三档按键
+    document.querySelectorAll('.af1-game-pace-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        AudioFX.click();
+        const pilot = state.pilots.find(p => p.id === 'p0');
+        if (pilot && !pilot.dnf) {
+          if (btn.dataset.af1Pace === 'attack' && pilot.powerUnit < 5) {
+            setRadio(`${pilot.name} 动力单元低于 5%，请先切至省电或均衡模式回能。`);
+            return;
+          }
+          pilot.pace = btn.dataset.af1Pace;
+          syncPlayerCardUI();
+        }
+      });
+    });
+
+    // 内嵌进站配方直选（如果已预约，同步更新目标配方）
+    document.querySelectorAll('.af1-game-pit-comp').forEach(btn => {
+      btn.addEventListener('click', () => {
+        AudioFX.click();
+        state.pitSelectedComp = btn.dataset.af1Pitcomp;
+        const pilot = state.pilots.find(p => p.id === 'p0');
+        if (pilot && pilot.pitRequested && !pilot.inPit) {
+          pilot.pitNextComp = state.pitSelectedComp;
+          setRadio(`${pilot.name} 进站目标已实时调整为【${compLabel(pilot.pitNextComp)}】。`);
+        }
+        savePersistentState();
+        syncPlayerCardUI();
+      });
+    });
+
+    // 内嵌一键预约 / 取消进站按钮（零弹窗打断）
+    $('af1GamePitToggleBtn').addEventListener('click', () => {
+      AudioFX.click();
+      const pilot = state.pilots.find(p => p.id === 'p0');
+      if (!pilot || pilot.dnf || pilot.inPit) return;
+      if (pilot.pitRequested) {
+        pilot.pitRequested = false;
+        setRadio(`${pilot.name} 已取消本圈进站预约，继续留在透明管赛道推进。`);
+      } else {
+        pilot.pitRequested = true;
+        pilot.pitNextComp = state.pitSelectedComp;
+        setRadio(`${pilot.name} 收到进站指令！本圈驶入 S5 支道更换【${compLabel(pilot.pitNextComp)}】。`);
+      }
+      syncPlayerCardUI();
+    });
+
+    $('af1GameCloseStandings').addEventListener('click', () => { AudioFX.click(); setModalOpen('af1GameStandingsModal', false); });
+    $('af1GameFinishToLobbyBtn').addEventListener('click', () => {
+      AudioFX.click(); state.round++; state.selectedCircuitId = CIRCUITS[(state.round - 1) % CIRCUITS.length].id; savePersistentState(false);
+      setModalOpen('af1GameStandingsModal', false); setViewMode('lobby');
+    });
+    $('af1GameNextRoundBtn').addEventListener('click', () => {
+      AudioFX.click(); state.round++; state.selectedCircuitId = CIRCUITS[(state.round - 1) % CIRCUITS.length].id; savePersistentState(false);
+      setModalOpen('af1GameStandingsModal', false);
+      if (PART_CATEGORIES.some(c => Math.round(state.craftLoadout.wear[c.key]) <= 0)) {
+        setViewMode('lobby');
+      } else {
+        initRaceGrid();
+      }
+    });
+  }
+
+  let isMounted = false;
+  let isActive = false;
+
+  function setViewportLock(locked) {
+    document.documentElement.classList.toggle('af1-game-active', !!locked);
+    document.body.classList.toggle('af1-game-active', !!locked);
+  }
+
+  function mainLoop(now) {
+    if (!isActive) {
+      state.rafId = null;
+      return;
+    }
+    state.rafId = requestAnimationFrame(mainLoop);
+    const dt = Math.min(0.05, Math.max(0, (now - state.lastTs) / 1000));
+    state.lastTs = now;
+
+    updateSimulation(dt);
+    update3DScene(dt, now);
+
+    if (state.viewMode === 'race') {
+      state.uiAccum += dt;
+      if (state.uiAccum >= 0.12) {
+        state.uiAccum = 0;
+        renderTimingTower();
+        syncPlayerCardUI();
+      }
+      if (state.phase === 'racing' && !state.paused) {
+        state.saveAccum = (state.saveAccum || 0) + dt;
+        if (state.saveAccum >= 1.5) {
+          state.saveAccum = 0;
+          savePersistentState(true);
+        }
+      }
+    }
+  }
+
+  function mount() {
+    if (typeof window.THREE === 'undefined') {
+      console.error('[AF1Game] 缺少 Three.js (r128)，请先加载 three.min.js 后再调用 AF1Game.mount()。');
+      return false;
+    }
+    const rootEl = $('viewAf1Game');
+    if (!rootEl) {
+      console.error('[AF1Game] 未找到 #viewAf1Game 节点。');
+      return false;
+    }
+    if (isMounted) {
+      resume();
+      return true;
+    }
+    isMounted = true;
+    isActive = true;
+    setViewportLock(true);
+
+    loadPersistentState();
+    initThreeWorld();
+    window.addEventListener('resize', () => { if (isActive) resizeThree(); });
+    window.addEventListener('pagehide', () => savePersistentState(state.viewMode === 'race' && state.phase === 'racing'));
+    window.addEventListener('beforeunload', () => savePersistentState(state.viewMode === 'race' && state.phase === 'racing'));
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') {
+        savePersistentState(state.viewMode === 'race' && state.phase === 'racing');
+        AudioFX.updateMotorHum(false, 0, false, false);
+      }
+    });
+    bindEvents();
+    if (pendingRestoredRace) {
+      setViewMode('race');
+      restoreActiveRaceSnapshot(pendingRestoredRace);
+      pendingRestoredRace = null;
+    } else {
+      setViewMode('lobby');
+    }
+    state.lastTs = performance.now();
+    if (state.rafId) cancelAnimationFrame(state.rafId);
+    state.rafId = requestAnimationFrame(mainLoop);
+    requestAnimationFrame(() => resizeThree());
+    return true;
+  }
+
+  function pause() {
+    if (!isMounted) return;
+    isActive = false;
+    setViewportLock(false);
+    if (state.rafId) {
+      cancelAnimationFrame(state.rafId);
+      state.rafId = null;
+    }
+    AudioFX.updateMotorHum(false, 0, false, false);
+    savePersistentState(state.viewMode === 'race' && state.phase === 'racing');
+  }
+
+  function resume() {
+    if (!isMounted) {
+      mount();
+      return;
+    }
+    if (isActive) {
+      requestAnimationFrame(() => resizeThree());
+      return;
+    }
+    isActive = true;
+    setViewportLock(true);
+    state.lastTs = performance.now();
+    if (state.rafId) cancelAnimationFrame(state.rafId);
+    state.rafId = requestAnimationFrame(mainLoop);
+    requestAnimationFrame(() => resizeThree());
+  }
+
+  function syncSoundState(enabled) {
+    if (typeof enabled === 'boolean') window.soundEnabled = enabled;
+    if (window.soundEnabled === false) {
+      AudioFX.updateMotorHum(false, 0, false, false);
+    }
+  }
+
+  window.AF1Game = {
+    mount,
+    init: mount,
+    pause,
+    resume,
+    resize: resizeThree,
+    syncSoundState,
+    getPlayerCraftVisual,
+    isMounted: () => isMounted,
+    isActive: () => isActive,
+    setViewMode,
+    setCameraMode,
+    setCameraHeight,
+    resetSave: resetPersistentState,
+    getState: () => ({ viewMode: state.viewMode, round: state.round, coins: state.coins, mounted: isMounted, active: isActive })
+  };
+})();

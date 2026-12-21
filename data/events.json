@@ -1,0 +1,1460 @@
+{
+  "meta": {
+    "version": "1.0",
+    "lastUpdatedDate": "2026-11-20",
+    "totalEvents": 12,
+    "categories": [
+      {
+        "id": "world",
+        "label": "世界范围",
+        "shortLabel": "世界范围",
+        "emoji": "",
+        "desc": "FAI 世锦赛 / 世界杯 / A2RL / Airspeeder / MultiGP"
+      },
+      {
+        "id": "china",
+        "label": "中国范围",
+        "shortLabel": "中国范围",
+        "emoji": "",
+        "desc": "中国无人机竞速联赛 / 模拟竞速系列赛 / 无人机足球"
+      },
+      {
+        "id": "research",
+        "label": "科研类",
+        "shortLabel": "科研类",
+        "emoji": "",
+        "desc": "CADC / CUADC / 飞阅中国场景赛 / 美团具身智能赛"
+      }
+    ]
+  },
+  "events": [
+    {
+      "id": "wdrc-2026",
+      "category": "world",
+      "name": "2026 FAI 世界无人机竞速锦标赛 (WDRC)",
+      "shortName": "FAI 世锦赛 WDRC",
+      "tagline": "国际航联最高级别 F9U 国家队锦标赛 · 广州天河主场上演空中 F1",
+      "organizer": "国际航空运动联合会 (FAI) · 中国航空运动协会",
+      "location": "中国 · 广州天河广东奥林匹克体育中心",
+      "prize": "FAI 世界冠军金杯 & 官方积分",
+      "format": "F9U 多旋翼第一视角竞速 · 国家队制（每队最多5人：3公开+1青少年+1女子）",
+      "status": "upcoming",
+      "intro": "由国际航空运动联合会（FAI）认证的全球最高级别无人机竞速国家队赛事。2026 年落户广州天河广东奥林匹克体育中心，汇聚全球 30 余个国家和地区约 100 名顶尖职业飞手与 20 余位国际裁判，同期联动第 27 届广东国际体育用品博览会。",
+      "posterBadge": "FAI 顶级国家队大赛",
+      "posterEmoji": "",
+      "posterTheme": "emerald",
+      "posterStats": [
+        "30+ 国家/地区",
+        "~100 名职业飞手",
+        "12月9–12日 广州"
+      ],
+      "officialUrl": "http://guangzhou.chinadaily.com.cn/tianhe/2026-11/17/c_1228968.htm",
+      "sourceName": "中国日报广州频道 / AU FPV 官方公告",
+      "sources": [
+        {
+          "title": "2026 FAI WDRC 落户广州天河报道",
+          "url": "http://guangzhou.chinadaily.com.cn/tianhe/2026-11/17/c_1228968.htm"
+        },
+        {
+          "title": "Team Australia 2026 WDRC 参赛信息",
+          "url": "https://aufpv.org.au/news/team-australia-2026"
+        }
+      ],
+      "stream": {
+        "title": "2026 FAI WDRC 广州天河站 · 官方赛事直播信号",
+        "status": "upcoming",
+        "scheduledDate": "2026-12-09 09:30",
+        "watchUrl": "https://droneracing.aero/",
+        "platform": "FAI Drone Racing 官方转播 / 赛事官网",
+        "duration": "即将开播",
+        "note": "正赛将于 2026 年 12 月 9 日在广州奥体中心启幕，订阅后将在站内通知中心置顶提醒。"
+      },
+      "schedules": [
+        {
+          "id": "wdrc-2026-s1",
+          "stage": "各国国家队选拔与资格确认",
+          "date": "2026-09-15 ~ 10-30",
+          "dateSort": "2026-09-15",
+          "location": "全球各成员国航协",
+          "status": "past",
+          "summary": "澳大利亚、韩国、中国等 30+ 国家队完成公开组、青少年组及女子组名额公示。",
+          "watchUrl": "https://aufpv.org.au/news/team-australia-2026"
+        },
+        {
+          "id": "wdrc-2026-s2",
+          "stage": "参赛队抵穗报到与器材检录",
+          "date": "2026-12-08",
+          "dateSort": "2026-12-08",
+          "location": "广州天河 · 奥体中心",
+          "status": "upcoming",
+          "summary": "各国家队抵达广州完成 F9U 竞速机图传频点分配、安全检录与赛道步行勘察。",
+          "watchUrl": "http://guangzhou.chinadaily.com.cn/tianhe/2026-11/17/c_1228968.htm"
+        },
+        {
+          "id": "wdrc-2026-s3",
+          "stage": "排位赛 & 小组淘汰赛",
+          "date": "2026-12-09 ~ 12-10",
+          "dateSort": "2026-12-09",
+          "location": "广州天河 · 奥体中心主场",
+          "status": "upcoming",
+          "summary": "百名顶尖飞手同场计时排位，决出 32 强淘汰赛对阵签表。",
+          "watchUrl": "https://droneracing.aero/"
+        },
+        {
+          "id": "wdrc-2026-s4",
+          "stage": "半决赛 & 夜间灯光总决赛",
+          "date": "2026-12-11 ~ 12-12",
+          "dateSort": "2026-12-11",
+          "location": "广州天河 · 奥体中心主场",
+          "status": "upcoming",
+          "summary": "决出公开组、女子组、青少年组及国家团体总冠军，现场同步举行闭幕颁奖盛典。",
+          "watchUrl": "https://droneracing.aero/"
+        }
+      ],
+      "teams": [
+        {
+          "id": "team-china-f9u",
+          "name": "中国国家无人机竞速队",
+          "region": "中国",
+          "role": "东道主主力国家队",
+          "achievements": "多次包揽 FAI 世界杯中国分站及亚太赛区冠亚军，青少年梯队厚度全球领先",
+          "signatureAircraft": "F9U 5寸高推重比碳纤维竞速机 / 配套 DJI Avata 2 勘景训练",
+          "linkedProductId": "dji-avata-2",
+          "officialUrl": "https://www.sport.gov.cn/hgzx/n15154/index.html",
+          "bio": "由中国航空运动协会通过全国联赛积分与国家队集训选拔组成，2026 年坐镇广州天河主场冲击公开组、青少年组与国家团体最高领奖台。",
+          "monogram": "CN",
+          "badgeFg": "#1D1D1F",
+          "badgeBg": "#FEF08A"
+        },
+        {
+          "id": "team-korea-f9u",
+          "name": "韩国国家无人机竞速队 (Team Korea)",
+          "region": "韩国",
+          "role": "世界传统夺冠热门",
+          "achievements": "拥有 Minchan Kim (MCK) 等多位世界冠军级飞手，单圈极限速度常年霸榜",
+          "signatureAircraft": "高 KV 6S F9U 竞速机（0-100km/h < 1秒）",
+          "linkedProductId": "dji-avata-2",
+          "officialUrl": "https://droneracing.aero/",
+          "bio": "国际 FPV 竞速界公认的技术标杆战队，以激进的贴门切线风格与极高的中高速弯道稳定性著称。",
+          "monogram": "KR",
+          "badgeFg": "#1E3A8A",
+          "badgeBg": "#DBEAFE"
+        },
+        {
+          "id": "team-australia-f9u",
+          "name": "澳大利亚国家队 (Team Australia)",
+          "region": "澳大利亚",
+          "role": "大洋洲核心代表队",
+          "achievements": "AU FPV 官方选拔 5 人完整编制（公开+青少年+女子），多站 FAI 世界杯前八常客",
+          "signatureAircraft": "定制 5 寸 F9U 竞赛机身 + 数字高清图传",
+          "linkedProductId": "dji-avata-2",
+          "officialUrl": "https://aufpv.org.au/news/team-australia-2026",
+          "bio": "由澳大利亚 FPV 协会（AU FPV）正式公布的 2026 WDRC 国家队阵容，将于 12 月 8 日飞抵广州参赛。",
+          "monogram": "AU",
+          "badgeFg": "#166534",
+          "badgeBg": "#DCFCE7"
+        }
+      ],
+      "relatedProductIds": [
+        "dji-avata-2",
+        "dji-mavic-4-pro"
+      ],
+      "relatedArticleIds": [
+        "a1-newsroom-20261119-0900",
+        "crawl-20261119-competition"
+      ],
+      "lastVerifiedDate": "2026-11-20"
+    },
+    {
+      "id": "fai-wc-2026",
+      "category": "world",
+      "name": "2026 FAI 无人机竞速世界杯 (World Cup)",
+      "shortName": "FAI 竞速世界杯",
+      "tagline": "横跨亚欧 14 站全年巡回积分赛 · 12月中国澳门站收官总决赛",
+      "organizer": "国际航空运动联合会 (FAI)",
+      "location": "亚欧 14 站巡回 · 收官战：中国澳门东亚运动会体育馆",
+      "prize": "各分站现金奖金（首尔站冠军500万韩元）+ 全年世界杯总积分榜",
+      "format": "F9U 个人年度巡回积分赛（需持 FAI 运动执照或 10 CHF 赛事许可）",
+      "status": "upcoming",
+      "intro": "国际航联全年跨洲际个人积分巡回赛，2026 赛季共设 14 站，先后走过比利时、意大利、保加利亚、土耳其、中国长春、西班牙及韩国首尔，最终将于 12 月 14–18 日在中国澳门路氹东亚运动会体育馆迎来年度收官总决赛，预计吸引 120–150 名国际精英飞手与近千名青少年选手。",
+      "posterBadge": "14 站全球巡回赛",
+      "posterEmoji": "",
+      "posterTheme": "emerald",
+      "posterStats": [
+        "全年 14 站巡回",
+        "120–150 精英飞手",
+        "澳门收官 12月14–18日"
+      ],
+      "officialUrl": "https://drone.bet/drone-racing-world-cup/",
+      "sourceName": "FAI / Macau Post Daily / Drone.bet",
+      "sources": [
+        {
+          "title": "2026 FAI Drone Racing World Cup 赛程与积分",
+          "url": "https://drone.bet/drone-racing-world-cup/"
+        },
+        {
+          "title": "澳门站官方开赛报道 (Macau Post Daily)",
+          "url": "https://www.macaupostdaily.com/news/29911"
+        },
+        {
+          "title": "Macau Daily Times 赛事前瞻",
+          "url": "https://macaudailytimes.com.mo/macau-to-host-fai-certified-drone-racing-world-cup-in-december.html"
+        }
+      ],
+      "stream": {
+        "title": "2026 FAI 世界杯中国澳门收官站 · 直播预告",
+        "status": "upcoming",
+        "scheduledDate": "2026-12-14 10:00",
+        "watchUrl": "https://www.macaupostdaily.com/news/29911",
+        "platform": "FAI 官方转播 / 澳门站赛委会",
+        "duration": "即将开播",
+        "note": "年度压轴大战将在澳门蛋（东亚运动会体育馆）打响，订阅后可在顶栏通知中心随时查看开赛提醒。"
+      },
+      "schedules": [
+        {
+          "id": "faiwc-s1",
+          "stage": "欧洲巡回站（比利时/意大利/土耳其）",
+          "date": "2026-06-27 ~ 09-06",
+          "dateSort": "2026-06-27",
+          "location": "弗洛雷讷 / 瓦雷泽 / 伊斯坦布尔",
+          "status": "past",
+          "summary": "欧洲夏季背靠背分站完赛，欧洲与亚洲主力飞手展开首轮年度积分卡位。",
+          "watchUrl": "https://drone.bet/drone-racing-world-cup/"
+        },
+        {
+          "id": "faiwc-s2",
+          "stage": "中国长春站分站赛",
+          "date": "2026-09-25 ~ 09-28",
+          "dateSort": "2026-09-25",
+          "location": "中国 · 吉林长春",
+          "status": "past",
+          "summary": "2026 赛季中国内地核心分站，本土新生代飞手在高速长直道赛道表现亮眼。",
+          "watchUrl": "https://drone.bet/drone-racing-world-cup/"
+        },
+        {
+          "id": "faiwc-s3",
+          "stage": "韩国首尔站分站赛",
+          "date": "2026-10-23 ~ 10-24",
+          "dateSort": "2026-10-23",
+          "location": "韩国 · 首尔",
+          "status": "past",
+          "summary": "约 60 名精英飞手角逐 500 万韩元冠军奖金，为澳门总决赛提前演练室内灯光赛制。",
+          "watchUrl": "https://drone.bet/drone-racing-world-cup/"
+        },
+        {
+          "id": "faiwc-s4",
+          "stage": "中国澳门站年度收官总决赛",
+          "date": "2026-12-14 ~ 12-18",
+          "dateSort": "2026-12-14",
+          "location": "中国澳门 · 东亚运动会体育馆",
+          "status": "upcoming",
+          "summary": "20+ 国家/地区 120–150 名职业飞手 + 约 1000 名青少年选手齐聚澳门路氹决出年度总冠军。",
+          "watchUrl": "https://www.macaupostdaily.com/news/29911"
+        }
+      ],
+      "teams": [
+        {
+          "id": "team-gba-macau",
+          "name": "大湾区联队 (GBA Racing)",
+          "region": "粤港澳大湾区",
+          "role": "澳门站主场劲旅",
+          "achievements": "长春站与宁波站多组别领奖台得主，熟悉室内高速多弯赛道节奏",
+          "signatureAircraft": "F9U 轻量化室内竞速平台",
+          "linkedProductId": "dji-avata-2",
+          "officialUrl": "https://www.macaupostdaily.com/news/29911",
+          "bio": "由广州、深圳、香港、澳门四地高水平飞手组成的区域联队，借助大湾区背靠背主场优势全力冲击世界杯总积分前十。",
+          "monogram": "GBA",
+          "badgeFg": "#9A3412",
+          "badgeBg": "#FFEDD5"
+        },
+        {
+          "id": "team-euro-alliance",
+          "name": "欧洲巡回精英团 (Euro FPV)",
+          "region": "欧洲多国",
+          "role": "欧洲分站统治力量",
+          "achievements": "包揽比利时、意大利及西班牙站多项前四席位",
+          "signatureAircraft": "高刚性 5 寸碳纤竞速机",
+          "linkedProductId": "dji-avata-2",
+          "officialUrl": "https://drone.bet/drone-racing-world-cup/",
+          "bio": "常年征战 FAI 欧洲夏季密集分站的职业飞手阵营，以长距离户外复杂风况操控见长。",
+          "monogram": "EU",
+          "badgeFg": "#1D4ED8",
+          "badgeBg": "#DBEAFE"
+        },
+        {
+          "id": "team-youth-macau",
+          "name": "FAI 亚太青少年先锋营",
+          "region": "亚太地区",
+          "role": "新生代速度力量",
+          "achievements": "澳门站预计吸引约 1000 名青少年选手同台历练，多项单圈纪录由 16 岁以下小将刷新",
+          "signatureAircraft": "F9U 青少年组合规竞速机",
+          "linkedProductId": "dji-mini-4-pro",
+          "officialUrl": "https://macaudailytimes.com.mo/macau-to-host-fai-certified-drone-racing-world-cup-in-december.html",
+          "bio": "代表未来五年世界无人机竞速的新鲜血液，兼具模拟器高频训练背景与极快神经反应速度。",
+          "monogram": "AP",
+          "badgeFg": "#0369A1",
+          "badgeBg": "#E0F2FE"
+        }
+      ],
+      "relatedProductIds": [
+        "dji-avata-2",
+        "dji-mini-4-pro"
+      ],
+      "relatedArticleIds": [
+        "crawl-20261121-competition",
+        "a1-newsroom-20261118-0900",
+        "crawl-20261118-competition",
+        "crawl-20261117-competition"
+      ],
+      "lastVerifiedDate": "2026-11-20"
+    },
+    {
+      "id": "a2rl-2026",
+      "category": "world",
+      "name": "A2RL 阿布扎比自主无人机竞速赛",
+      "shortName": "A2RL 阿布扎比 AI 赛",
+      "tagline": "60 万美元奖金池 · 纯单目视觉 AI 算法正面单挑人类世界冠军",
+      "organizer": "阿联酋 ASPIRE · 联动 DCL 无人机冠军联赛",
+      "location": "阿联酋 · 阿布扎比 ADNEC 中心 10 号馆",
+      "prize": "600,000 美元（约合人民币 435 万元）",
+      "format": "严禁激光雷达/GPS/外置定位，仅靠前向单目 RGB 相机 + IMU 实现全自主极速飞行",
+      "status": "upcoming",
+      "intro": "由阿布扎比 ASPIRE 主办的全球最高规格自主飞行 AI 竞速赛事。2026 赛季于 1 月 21–22 日与 UMEX 2026 同期举办，强制禁用 LiDAR、双目与外部动捕，仅凭单颗前向 RGB 相机与 IMU 运行机载神经网络。人机终极 9 局 5 胜对决中，韩国名将 Minchan Kim 以 5–4 险胜 TII Racing 自主无人机。",
+      "posterBadge": "AI 自主飞行巅峰赛",
+      "posterEmoji": "",
+      "posterTheme": "emerald",
+      "posterStats": [
+        "$60万奖金池",
+        "纯单目视觉+IMU",
+        "人机大战 5–4 险胜"
+      ],
+      "officialUrl": "https://a2rl.io/autonomous-drone-race",
+      "sourceName": "A2RL 官网 / Drone.bet",
+      "sources": [
+        {
+          "title": "A2RL Autonomous Drone Race 官网",
+          "url": "https://a2rl.io/autonomous-drone-race"
+        },
+        {
+          "title": "2026 A2RL 人机大战战报 (Human Beats AI 5-4)",
+          "url": "https://drone.bet/a2rl-drone-championship-2026-human-beats-ai/"
+        },
+        {
+          "title": "A2RL 官方新闻公告",
+          "url": "https://a2rl.io/news/45/a2rl-drone-championship-sets-the-pace-for-ai-in-autonomous-fligh"
+        }
+      ],
+      "stream": {
+        "title": "2026 A2RL 阿布扎比总决赛 · 人机大战 5-4 全程回看",
+        "status": "upcoming",
+        "scheduledDate": "2026-01-22 已完赛",
+        "watchUrl": "https://a2rl.io/autonomous-drone-race",
+        "platform": "A2RL 官方视频页",
+        "duration": "全程回看",
+        "note": "点击播放可打开悬浮小窗查看赛事回看通道，或一键放大至全屏影院模式。"
+      },
+      "schedules": [
+        {
+          "id": "a2rl-s1",
+          "stage": "AI 单机极速计时赛 (Speed Challenge)",
+          "date": "2026-01-21",
+          "dateSort": "2026-01-21",
+          "location": "阿布扎比 ADNEC 10号馆",
+          "status": "past",
+          "summary": "TII Racing 以 12.032 秒单圈夺冠，代尔夫特理工 MAVLAB 以 12.832 秒位列亚军。",
+          "watchUrl": "https://a2rl.io/autonomous-drone-race"
+        },
+        {
+          "id": "a2rl-s2",
+          "stage": "AI 多机同场金牌赛 (Multi-Drone Gold)",
+          "date": "2026-01-22",
+          "dateSort": "2026-01-22",
+          "location": "阿布扎比 ADNEC 10号馆",
+          "status": "past",
+          "summary": "代尔夫特理工 MAVLAB 凭借多机动态避障与高速超车策略夺得 AI 多机同场冠军。",
+          "watchUrl": "https://drone.bet/a2rl-drone-championship-2026-human-beats-ai/"
+        },
+        {
+          "id": "a2rl-s3",
+          "stage": "人类冠军 vs AI 终极 9 局 5 胜对决",
+          "date": "2026-01-22 晚间",
+          "dateSort": "2026-01-22",
+          "location": "阿布扎比 ADNEC 主赛场",
+          "status": "past",
+          "summary": "韩国世界冠军飞手 Minchan Kim 在决胜局顶住压力，5–4 险胜 TII Racing 自主无人机。",
+          "watchUrl": "https://drone.bet/a2rl-drone-championship-2026-human-beats-ai/"
+        },
+        {
+          "id": "a2rl-s4",
+          "stage": "2027 新赛季全球科研战队预报名",
+          "date": "2027-Q1 预计",
+          "dateSort": "2027-01-15",
+          "location": "阿联酋 · 阿布扎比",
+          "status": "upcoming",
+          "summary": "面向全球顶级机器人实验室开放新赛季单目视觉与端到端强化学习算法报名。",
+          "watchUrl": "https://a2rl.io/autonomous-drone-race"
+        }
+      ],
+      "teams": [
+        {
+          "id": "team-tii-racing",
+          "name": "TII Racing (阿布扎比技术创新研究院)",
+          "region": "阿联酋",
+          "role": "2026 AI 极速赛冠军",
+          "achievements": "2026 A2RL Speed Challenge 冠军（12.032 秒单圈），人机大战将世界冠军逼入 4–5 决胜局",
+          "signatureAircraft": "A2RL 统一碳纤多旋翼平台 + 机载边缘 AI 计算模块",
+          "linkedProductId": "dji-matrice-350-rtk",
+          "officialUrl": "https://a2rl.io/autonomous-drone-race",
+          "bio": "阿布扎比技术创新研究院旗下自主系统战队，专注于高速视觉惯性里程计（VIO）与强化学习飞控策略。",
+          "monogram": "TII",
+          "badgeFg": "#1D1D1F",
+          "badgeBg": "#FEF08A",
+          "logo": "https://avatars.githubusercontent.com/u/149937963?v=4"
+        },
+        {
+          "id": "team-mavlab",
+          "name": "MAVLAB (代尔夫特理工大学)",
+          "region": "荷兰",
+          "role": "2026 AI 多机金牌赛冠军",
+          "achievements": "2026 A2RL Multi-Drone Gold 冠军，Speed Challenge 亚军（12.832 秒）",
+          "signatureAircraft": "A2RL 自主竞速机 + 轻量端到端神经视觉网络",
+          "linkedProductId": "autel-evo-max-4t",
+          "officialUrl": "https://a2rl.io/autonomous-drone-race",
+          "bio": "全球微型飞行器与仿生视觉控制领域的传奇学术战队，在多机博弈与低算力极速自主导航方面长期领先。",
+          "monogram": "MAV",
+          "badgeFg": "#0369A1",
+          "badgeBg": "#E0F2FE",
+          "logo": "https://mavlab.tudelft.nl/wp-content/uploads/2025/12/drone-820x460.png"
+        },
+        {
+          "id": "team-mck-human",
+          "name": "Minchan Kim (MCK) 人类冠军阵营",
+          "region": "韩国",
+          "role": "人类飞手卫冕代表",
+          "achievements": "2026 A2RL 人机大战 5–4 胜出，同时斩获 2026 MultiGP 冠军",
+          "signatureAircraft": "人类 FPV 第一视角竞速机",
+          "linkedProductId": "dji-avata-2",
+          "officialUrl": "https://drone.bet/a2rl-drone-championship-2026-human-beats-ai/",
+          "bio": "代表人类顶级直觉与空间预判能力的 FPV 传奇飞手，成功守住人类在极限竞速赛道上的最后防线。",
+          "monogram": "MCK",
+          "badgeFg": "#1E3A8A",
+          "badgeBg": "#FEF08A"
+        }
+      ],
+      "relatedProductIds": [
+        "dji-avata-2",
+        "autel-evo-max-4t"
+      ],
+      "relatedArticleIds": [
+        "crawl-20261116-competition"
+      ],
+      "lastVerifiedDate": "2026-11-20"
+    },
+    {
+      "id": "airspeeder-exa",
+      "category": "world",
+      "name": "Airspeeder 电动飞行汽车竞速赛 (EXA / Mk4)",
+      "shortName": "Airspeeder 飞行汽车赛",
+      "tagline": "全球首个全尺寸电动飞行赛车锦标赛 · Mk4 氢电载人极速 360 km/h",
+      "organizer": "Alauda Aeronautics（澳大利亚阿德莱德 / 伦敦）",
+      "location": "南澳大利亚沙漠赛道 & 全球巡回示范站",
+      "prize": "Airspeeder 赛季总冠军奖杯",
+      "format": "全尺寸八旋翼电动飞行赛车（EXA 无人远程驾驶 → Mk4 载人竞速）+ 进站快速滑锁换电",
+      "status": "live",
+      "intro": "由 Alauda Aeronautics 打造的全球首个全尺寸电动飞行赛车系列赛，被誉为真正的“空中 F1”。EXA 系列无人赛车重 132 kg、最高时速 200 km/h 并首创进站滑锁快换电池机制；新一代载人 Mk4 赛车最大起飞重量 950 kg，搭载 1,000 kW 氢能涡轮发电机，30 秒内可加速至 360 km/h。",
+      "posterBadge": "全尺寸飞行赛车",
+      "posterEmoji": "",
+      "posterTheme": "emerald",
+      "posterStats": [
+        "Mk4 极速 360 km/h",
+        "1000 kW 氢电推进",
+        "进站快换电池"
+      ],
+      "officialUrl": "https://airspeeder.com/",
+      "sourceName": "Airspeeder 官网",
+      "sources": [
+        {
+          "title": "Airspeeder 官方网站",
+          "url": "https://airspeeder.com/"
+        },
+        {
+          "title": "Airspeeder Mk4 载人飞行赛车官方发布",
+          "url": "https://airspeeder.com/news/the-mk4-the-first-crewed-flying-racing-car"
+        },
+        {
+          "title": "Airspeeder 赛事维基百科档案",
+          "url": "https://en.wikipedia.org/wiki/Airspeeder_(racing_series)"
+        }
+      ],
+      "stream": {
+        "title": "Airspeeder EXA 经典对决与 Mk4 载人首飞演示",
+        "status": "live",
+        "scheduledDate": "官方精选回看",
+        "watchUrl": "https://airspeeder.com/",
+        "platform": "Airspeeder 官方频道",
+        "duration": "精选回看",
+        "note": "支持悬浮小窗开启官方回看通道，深入了解全尺寸 eVTOL 竞速与快换电进站策略。"
+      },
+      "schedules": [
+        {
+          "id": "as-s1",
+          "stage": "EXA Series 无人全尺寸总决赛",
+          "date": "2023 赛季已完赛",
+          "dateSort": "2023-10-15",
+          "location": "南澳大利亚 · 沙漠试飞场",
+          "status": "past",
+          "summary": "Zephatali Walsh 击败 Lexie Janson 与前 F1 车手 Bruno Senna 夺得 EXA 总冠军。",
+          "watchUrl": "https://airspeeder.com/"
+        },
+        {
+          "id": "as-s2",
+          "stage": "Airspeeder Mk4 载人版飞行测试与公开首秀",
+          "date": "2026 持续测试中",
+          "dateSort": "2026-11-20",
+          "location": "澳大利亚 · 阿德莱德",
+          "status": "live",
+          "summary": "1,000 kW Thunderstrike 氢电推进系统与 AI 矢量推力云台持续开展动态包线验证。",
+          "watchUrl": "https://airspeeder.com/news/the-mk4-the-first-crewed-flying-racing-car"
+        },
+        {
+          "id": "as-s3",
+          "stage": "Mk4 载人飞行赛车锦标赛全球巡回前瞻",
+          "date": "2027 规划赛季",
+          "dateSort": "2027-06-01",
+          "location": "全球巡回分站",
+          "status": "upcoming",
+          "summary": "向全球 OEM 厂商与职业车队开放 Mk4 载人赛车平台，迈向商业化载人空中 F1。",
+          "watchUrl": "https://airspeeder.com/"
+        }
+      ],
+      "teams": [
+        {
+          "id": "team-alauda-works",
+          "name": "Alauda Aeronautics 厂队",
+          "region": "澳大利亚",
+          "role": "赛事与赛车研发方",
+          "achievements": "自主研发 Mk3 EXA 与 Mk4 载人飞行赛车，首创全尺寸电动飞行赛车进站换电体系",
+          "signatureAircraft": "Airspeeder Mk4 / EXA Mk3",
+          "linkedProductId": "xpeng-land-aircraft-carrier",
+          "officialUrl": "https://airspeeder.com/",
+          "bio": "总部位于阿德莱德的高性能电动飞行器制造商，以赛道极限工况反哺下一代 eVTOL 动力与飞控安全技术。",
+          "monogram": "ALA",
+          "badgeFg": "#1D1D1F",
+          "badgeBg": "#FEF08A",
+          "logo": "https://images.squarespace-cdn.com/content/v1/664d714f12fea8133c96f220/8acb60cc-22f9-4c45-84f4-4c2221affb59/Alauda_.jpg"
+        },
+        {
+          "id": "team-exa-champions",
+          "name": "EXA 冠军车手阵营 (Walsh / Janson)",
+          "region": "国际联队",
+          "role": "EXA 冠军与先驱飞手",
+          "achievements": "Zephatali Walsh 斩获 EXA 年度总冠军，Lexie Janson 与 Bruno Senna 同台竞技",
+          "signatureAircraft": "Airspeeder EXA Mk3 八旋翼赛车",
+          "linkedProductId": "ehang-eh216-s",
+          "officialUrl": "https://en.wikipedia.org/wiki/Airspeeder_(racing_series)",
+          "bio": "汇聚顶级 FPV 飞手、特技飞行员与 F1 赛车手的跨界驾驶阵营，共同定义全尺寸飞行赛车的空中缠斗规则。",
+          "monogram": "EXA",
+          "badgeFg": "#1D1D1F",
+          "badgeBg": "#FEF9C3",
+          "logo": "https://images.squarespace-cdn.com/content/v1/664d714f12fea8133c96f220/a36a59bd-185d-448c-b0f2-d290a15a2055/Airspeeder---MK3---Front-Low_Intel+copy.jpg"
+        }
+      ],
+      "relatedProductIds": [
+        "xpeng-land-aircraft-carrier",
+        "ehang-eh216-s",
+        "autoflight-prosperity"
+      ],
+      "relatedArticleIds": [
+        "a1-newsroom-20261118-0900"
+      ],
+      "lastVerifiedDate": "2026-11-20"
+    },
+    {
+      "id": "multigp-2026",
+      "category": "world",
+      "name": "MultiGP 国际无人机竞速联赛",
+      "shortName": "MultiGP 国际联赛",
+      "tagline": "全球最大规模 FPV 俱乐部联盟 · 达拉斯总决赛 & 12月 STAR 电竞联赛",
+      "organizer": "MultiGP Drone Racing League",
+      "location": "美国达拉斯 / 德国艾希塔尔 / 全球线上",
+      "prize": "年度总冠军奖杯 + 赞助商大奖",
+      "format": "全球俱乐部资格赛 + Top 64 公开组总决赛 + STAR 电竞模拟器联赛 + Whooptopia 室内微型机赛",
+      "status": "upcoming",
+      "intro": "全球历史最悠久、基层俱乐部覆盖最广的 FPV 无人机竞速联赛。2026 年达拉斯总决赛由 MCK 摘得 Top 64 公开组桂冠，欧洲锦标赛在德国艾希塔尔吸引 25 国 108 名飞手（Minjae 夺冠）；12 月 1 日将正式开启 STAR eSports 电竞系列赛，2027 年 1 月迎来 Whooptopia 室内微型机狂欢。",
+      "posterBadge": "全球最大 FPV 联盟",
+      "posterEmoji": "",
+      "posterTheme": "emerald",
+      "posterStats": [
+        "Top 64 达拉斯总决赛",
+        "STAR 电竞 12月1日开赛",
+        "Whooptopia 2027"
+      ],
+      "officialUrl": "https://www.multigp.com/",
+      "sourceName": "MultiGP 官网",
+      "sources": [
+        {
+          "title": "MultiGP 官方网站",
+          "url": "https://www.multigp.com/"
+        },
+        {
+          "title": "2026 MultiGP Championship 专题",
+          "url": "https://www.multigp.com/multigp-championship-2026/"
+        },
+        {
+          "title": "MultiGP 年度主赛事日历",
+          "url": "https://www.multigp.com/main-events/"
+        }
+      ],
+      "stream": {
+        "title": "MultiGP STAR eSports 2026 电竞系列赛 · 即将开播",
+        "status": "upcoming",
+        "scheduledDate": "2026-12-01 09:00",
+        "watchUrl": "https://www.multigp.com/main-events/",
+        "platform": "MultiGP 官方赛事频道",
+        "duration": "即将开播",
+        "note": "12 月 1 日启动全球线上 STAR 电竞联赛，订阅后可直接在导航栏通知中心追踪开赛动态。"
+      },
+      "schedules": [
+        {
+          "id": "mgp-s1",
+          "stage": "2026 欧洲锦标赛 (德国艾希塔尔)",
+          "date": "2026 夏季已完赛",
+          "dateSort": "2026-08-15",
+          "location": "德国 · 艾希塔尔",
+          "status": "past",
+          "summary": "来自 25 个国家的 108 名飞手激战三日，韩国飞手 Minjae 摘得欧锦赛冠军。",
+          "watchUrl": "https://www.multigp.com/main-events/"
+        },
+        {
+          "id": "mgp-s2",
+          "stage": "2026 MultiGP 达拉斯年度总决赛",
+          "date": "2026-10-15 ~ 10-17",
+          "dateSort": "2026-10-15",
+          "location": "美国 · 德克萨斯州达拉斯",
+          "status": "past",
+          "summary": "全球 Top 64 公开组飞手齐聚达拉斯，MCK 凭借绝对统治力拿下年度冠军。",
+          "watchUrl": "https://www.multigp.com/multigp-championship-2026/"
+        },
+        {
+          "id": "mgp-s3",
+          "stage": "STAR eSports Series 电竞系列赛",
+          "date": "2026-12-01 起",
+          "dateSort": "2026-12-01",
+          "location": "全球线上联机",
+          "status": "upcoming",
+          "summary": "MultiGP 官方冬季虚拟竞速联赛，全球飞手零地域限制在线对决。",
+          "watchUrl": "https://www.multigp.com/main-events/"
+        },
+        {
+          "id": "mgp-s4",
+          "stage": "Whooptopia 2027 室内微型机大赛",
+          "date": "2027-01-16",
+          "dateSort": "2027-01-16",
+          "location": "美国 · 室内主赛馆",
+          "status": "upcoming",
+          "summary": "全球最具观赏性的 65mm/75mm 微型涵道 FPV 室内狂欢赛。",
+          "watchUrl": "https://www.multigp.com/main-events/"
+        }
+      ],
+      "teams": [
+        {
+          "id": "team-mgp-pro",
+          "name": "MultiGP Top 64 职业俱乐部阵营",
+          "region": "北美 / 全球",
+          "role": "公开组顶尖飞手圈",
+          "achievements": "MCK 夺得 2026 达拉斯总决赛冠军，北美与亚太顶尖俱乐部常年同台切磋",
+          "signatureAircraft": "Open Class 5寸 6S 极速机",
+          "linkedProductId": "dji-avata-2",
+          "officialUrl": "https://www.multigp.com/multigp-championship-2026/",
+          "bio": "代表全球最活跃草根与职业 FPV 俱乐部体系，通过年度 GQ 全球统一赛道计时选拔出最快的 64 位飞手。",
+          "monogram": "MGP",
+          "badgeFg": "#9A3412",
+          "badgeBg": "#FFEDD5"
+        },
+        {
+          "id": "team-mgp-euro",
+          "name": "MultiGP 欧洲分盟 (Minjae 等)",
+          "region": "德国 / 欧洲",
+          "role": "欧锦赛核心阵容",
+          "achievements": "2026 德国艾希塔尔站吸引 25 国 108 名飞手，Minjae 斩获冠军",
+          "signatureAircraft": "欧洲赛道调校 5 寸 F9U 机型",
+          "linkedProductId": "dji-avata-2",
+          "officialUrl": "https://www.multigp.com/main-events/",
+          "bio": "以高密度俱乐部积分赛和严苛技术弯道著称的欧洲 FPV 竞赛联盟。",
+          "monogram": "EUP",
+          "badgeFg": "#1D4ED8",
+          "badgeBg": "#DBEAFE"
+        }
+      ],
+      "relatedProductIds": [
+        "dji-avata-2"
+      ],
+      "relatedArticleIds": [
+        "crawl-20261119-competition"
+      ],
+      "lastVerifiedDate": "2026-11-20"
+    },
+    {
+      "id": "dra-2026",
+      "category": "china",
+      "name": "中国无人机竞速联赛 (DRA)",
+      "shortName": "中国无人机竞速联赛",
+      "tagline": "国家体育总局航管中心主办 · 赛前 24 小时公布随机赛道",
+      "organizer": "国家体育总局航空无线电模型运动管理中心 · 中国航空运动协会",
+      "location": "象山揭幕战 / 南岔站 / 嘉善站 / 济宁站 / 年度总决赛",
+      "prize": "国家级赛事官方积分 + 各分站现金奖励",
+      "format": "F9U 多旋翼竞速 · 俱乐部制报名 + 年度积分 · 需持 ASFC 飞行员执照",
+      "status": "upcoming",
+      "intro": "国内级别最高、职业化程度最强的官方无人机竞速联赛，由国家体育总局航管中心与中国航空运动协会联合主办。采用俱乐部注册与年度分站积分制，独创赛前 24 小时公布随机赛道规则，全面考验飞手临场读图与极限控机能力。",
+      "posterBadge": "国家级职业联赛",
+      "posterEmoji": "",
+      "posterTheme": "emerald",
+      "posterStats": [
+        "ASFC 执照认证",
+        "24h 随机赛道",
+        "全国多城分站"
+      ],
+      "officialUrl": "https://www.drafpv.com/",
+      "sourceName": "DRA 联赛官网 / 国家体育总局航管中心",
+      "sources": [
+        {
+          "title": "中国无人机竞速联赛 (DRA) 官网",
+          "url": "https://www.drafpv.com/"
+        },
+        {
+          "title": "国家体育总局航管中心无人机频道",
+          "url": "https://www.sport.gov.cn/hgzx/n15154/index.html"
+        },
+        {
+          "title": "2026 北部南岔站竞赛公告",
+          "url": "https://www.drafpv.com/gonggao/4609.html"
+        }
+      ],
+      "stream": {
+        "title": "中国无人机竞速联赛 (DRA) 赛季精华与总决赛前瞻",
+        "status": "upcoming",
+        "scheduledDate": "2026-12 月总决赛待定档",
+        "watchUrl": "https://www.drafpv.com/",
+        "platform": "DRA 联赛官网 / 航管中心",
+        "duration": "即将开播",
+        "note": "完成象山、南岔、嘉善、济宁四大分站后，年度总决赛即将打响，点击订阅及时接收定档通知。"
+      },
+      "schedules": [
+        {
+          "id": "dra-s1",
+          "stage": "象山揭幕战",
+          "date": "2026 春季已完赛",
+          "dateSort": "2026-05-20",
+          "location": "浙江 · 宁波象山",
+          "status": "past",
+          "summary": "2026 赛季揭幕战打响，全国顶尖职业俱乐部开启年度积分争夺。",
+          "watchUrl": "https://www.drafpv.com/"
+        },
+        {
+          "id": "dra-s2",
+          "stage": "北部南岔站分站赛",
+          "date": "2026-08-15 ~ 08-18",
+          "dateSort": "2026-08-15",
+          "location": "黑龙江 · 伊春南岔",
+          "status": "past",
+          "summary": "林都赛道迎战全国职业飞手，赛前 24 小时揭晓高速立体折返赛道。",
+          "watchUrl": "https://www.drafpv.com/gonggao/4609.html"
+        },
+        {
+          "id": "dra-s3",
+          "stage": "东部嘉善站 & 中部济宁站",
+          "date": "2026 秋季已完赛",
+          "dateSort": "2026-10-18",
+          "location": "浙江嘉善 / 山东济宁",
+          "status": "past",
+          "summary": "决出年度总决赛入围大名单，多支年轻俱乐部上演黑马逆袭。",
+          "watchUrl": "https://www.drafpv.com/"
+        },
+        {
+          "id": "dra-s4",
+          "stage": "2026 DRA 年度总决赛",
+          "date": "2026-12 月（待定档）",
+          "dateSort": "2026-12-22",
+          "location": "总决赛主场（官方待宣）",
+          "status": "upcoming",
+          "summary": "全年积分前列俱乐部齐聚，争夺 2026 中国无人机竞速联赛年度总冠军与国家队集训席位。",
+          "watchUrl": "https://www.drafpv.com/"
+        }
+      ],
+      "teams": [
+        {
+          "id": "team-dra-huadong",
+          "name": "华东极速俱乐部联队",
+          "region": "浙江 / 上海",
+          "role": "东部赛区劲旅",
+          "achievements": "象山站与嘉善站积分榜常客，擅长高节奏连续 S 弯",
+          "signatureAircraft": "F9U 职业组 5 寸竞速机",
+          "linkedProductId": "dji-avata-2",
+          "officialUrl": "https://www.drafpv.com/",
+          "bio": "依托长三角完善的穿越机供应链与高频次俱乐部训练营，连续多个赛季稳居 DRA 团体前三。",
+          "monogram": "HD",
+          "badgeFg": "#0369A1",
+          "badgeBg": "#E0F2FE"
+        },
+        {
+          "id": "team-dra-south",
+          "name": "大湾区飞鹰竞速俱乐部",
+          "region": "广东 · 深圳/广州",
+          "role": "华南核心职业队",
+          "achievements": "多名成员同时入选国家集训队备战 12 月广州 WDRC 世锦赛",
+          "signatureAircraft": "F9U 高推比定制竞速机",
+          "linkedProductId": "dji-avata-2",
+          "officialUrl": "https://www.sport.gov.cn/hgzx/n15154/index.html",
+          "bio": "背靠深圳硬件产业链，在飞控调参、轻量化机架与图传抗干扰方面拥有显著优势。",
+          "monogram": "SZ",
+          "badgeFg": "#1D1D1F",
+          "badgeBg": "#FEF08A"
+        }
+      ],
+      "relatedProductIds": [
+        "dji-avata-2",
+        "dji-air-3s"
+      ],
+      "relatedArticleIds": [
+        "crawl-20261119-competition",
+        "crawl-20261117-competition"
+      ],
+      "lastVerifiedDate": "2026-11-20"
+    },
+    {
+      "id": "sim-drone-2026",
+      "category": "china",
+      "name": "2026 中国模拟无人机竞速系列赛",
+      "shortName": "中国模拟竞速系列赛",
+      "tagline": "官方线上+线下双轨电竞赛事 · 2026年8月–2027年1月火热进行中",
+      "organizer": "国家体育总局航管中心 · 中国航空运动协会",
+      "location": "线上云端海选 + 深圳等 4 站线下双败总决赛",
+      "prize": "官方认证证书 + 国家级模拟竞速积分",
+      "format": "线上异步计时海选（前64/128名晋级）+ 线下双败淘汰总决赛（共4站）",
+      "status": "live",
+      "intro": "由国家体育总局航管中心与中国航空运动协会重磅推出的国家级无人机电竞系列赛，赛期横跨 2026 年 8 月至 2027 年 1 月，共设 4 站（含深圳首站与第 4 站全国总决赛）。采用“线上异步计时海选 + 线下双败淘汰决赛”机制，大幅降低新人入坑竞速门槛，目前正处于赛季火热比拼阶段。",
+      "posterBadge": "赛季进行中 · LIVE",
+      "posterEmoji": "",
+      "posterTheme": "emerald",
+      "posterStats": [
+        "8月–次年1月跨年赛",
+        "线上前64/128晋级",
+        "线下双败淘汰"
+      ],
+      "officialUrl": "https://www.sport.gov.cn/hgzx/n15154/c29843845/content.html",
+      "sourceName": "国家体育总局航管中心 / 泽芯报名平台",
+      "sources": [
+        {
+          "title": "2026 中国模拟无人机竞速系列赛官方竞赛规程",
+          "url": "https://www.sport.gov.cn/hgzx/n15154/c29843845/content.html"
+        },
+        {
+          "title": "赛事官方报名与积分平台 (zexems.com)",
+          "url": "https://zexems.com/"
+        }
+      ],
+      "stream": {
+        "title": "2026 中国模拟无人机竞速系列赛 · 当前分站实况直播",
+        "status": "live",
+        "scheduledDate": "正在进行中",
+        "watchUrl": "https://zexems.com/",
+        "platform": "官方赛事直播间 / 泽芯赛事平台",
+        "duration": "LIVE 直播中",
+        "note": "当前正处于 2026 赛季线上海选与分站角逐期，点击观看可开启独立悬浮小窗实时关注赛况。"
+      },
+      "schedules": [
+        {
+          "id": "sim-s1",
+          "stage": "第一站 · 深圳站启幕与线上海选",
+          "date": "2026-08 ~ 09",
+          "dateSort": "2026-08-20",
+          "location": "广东深圳 / 线上",
+          "status": "past",
+          "summary": "深圳首站正式揭幕，全国数千名模拟飞手通过官方报名系统上传计时圈速。",
+          "watchUrl": "https://www.sport.gov.cn/hgzx/n15154/c29843845/content.html"
+        },
+        {
+          "id": "sim-s2",
+          "stage": "第二/三站 · 线上异步计时晋级赛",
+          "date": "2026-10 ~ 11（进行中）",
+          "dateSort": "2026-11-20",
+          "location": "全国线上联机",
+          "status": "live",
+          "summary": "当前火热进行中！各组别前 64/128 名飞手将锁定线下双败淘汰决赛入场券。",
+          "watchUrl": "https://zexems.com/"
+        },
+        {
+          "id": "sim-s3",
+          "stage": "第四站 · 全国年度总决赛",
+          "date": "2027-01",
+          "dateSort": "2027-01-18",
+          "location": "线下总决赛主场",
+          "status": "upcoming",
+          "summary": "四站积分晋级高手齐聚线下，采用高压双败淘汰赛制角逐年度模拟竞速总冠军。",
+          "watchUrl": "https://www.sport.gov.cn/hgzx/n15154/c29843845/content.html"
+        }
+      ],
+      "teams": [
+        {
+          "id": "team-sim-sz",
+          "name": "深圳极客模拟战队",
+          "region": "广东 · 深圳",
+          "role": "深圳首站东道主强队",
+          "achievements": "多位飞手稳居线上海选前 16，兼具实体真机与模拟器双栖战力",
+          "signatureAircraft": "官方认证模拟竞速平台 + FPV 实体遥控器",
+          "linkedProductId": "dji-avata-2",
+          "officialUrl": "https://zexems.com/",
+          "bio": "深耕线上低空电竞与青少年模拟飞行启蒙，通过标准化数字赛道持续向全国联赛输送新锐飞手。",
+          "monogram": "SIM",
+          "badgeFg": "#1D1D1F",
+          "badgeBg": "#FEF08A"
+        },
+        {
+          "id": "team-sim-campus",
+          "name": "全国高校数字航模联队",
+          "region": "全国高校",
+          "role": "高校新生代势力",
+          "achievements": "借助零炸机成本优势在异步计时赛中屡刷赛会纪录",
+          "signatureAircraft": "高精度气动仿真模拟器",
+          "linkedProductId": "dji-mini-4-pro",
+          "officialUrl": "https://www.sport.gov.cn/hgzx/n15154/c29843845/content.html",
+          "bio": "由全国数十所高校航模协会骨干组成，代表数字体育与航空运动融合的新锐力量。",
+          "monogram": "UNI",
+          "badgeFg": "#0F766E",
+          "badgeBg": "#CCFBF1"
+        }
+      ],
+      "relatedProductIds": [
+        "dji-avata-2",
+        "dji-mini-4-pro"
+      ],
+      "relatedArticleIds": [
+        "crawl-20261119-competition"
+      ],
+      "lastVerifiedDate": "2026-11-20"
+    },
+    {
+      "id": "drone-soccer-2026",
+      "category": "china",
+      "name": "中国无人机足球联赛 / 世界无人机足球锦标赛 (F9A)",
+      "shortName": "无人机足球联赛 F9A",
+      "tagline": "FAI A类团体空中球类对抗 · 球形护框 3V3 / 5V5 空中撞击攻防",
+      "organizer": "国际航联 (FAI) · 国家体育总局航管中心 · 中国航空运动协会",
+      "location": "广州站 / 贵阳站 / 上海世锦赛主场",
+      "prize": "国家级联赛冠军奖杯 & 世锦赛直通资格",
+      "format": "F9A-A(400mm无刷) / F9A-B(200mm无刷) / F9A-C1(100mm) / F9A-C2(90秒个人追逐)",
+      "status": "upcoming",
+      "intro": "国际航联正式立项的 A 类新兴团队空中体育项目，选手操控包裹轻质碳纤维球形护框的无人机在封闭笼式球场内展开 3V3 或 5V5 激烈撞击与射门对抗。2025 首届上海世锦赛中国队强势包揽冠亚军；2026 中国联赛走过广州、贵阳等城市，贵阳站更创新增设 50+ 岁乐龄组，全民参与度极高。",
+      "posterBadge": "FAI A类团队空中球赛",
+      "posterEmoji": "",
+      "posterTheme": "emerald",
+      "posterStats": [
+        "3V3 / 5V5 空中对抗",
+        "中国队世锦赛包揽金银",
+        "增设 50+ 全民组"
+      ],
+      "officialUrl": "https://www.cndsl.net/",
+      "sourceName": "中国无人机足球联赛官网 / 新华网",
+      "sources": [
+        {
+          "title": "中国无人机足球联赛 (CNDSL) 官网",
+          "url": "https://www.cndsl.net/"
+        },
+        {
+          "title": "2026 贵阳站增设 50+ 岁组别新华网报道",
+          "url": "http://gz.news.cn/20260828/621a5a3c6fe24fd68df67d576d79c52b/c.html"
+        },
+        {
+          "title": "2025 上海首届世锦赛中国队包揽金银报道",
+          "url": "http://www.news.cn/sports/20251118/08e668521e5047bf824637a9534e125c/c.html"
+        }
+      ],
+      "stream": {
+        "title": "中国无人机足球联赛 (F9A) 精彩攻防回看与总决赛预告",
+        "status": "upcoming",
+        "scheduledDate": "贵阳/广州分站精华",
+        "watchUrl": "https://www.cndsl.net/",
+        "platform": "CNDSL 联赛官网 / 新华网体育",
+        "duration": "精华回看",
+        "note": "观看球形无人机高速空中拦截与精准穿环射门的团队战术配合。"
+      },
+      "schedules": [
+        {
+          "id": "ds-s1",
+          "stage": "2025 首届世界无人机足球锦标赛（上海）",
+          "date": "2025-11-18 已完赛",
+          "dateSort": "2025-11-18",
+          "location": "中国 · 上海",
+          "status": "past",
+          "summary": "历史首届 F9A 世锦赛，中国队主场强势发挥，一举包揽冠亚军。",
+          "watchUrl": "http://www.news.cn/sports/20251118/08e668521e5047bf824637a9534e125c/c.html"
+        },
+        {
+          "id": "ds-s2",
+          "stage": "2026 中国无人机足球联赛 · 广州站",
+          "date": "2026-07 已完赛",
+          "dateSort": "2026-07-18",
+          "location": "广东 · 广州",
+          "status": "past",
+          "summary": "覆盖 F9A-A/B/C1/C2 四个组别，华南多支中小学与社会俱乐部展开高强度对抗。",
+          "watchUrl": "https://www.cndsl.net/"
+        },
+        {
+          "id": "ds-s3",
+          "stage": "2026 中国无人机足球联赛 · 贵阳站",
+          "date": "2026-08-28 ~ 08-30",
+          "dateSort": "2026-08-28",
+          "location": "贵州 · 贵阳",
+          "status": "past",
+          "summary": "创新增设 50 岁以上组别，推动空中足球成为全龄段科技体育新风尚。",
+          "watchUrl": "http://gz.news.cn/20260828/621a5a3c6fe24fd68df67d576d79c52b/c.html"
+        },
+        {
+          "id": "ds-s4",
+          "stage": "2026 中国无人机足球联赛年度总决赛",
+          "date": "2026-12 月预计",
+          "dateSort": "2026-12-20",
+          "location": "总决赛赛区（官方待宣）",
+          "status": "upcoming",
+          "summary": "各分站优胜队会师总决赛，决出 2026 赛季各级别全国总冠军。",
+          "watchUrl": "https://www.cndsl.net/"
+        }
+      ],
+      "teams": [
+        {
+          "id": "team-china-soccer",
+          "name": "中国无人机足球国家一队",
+          "region": "中国",
+          "role": "首届世锦赛冠军",
+          "achievements": "2025 上海首届世界无人机足球锦标赛强势包揽金银牌",
+          "signatureAircraft": "F9A-A 400mm 碳纤维球形护框无人机",
+          "linkedProductId": "dji-mini-4-pro",
+          "officialUrl": "http://www.news.cn/sports/20251118/08e668521e5047bf824637a9534e125c/c.html",
+          "bio": "在进攻突破节奏与门前双机协防方面建立起世界领先的战术体系。",
+          "monogram": "F9A",
+          "badgeFg": "#1D1D1F",
+          "badgeBg": "#FEF08A"
+        },
+        {
+          "id": "team-gz-soccer",
+          "name": "羊城智飞无人机足球俱乐部",
+          "region": "广东 · 广州",
+          "role": "华南联赛传统强队",
+          "achievements": "2026 广州站多组别领奖台得主，青训体系覆盖大湾区多所名校",
+          "signatureAircraft": "F9A-B 200mm 无刷竞技球机",
+          "linkedProductId": "dji-mini-4-pro",
+          "officialUrl": "https://www.cndsl.net/",
+          "bio": "深耕 F9A-B 200mm 级别快节奏团队配合，以精准的快速反击闻名联赛。",
+          "monogram": "GZ",
+          "badgeFg": "#9A3412",
+          "badgeBg": "#FFEDD5"
+        }
+      ],
+      "relatedProductIds": [
+        "dji-mini-4-pro",
+        "dji-avata-2"
+      ],
+      "relatedArticleIds": [
+        "crawl-20261116-competition"
+      ],
+      "lastVerifiedDate": "2026-11-20"
+    },
+    {
+      "id": "cadc-2026",
+      "category": "research",
+      "name": "中国国际飞行器设计挑战赛 (CADC)",
+      "shortName": "CADC 飞行器设计赛",
+      "tagline": "世界三大高校飞行器科研赛事之一 · 2026 合肥骆岗公园总决赛",
+      "organizer": "国家体育总局航管中心 · 中国航空运动协会",
+      "location": "安徽 · 合肥骆岗公园（2026 总决赛）",
+      "prize": "国家级科研竞赛一等奖 + 航空名企直通招聘",
+      "format": "11 大科研项目（限时载运空投 / 模拟搜救 / 太阳能飞机 / 对地侦察打击 / 电动滑翔机等）",
+      "status": "upcoming",
+      "intro": "与美国 SAE 航空设计大赛、欧洲大学生载重赛并称“世界高校三大飞行器设计科研赛事”。2026 总决赛于 10 月 12 日在安徽合肥骆岗公园盛大启幕，吸引全国百余所高校约 1600 名师生围绕 11 个硬核工程任务展开自主设计、制造与飞行验证，现场更同步开设低空名企招聘专区。",
+      "posterBadge": "世界三大科研航模赛",
+      "posterEmoji": "",
+      "posterTheme": "emerald",
+      "posterStats": [
+        "11 项科研赛题",
+        "百余高校 1600 选手",
+        "合肥骆岗总决赛"
+      ],
+      "officialUrl": "http://ah.people.com.cn/n2/2026/1013/c227131-41720452.html",
+      "sourceName": "人民网安徽 / 国家体育总局航管中心",
+      "sources": [
+        {
+          "title": "2026 CADC 总决赛合肥启幕报道 (人民网)",
+          "url": "http://ah.people.com.cn/n2/2026/1013/c227131-41720452.html"
+        },
+        {
+          "title": "国家体育总局航管中心 CADC 赛事专题",
+          "url": "https://www.sport.gov.cn/hgzx/n14912/n14914/n14923/c28799105/content.html"
+        }
+      ],
+      "stream": {
+        "title": "2026 CADC 合肥总决赛 · 载重空投与模拟搜救精彩回看",
+        "status": "upcoming",
+        "scheduledDate": "2026-10-12 已完赛",
+        "watchUrl": "http://ah.people.com.cn/n2/2026/1013/c227131-41720452.html",
+        "platform": "人民网专题 / CADC 赛事回顾",
+        "duration": "赛事回看",
+        "note": "回顾百余所航空航天强校自研太阳能飞机、垂直起降搜救机与大载重投送平台的真实试飞现场。"
+      },
+      "schedules": [
+        {
+          "id": "cadc-s1",
+          "stage": "2026 全国选拔赛与设计报告评审",
+          "date": "2026-07 ~ 09",
+          "dateSort": "2026-08-01",
+          "location": "全国各赛区",
+          "status": "past",
+          "summary": "各高校航模队完成气动仿真、结构强度校核与设计报告答辩。",
+          "watchUrl": "https://www.sport.gov.cn/hgzx/n14912/n14914/n14923/c28799105/content.html"
+        },
+        {
+          "id": "cadc-s2",
+          "stage": "2026 CADC 总决赛（合肥骆岗公园）",
+          "date": "2026-10-12 ~ 10-18",
+          "dateSort": "2026-10-12",
+          "location": "安徽 · 合肥骆岗公园",
+          "status": "past",
+          "summary": "11 大科研项目真机同场比拼，同期举办低空经济名企专场人才招聘。",
+          "watchUrl": "http://ah.people.com.cn/n2/2026/1013/c227131-41720452.html"
+        },
+        {
+          "id": "cadc-s3",
+          "stage": "2027 新赛季赛题发布与备赛启动",
+          "date": "2027-03 预计",
+          "dateSort": "2027-03-15",
+          "location": "全国高校",
+          "status": "upcoming",
+          "summary": "关注国家体育总局航管中心发布 2027 新赛季载重、太阳能及集群侦察最新规则。",
+          "watchUrl": "https://www.sport.gov.cn/hgzx/n14912/n14914/n14923/c28799105/content.html"
+        }
+      ],
+      "teams": [
+        {
+          "id": "team-nwpu-cadc",
+          "name": "西北工业大学航模队",
+          "region": "陕西 · 西安",
+          "role": "CADC 传统王牌高校队",
+          "achievements": "多次包揽限时载运空投、太阳能飞机与对地侦察项目全国冠军",
+          "signatureAircraft": "自研复合材料大载重固定翼 / 复合翼平台",
+          "linkedProductId": "jouav-cw-15",
+          "officialUrl": "http://ah.people.com.cn/n2/2026/1013/c227131-41720452.html",
+          "bio": "国内高校航空工程领域的标杆科研战队，从气动外形设计、碳纤维复材铺层到飞控算法全栈自研。",
+          "monogram": "NWPU",
+          "badgeFg": "#1E3A8A",
+          "badgeBg": "#DBEAFE"
+        },
+        {
+          "id": "team-buaa-cadc",
+          "name": "北京航空航天大学航模队",
+          "region": "北京",
+          "role": "顶尖航空科研战队",
+          "achievements": "电动滑翔机、模拟搜救与创新设计组别常年领跑全国",
+          "signatureAircraft": "高升阻比电动滑翔机 & 视觉搜救多旋翼",
+          "linkedProductId": "dji-matrice-350-rtk",
+          "officialUrl": "https://www.sport.gov.cn/hgzx/n14912/n14914/n14923/c28799105/content.html",
+          "bio": "以严谨的工程仿真与高频试飞迭代著称，为我国低空产业输送了大批总师级技术骨干。",
+          "monogram": "BUAA",
+          "badgeFg": "#0369A1",
+          "badgeBg": "#E0F2FE"
+        }
+      ],
+      "relatedProductIds": [
+        "jouav-cw-15",
+        "dji-matrice-350-rtk"
+      ],
+      "relatedArticleIds": [
+        "crawl-20261115-competition"
+      ],
+      "lastVerifiedDate": "2026-11-20"
+    },
+    {
+      "id": "cuadc-2026",
+      "category": "research",
+      "name": "中国大学生飞行器设计创新大赛 (CUADC)",
+      "shortName": "CUADC 大学生设计赛",
+      "tagline": "150+ 高校 15000+ 师生同台 · 2026 四川自贡航空产业园总决赛",
+      "organizer": "中国航空学会 · 中国航空研究院 · 南京航空航天大学",
+      "location": "五大区域选拔赛 + 四川自贡总决赛",
+      "prize": "中国航空学会国家级奖项 & 产学研孵化支持",
+      "format": "固定翼 / 旋翼 / 垂直起降 / 集群智能四大方向综合工程创新赛",
+      "status": "upcoming",
+      "intro": "由中国航空学会、中国航空研究院与南京航空航天大学联合发起的国内最大规模高校飞行器工程创新赛事，覆盖全国 150 余所高校、累计超过 15,000 名师生参与。2026 年 6 月完成五大区域选拔赛，10 月于四川自贡航空产业园圆满举办全国总决赛。",
+      "posterBadge": "150+ 高校工程盛会",
+      "posterEmoji": "",
+      "posterTheme": "emerald",
+      "posterStats": [
+        "150+ 所高校",
+        "15,000+ 参赛师生",
+        "四川自贡总决赛"
+      ],
+      "officialUrl": "https://cuadc.cn/",
+      "sourceName": "CUADC 大赛官网",
+      "sources": [
+        {
+          "title": "中国大学生飞行器设计创新大赛 (CUADC) 官网",
+          "url": "https://cuadc.cn/"
+        }
+      ],
+      "stream": {
+        "title": "2026 CUADC 四川自贡总决赛 · 精彩回顾",
+        "status": "upcoming",
+        "scheduledDate": "2026-10 已完赛",
+        "watchUrl": "https://cuadc.cn/",
+        "platform": "CUADC 官网频道",
+        "duration": "赛事回看",
+        "note": "直击 6000 余名高校师生在自贡凤鸣通用机场展开的真机创意验证与集群飞行对决。"
+      },
+      "schedules": [
+        {
+          "id": "cuadc-s1",
+          "stage": "2026 全国五大区域选拔赛",
+          "date": "2026-06 已完赛",
+          "dateSort": "2026-06-15",
+          "location": "华东 / 华北 / 华南 / 西部 / 中部赛区",
+          "status": "past",
+          "summary": "150+ 所高校分赛区真机考核，优胜队晋级自贡全国总决赛。",
+          "watchUrl": "https://cuadc.cn/"
+        },
+        {
+          "id": "cuadc-s2",
+          "stage": "2026 CUADC 全国总决赛（四川自贡）",
+          "date": "2026-10 已完赛",
+          "dateSort": "2026-10-20",
+          "location": "四川 · 自贡航空产业园",
+          "status": "past",
+          "summary": "在国家无人机产业基地真机试飞，涵盖机翼折叠、精准投送与多机协同等前沿赛项。",
+          "watchUrl": "https://cuadc.cn/"
+        },
+        {
+          "id": "cuadc-s3",
+          "stage": "2027 CUADC 区域赛预热",
+          "date": "2027-06 预计",
+          "dateSort": "2027-06-10",
+          "location": "全国五大区域赛区",
+          "status": "upcoming",
+          "summary": "新一届全国高校航空航天创新设计即将开启报名，敬请订阅追踪。",
+          "watchUrl": "https://cuadc.cn/"
+        }
+      ],
+      "teams": [
+        {
+          "id": "team-nuaa-cuadc",
+          "name": "南京航空航天大学科创战队",
+          "region": "江苏 · 南京",
+          "role": "发起高校核心战队",
+          "achievements": "在旋翼构型、倾转翼与智能集群赛项中屡获特等奖",
+          "signatureAircraft": "自研倾转旋翼验证机",
+          "linkedProductId": "jouav-cw-15",
+          "officialUrl": "https://cuadc.cn/",
+          "bio": "依托直升机与无人机国家级重点实验室，持续孵化新一代低空飞行器工程人才。",
+          "monogram": "NUAA",
+          "badgeFg": "#1D4ED8",
+          "badgeBg": "#DBEAFE"
+        }
+      ],
+      "relatedProductIds": [
+        "jouav-cw-15",
+        "dji-mavic-3-enterprise"
+      ],
+      "relatedArticleIds": [
+        "crawl-20261120-competition"
+      ],
+      "lastVerifiedDate": "2026-11-20"
+    },
+    {
+      "id": "feiyue-2026",
+      "category": "research",
+      "name": "首届“飞阅中国”低空经济应用场景大赛",
+      "shortName": "飞阅中国场景大赛",
+      "tagline": "新华网主办 · 70 支战队重庆梁平机场真机实战演练四大行业场景",
+      "organizer": "新华网 · 重庆市梁平区",
+      "location": "重庆 · 梁平通用机场",
+      "prize": "场景落地示范合作 & 产业基金对接",
+      "format": "双赛道（方案赛 + 真机场景赛）· 农业植保 / 物流配送 / 应急救援 / 城市治理",
+      "status": "past",
+      "intro": "由新华网重磅主办的首届国家级低空经济真实应用场景实战大赛，2026 年 10 月 26–27 日在重庆梁平机场举行总决赛。大赛独创“方案赛 + 真机场景赛”双轨机制，70 支企业与科研战队驾驶行业级工业无人机，在真实空域完成农业植保、山区物流、应急搜救与城市精细治理等硬核任务。",
+      "posterBadge": "真实行业场景真机赛",
+      "posterEmoji": "",
+      "posterTheme": "emerald",
+      "posterStats": [
+        "70 支真机战队",
+        "四大行业场景",
+        "重庆梁平机场决赛"
+      ],
+      "officialUrl": "https://cq.news.cn/20261027/bb2536192d3a4a5ca0a09e710353bbdd/c.html",
+      "sourceName": "新华网重庆频道",
+      "sources": [
+        {
+          "title": "首届“飞阅中国”低空经济应用场景大赛决赛报道 (新华网)",
+          "url": "https://cq.news.cn/20261027/bb2536192d3a4a5ca0a09e710353bbdd/c.html"
+        },
+        {
+          "title": "大赛赛制与赛道说明",
+          "url": "https://www.laernoc.com/productinfo/2120003904400920576"
+        }
+      ],
+      "stream": {
+        "title": "首届“飞阅中国”重庆梁平真机场景决赛回看",
+        "status": "past",
+        "scheduledDate": "2026-10-27 已完赛",
+        "watchUrl": "https://cq.news.cn/20261027/bb2536192d3a4a5ca0a09e710353bbdd/c.html",
+        "platform": "新华网现场回看",
+        "duration": "决赛回看",
+        "note": "回顾 70 支行业战队在重庆梁平机场开展的真实低空应急救援、物流吊运与巡检演练。"
+      },
+      "schedules": [
+        {
+          "id": "fy-s1",
+          "stage": "全国方案初评与入围公示",
+          "date": "2026-09 ~ 10",
+          "dateSort": "2026-09-25",
+          "location": "线上评审",
+          "status": "past",
+          "summary": "从全国数百个低空商业方案中遴选 70 支顶尖团队晋级梁平真机决赛。",
+          "watchUrl": "https://www.laernoc.com/productinfo/2120003904400920576"
+        },
+        {
+          "id": "fy-s2",
+          "stage": "重庆梁平机场真机场景总决赛",
+          "date": "2026-10-26 ~ 10-27",
+          "dateSort": "2026-10-26",
+          "location": "重庆 · 梁平通用机场",
+          "status": "past",
+          "summary": "70 支战队实飞比拼农业、物流、应急救援、城市治理四大真实业务闭环。",
+          "watchUrl": "https://cq.news.cn/20261027/bb2536192d3a4a5ca0a09e710353bbdd/c.html"
+        }
+      ],
+      "teams": [
+        {
+          "id": "team-feiyue-rescue",
+          "name": "巴渝低空应急救援示范队",
+          "region": "重庆",
+          "role": "应急救援赛道代表队",
+          "achievements": "梁平真机场景赛高分完成热成像搜救与物资精准投送闭环",
+          "signatureAircraft": "DJI Matrice 350 RTK / 纵横 CW-15 协同编队",
+          "linkedProductId": "dji-matrice-350-rtk",
+          "officialUrl": "https://cq.news.cn/20261027/bb2536192d3a4a5ca0a09e710353bbdd/c.html",
+          "bio": "深耕山地复杂地形低空应急通讯中继、灾情三维建模与快速物资投送实战。",
+          "monogram": "CQ",
+          "badgeFg": "#B91C1C",
+          "badgeBg": "#FEE2E2"
+        },
+        {
+          "id": "team-feiyue-agri",
+          "name": "智慧农服植保飞行战队",
+          "region": "全国农服联队",
+          "role": "农业场景赛道代表队",
+          "achievements": "展示大载重农用无人飞机在丘陵果园的精准变量喷洒与吊运能力",
+          "signatureAircraft": "DJI Agras T60 / 极飞 P150 Pro",
+          "linkedProductId": "dji-agras-t60",
+          "officialUrl": "https://www.laernoc.com/productinfo/2120003904400920576",
+          "bio": "聚焦丘陵山地农林植保与农产品低空转运，验证低空经济在乡村振兴中的规模化商业价值。",
+          "monogram": "AGR",
+          "badgeFg": "#166534",
+          "badgeBg": "#DCFCE7"
+        }
+      ],
+      "relatedProductIds": [
+        "dji-matrice-350-rtk",
+        "dji-agras-t60",
+        "xag-p150-pro"
+      ],
+      "relatedArticleIds": [
+        "crawl-20261120-competition"
+      ],
+      "lastVerifiedDate": "2026-11-20"
+    },
+    {
+      "id": "meituan-uav-2026",
+      "category": "research",
+      "name": "2026 美团低空经济与具身智能挑战赛",
+      "shortName": "美团具身智能挑战赛",
+      "tagline": "55 万元奖金池 · 聚焦城市高密度低空多机协同规划与具身智能",
+      "organizer": "美团机器人研究院",
+      "location": "全球高校线上仿真 + 深圳线下实测答辩",
+      "prize": "550,000 元人民币奖金池",
+      "format": "面向全球高校科研战队 · 城市复杂低空多 UAV 路径规划 / 视觉感知 / 具身操作",
+      "status": "upcoming",
+      "intro": "由美团机器人研究院主办的全球顶尖高校低空智能算法赛事，设立 55 万元高额奖金池，直击城市低空物流真实痛点——包括超高密度楼宇间多无人机协同调度、复杂气象视觉避障与末端具身智能精准交互。",
+      "posterBadge": "¥55万奖金 · 具身智能",
+      "posterEmoji": "",
+      "posterTheme": "emerald",
+      "posterStats": [
+        "¥55万奖金池",
+        "全球高校科研队",
+        "城市多机协同规划"
+      ],
+      "officialUrl": "https://uav-challenge.meituan.com/",
+      "sourceName": "美团机器人研究院官网 / 低空界",
+      "sources": [
+        {
+          "title": "2026 美团低空经济与具身智能挑战赛官网",
+          "url": "https://uav-challenge.meituan.com/"
+        },
+        {
+          "title": "大赛赛制与奖金池深度解析 (低空界)",
+          "url": "https://dikongjie.com/10389.html"
+        }
+      ],
+      "stream": {
+        "title": "2026 美团低空经济与具身智能挑战赛 · 决赛答辩预告",
+        "status": "upcoming",
+        "scheduledDate": "2026-12 决赛阶段",
+        "watchUrl": "https://uav-challenge.meituan.com/",
+        "platform": "美团机器人研究院官网",
+        "duration": "即将开播",
+        "note": "聚焦城市低空配送最前沿的多机协同规划与具身智能算法，订阅后可实时追踪决赛答辩日程。"
+      },
+      "schedules": [
+        {
+          "id": "mt-s1",
+          "stage": "全球高校报名与仿真环境初赛",
+          "date": "2026 秋季已完赛",
+          "dateSort": "2026-10-10",
+          "location": "线上云端仿真平台",
+          "status": "past",
+          "summary": "来自海内外顶尖高校实验室的算法团队提交城市多机调度与视觉避障代码。",
+          "watchUrl": "https://uav-challenge.meituan.com/"
+        },
+        {
+          "id": "mt-s2",
+          "stage": "决赛实景验证与专家评审答辩",
+          "date": "2026-12 月",
+          "dateSort": "2026-12-16",
+          "location": "广东 · 深圳",
+          "status": "upcoming",
+          "summary": "晋级战队角逐 55 万元奖金池，优秀算法将直通真实城市低空配送场景测试。",
+          "watchUrl": "https://uav-challenge.meituan.com/"
+        }
+      ],
+      "teams": [
+        {
+          "id": "team-meituan-labs",
+          "name": "全球高校具身智能优胜实验室",
+          "region": "海内外顶尖高校",
+          "role": "决赛入围科研战队",
+          "achievements": "在多机时空轨迹优化与视觉语言导航 (VLN) 基准测试中表现卓越",
+          "signatureAircraft": "城市低空物流多旋翼仿真与实机验证平台",
+          "linkedProductId": "autel-evo-max-4t",
+          "officialUrl": "https://uav-challenge.meituan.com/",
+          "bio": "汇聚全球机器人与控制顶会（ICRA/IROS/RSS）活跃研究团队，探索低空自主智能的工程边界。",
+          "monogram": "AI",
+          "badgeFg": "#854D0E",
+          "badgeBg": "#FEF08A"
+        }
+      ],
+      "relatedProductIds": [
+        "autel-evo-max-4t",
+        "dji-mavic-3-enterprise"
+      ],
+      "relatedArticleIds": [
+        "comp-official-2"
+      ],
+      "lastVerifiedDate": "2026-11-20"
+    }
+  ]
+}
