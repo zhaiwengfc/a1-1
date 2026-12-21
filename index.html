@@ -1132,6 +1132,7 @@
   <script src="./three.min.js" defer></script>
   <script src="./af1-craft-3d.js" defer></script>
   <script src="./af1-game.js" defer></script>
+  <script src="./af1-auth.js" defer></script>
 </head>
 <body class="min-h-screen flex flex-col selection:bg-[#FEF08A] selection:text-[#1D1D1F]">
 
@@ -1246,6 +1247,11 @@
 
           <button id="toggleSoundBtn" type="button" class="arcade-btn arcade-btn-cream px-3 py-1.5 rounded-xl text-xs sm:text-sm flex items-center gap-1.5 whitespace-nowrap" title="切换交互音效">
             <span id="soundLabelSpan">音效</span>
+          </button>
+
+          <button id="af1AuthBtn" type="button" class="arcade-btn bg-white hover:bg-[#F3F4F6] px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-[#1D1D1F] flex items-center gap-1.5 whitespace-nowrap" title="登录或注册 AF1 账户，保存浏览与游戏存档">
+            <span id="af1AuthBtnDot" class="hidden"></span>
+            <span id="af1AuthBtnLabel">登录</span>
           </button>
         </div>
       </div>
