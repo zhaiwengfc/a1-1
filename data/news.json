@@ -1,7 +1,7 @@
 {
   "meta": {
     "siteName": "A1 · 低空信息站",
-    "lastUpdatedDate": "2026-12-20",
+    "lastUpdatedDate": "2026-12-21",
     "todayTopCategory": "product",
     "categoryScores": {
       "product": 96,
@@ -11,6 +11,158 @@
     }
   },
   "articles": [
+    {
+      "id": "crawl-20261221-policy",
+      "category": "policy",
+      "isOfficial": false,
+      "isDailyCrawled": true,
+      "crawlOrigin": "信源：中央部委与地方政府公报",
+      "title": "台山低空经济蓄势“腾飞”；打造西部低空经济协同发展高地 四川广元发布“1+4”政策体系亮出“路线图”",
+      "author": "政务与法规汇编",
+      "date": "2026-12-21",
+      "readTime": "4 分钟阅读",
+      "summary": "近期行业重点动态汇总：涵盖 台山低空经济蓄势“腾飞”、打造西部低空经济协同发展高地 四川广元发布“1+4”政策体系亮出“路线图”、【低空经济动态观察】第一期 等最新进展。",
+      "body": [
+        "根据 2026-12-21 最新行业公开信息汇总，政策法规领域重点动态如下：",
+        "1. 【江门市人民政府】台山低空经济蓄势“腾飞” - 江门市人民政府。",
+        "2. 【川观新闻】打造西部低空经济协同发展高地 四川广元发布“1+4”政策体系亮出“路线图” - 川观新闻。",
+        "3. 【新华网】【低空经济动态观察】第一期 - 新华网。",
+        "4. 【四川新闻】适航审定走在国内前列，头部eVTOL川企携四大主力展品全阵容亮相航展 - 四川新闻。"
+      ],
+      "tags": [
+        "政策法规",
+        "行业资讯",
+        "权威信源"
+      ],
+      "sources": [
+        {
+          "title": "江门市人民政府：台山低空经济蓄势“腾飞” - 江门市人民政府...",
+          "url": "https://news.google.com/rss/articles/CBMidkFVX3lxTFBkWm15R0dCV0N2dUxSOXRJejIwb09ITFY2aXV5M0xxWWJsdnVfVTN1eVlCdEdyZHllNFUyMVpCNWpXUFk2eUUwcHRndFZjdi1CcmNtRllSTHN4dnlCQ3k4djVXQmxHY3R3V2FQZkh1dVBNLXV4Y0E?oc=5"
+        },
+        {
+          "title": "川观新闻：打造西部低空经济协同发展高地 四川广元发布“1+4”政策...",
+          "url": "https://news.google.com/rss/articles/CBMiTkFVX3lxTE4yMkRNcVNHeDJzcU1TWWVfdVh1T1hTY3N4MTQyNTVOajhNV18zcHp0WHVfcEs2bHR3Ujg1NzlOMV8zT1VOYkQwZXMwdUtlUQ?oc=5"
+        },
+        {
+          "title": "新华网：【低空经济动态观察】第一期 - 新华网...",
+          "url": "https://news.google.com/rss/articles/CBMifkFVX3lxTE50c3RLN0JISUozUE80cDhMcWplS2pXdC15WHBQdG9taGpELU1BRnR6ZlkyTk43ZmJhWDVqazBpV0xibzZ5c3g0QVlhajFCVEtyX1h4SFJvai15aTNPMXE3RWJKeDFFaGNnYUJvWHM0T0FxdVZ1MWxPQnhWcWI2Zw?oc=5"
+        }
+      ]
+    },
+    {
+      "id": "crawl-20261221-supply",
+      "category": "supply",
+      "isOfficial": false,
+      "isDailyCrawled": true,
+      "crawlOrigin": "信源：主流财经媒体与科技局公告",
+      "title": "产业链韧性决定低空经济“续航力”；2026世界无人机大会在深开幕！深圳冲刺“全球低空经济第一城”",
+      "author": "产业供应链快讯",
+      "date": "2026-12-21",
+      "readTime": "4 分钟阅读",
+      "summary": "近期行业重点动态汇总：涵盖 产业链韧性决定低空经济“续航力”、2026世界无人机大会在深开幕！深圳冲刺“全球低空经济第一城”、国内eVTOL“飞控”首迎B轮亿元融资 低空经济“自主可控”按下加速键 等最新进展。",
+      "body": [
+        "根据 2026-12-21 最新行业公开信息汇总，创新与供应链信息领域重点动态如下：",
+        "1. 【中国经济网】产业链韧性决定低空经济“续航力” - 中国经济网。",
+        "2. 【珠海网】2026世界无人机大会在深开幕！深圳冲刺“全球低空经济第一城” - 珠海网。",
+        "3. 【每日经济新闻】国内eVTOL“飞控”首迎B轮亿元融资 低空经济“自主可控”按下加速键 - 每日经济新闻。",
+        "4. 【低空经济资源网】宁德时代将为维新宇航eVTOL提供航空动力电池 - 低空经济资源网。"
+      ],
+      "tags": [
+        "创新与供应链信息",
+        "行业资讯",
+        "权威信源"
+      ],
+      "sources": [
+        {
+          "title": "中国经济网：产业链韧性决定低空经济“续航力” - 中国经济网...",
+          "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE5IMmlSaXloLTJuU0xlWUxnQ2dBZXZUQ1pqcVVNRFN3ZzBwbTZ4OHpGVUNrTV9YSkJVVXdhbHNjVnptMlg5VmRiNlNSODBjUGpKd1pYTzBIYVhrQ2dwSnVDX2hOdjBXOG9lNHI4Tw?oc=5"
+        },
+        {
+          "title": "珠海网：2026世界无人机大会在深开幕！深圳冲刺“全球低空经济第...",
+          "url": "https://news.google.com/rss/articles/CBMid0FVX3lxTE9PUkkyNjBnQS03dXBWdWF4V3hBUmVub3RxLWZHcnRrRFROWUlXWVJTN0E4QkFVNllwX29qTHQtQXVUVlpxTFBubGZlOUVaRjBDaFF5cVhWS1dmekthV1kxSy1qZld2RUdfdWhIQ3Fyc3ZxZjVuQTRF?oc=5"
+        },
+        {
+          "title": "每日经济新闻：国内eVTOL“飞控”首迎B轮亿元融资 低空经济“自主可...",
+          "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE9QRnFZQjBYMmZzTU15ZGw5ZXZ6ZXd6NnZaekM3RmY3eTNmR05SX3dOaXpiUnl0OU5kb0FhSV8xSzNXSjJEYTVVUzY5WFQ5emJuWW9DTFNQWW5wS0dwQlhpNFA5cFNzZw?oc=5"
+        }
+      ]
+    },
+    {
+      "id": "crawl-20261221-competition",
+      "category": "competition",
+      "isOfficial": false,
+      "isDailyCrawled": true,
+      "crawlOrigin": "信源：新华网 / 中国网 / 赛事官网",
+      "title": "第十五届中国创新创业大赛低空经济领域专业赛在珠海收官；第十五届中国创新创业大赛低空经济领域专业赛在珠海收官",
+      "author": "赛事资讯汇编",
+      "date": "2026-12-21",
+      "readTime": "4 分钟阅读",
+      "summary": "近期行业重点动态汇总：涵盖 第十五届中国创新创业大赛低空经济领域专业赛在珠海收官、第十五届中国创新创业大赛低空经济领域专业赛在珠海收官、2026数字中国创新大赛·低空经济赛道赛事在庆阳举办 等最新进展。",
+      "body": [
+        "根据 2026-12-21 最新行业公开信息汇总，比赛信息领域重点动态如下：",
+        "1. 【珠海网】第十五届中国创新创业大赛低空经济领域专业赛在珠海收官 - 珠海网。",
+        "2. 【中国日报网】第十五届中国创新创业大赛低空经济领域专业赛在珠海收官 - 中国日报网。",
+        "3. 【中国甘肃网】2026数字中国创新大赛·低空经济赛道赛事在庆阳举办 - 中国甘肃网。",
+        "4. 【static.nfnews.com】210所学校、920支队伍！东莞这场大赛点燃少年科创梦 - static.nfnews.com。"
+      ],
+      "tags": [
+        "比赛信息",
+        "行业资讯",
+        "权威信源"
+      ],
+      "sources": [
+        {
+          "title": "珠海网：第十五届中国创新创业大赛低空经济领域专业赛在珠海收官 -...",
+          "url": "https://news.google.com/rss/articles/CBMid0FVX3lxTE5zbGt3QkIzUFI4NGZObXlSMTN4WVdad3RCQzh4UjZNR3V1VXd4TUN6VUlJc05WeWRBUWF0NEwtRFFaWUVhOGVSMnNyRklhbC05N1A0dkZDN3RyRDFrRXA5VkxrSkh2Rl91TU5Xc0JzcjVGOHRXMThz?oc=5"
+        },
+        {
+          "title": "中国日报网：第十五届中国创新创业大赛低空经济领域专业赛在珠海收官 -...",
+          "url": "https://news.google.com/rss/articles/CBMifEFVX3lxTFAtUWxZd1VEZHhDT0RvOHROT0t1WjNmWE1hOHd2bXA0QWV0M1VNa210R3poaWMwSldYZmVyaEgtV0tmQ0tVNXl4VHMwVTdRdTBJQkh5cTIzbUVzYk1EUGVuQjdneWp3U0FwQUpGZXk5VlhrZzgxQkRWQVJ3Vmw?oc=5"
+        },
+        {
+          "title": "中国甘肃网：2026数字中国创新大赛·低空经济赛道赛事在庆阳举办 -...",
+          "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE5LeDlKTTZyeF9JRDhjc3BmNVg5Q2ZBNUZsQjYtRGZQLUU3d1hXWVlKaEZDZUdITEVSd1JfQ3ZPMjA2X3VibTRXekhRQzY3QVA1T2tVRGFaQm0wbmJkS0VwZVdZd24wS0F2Ymw0?oc=5"
+        }
+      ]
+    },
+    {
+      "id": "crawl-20261221-product",
+      "category": "product",
+      "isOfficial": false,
+      "isDailyCrawled": true,
+      "crawlOrigin": "信源：主机厂官方发布与行业快讯",
+      "title": "三季度仅交付3架eVTOL，亿航智能营收下滑85%；峰飞航空拆红筹 宁德时代参股的eVTOL境内上市前奏？",
+      "author": "产品与新机动态",
+      "date": "2026-12-21",
+      "readTime": "4 分钟阅读",
+      "summary": "近期行业重点动态汇总：涵盖 三季度仅交付3架eVTOL，亿航智能营收下滑85%、峰飞航空拆红筹 宁德时代参股的eVTOL境内上市前奏？、凯天与沃飞长空签署AE200系列eVTOL量产配套协议 等最新进展。",
+      "body": [
+        "根据 2026-12-21 最新行业公开信息汇总，产品发布领域重点动态如下：",
+        "1. 【观察者网】三季度仅交付3架eVTOL，亿航智能营收下滑85% - 观察者网。",
+        "2. 【观点网】峰飞航空拆红筹 宁德时代参股的eVTOL境内上市前奏？ - 观点网。",
+        "3. 【新浪财经】凯天与沃飞长空签署AE200系列eVTOL量产配套协议 - 新浪财经。",
+        "4. 【汽车之家】【视频】小鹏汇天如何把飞行汽车卖成低空出行体系？ - 汽车之家。"
+      ],
+      "tags": [
+        "产品发布",
+        "行业资讯",
+        "权威信源"
+      ],
+      "sources": [
+        {
+          "title": "观察者网：三季度仅交付3架eVTOL，亿航智能营收下滑85% - ...",
+          "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE1fZGZTdjRPWFJDMXZjLWFXOTJudFFnNm5URkpUYm1YSkJoUDdxU0M5SkdJNEJQbHhXMEltdFJQYnZQdmk0UzF4SkxmeFI2S0lqNmVhRTR5SW0wZUNyTVBGS1owM1U?oc=5"
+        },
+        {
+          "title": "观点网：峰飞航空拆红筹 宁德时代参股的eVTOL境内上市前奏？ ...",
+          "url": "https://news.google.com/rss/articles/CBMiYkFVX3lxTE0xeGZyd0xzck9PSzQzbmZ0VHByS0ZJOUUxeU9XTWxscWpfb1I3SVBuWXpHbUI4WG5GcTIwUUZNeUpMamhDNDJkQ2xuaHBpaW84WkFfSG1LWDh0VmxsazhDdXlB?oc=5"
+        },
+        {
+          "title": "新浪财经：凯天与沃飞长空签署AE200系列eVTOL量产配套协议 ...",
+          "url": "https://news.google.com/rss/articles/CBMihwFBVV95cUxQZG9ZeUl0QTQwR2gzaTVEWlVxX2JnanA2MHo2NVdQckR4QUxoRHZtR0JnYUdScmY5aDBqcHBtOFAxa0J4RDFwdlU1T2tINjg0QnhhNlUzM2EwRmw5QlR5QkZnUTNOR0lIdXBRTm5JNU9uLUtBSVZ3aUpaVTBRdFd5bEg4azAzSXc?oc=5"
+        }
+      ]
+    },
     {
       "id": "a1-newsroom-20261220-0900",
       "category": "product",
@@ -2039,263 +2191,6 @@
       "summary": "近期行业重点动态汇总：涵盖 峰飞航空发布5吨级载人eVTOL 瞄准城市通勤等出行场景、峰飞航空发布V5000天际龙1+9座载人eVTOL、“低空公务机”中国航展首发 峰飞V5000天际龙1+9座载人eVTOL发布 等最新进展。",
       "body": [
         "根据 2026-12-12 最新行业公开信息汇总，产品发布领域重点动态如下：",
-        "1. 【中国经营网】峰飞航空发布5吨级载人eVTOL 瞄准城市通勤等出行场景 - 中国经营网。",
-        "2. 【中国民航网】峰飞航空发布V5000天际龙1+9座载人eVTOL - 中国民航网。",
-        "3. 【观察者网】“低空公务机”中国航展首发 峰飞V5000天际龙1+9座载人eVTOL发布 - 观察者网。",
-        "4. 【华尔街见闻】小鹏汇天新款飞行汽车闯过关键一关 - 华尔街见闻。"
-      ],
-      "tags": [
-        "产品发布",
-        "行业资讯",
-        "权威信源"
-      ],
-      "sources": [
-        {
-          "title": "中国经营网：峰飞航空发布5吨级载人eVTOL 瞄准城市通勤等出行场景...",
-          "url": "https://news.google.com/rss/articles/CBMiYkFVX3lxTE1TMWhZRUVIcm9NcDYyZE1hTFVval9WcWVsd2NpVk95bHVlblVFZHU4V1drMUlHOV96bWJXY0IxU3VmQ1U5T19RRElZS2ZDV1RBeGVXU2l4UlJhdHdYVFkyVG5B?oc=5"
-        },
-        {
-          "title": "中国民航网：峰飞航空发布V5000天际龙1+9座载人eVTOL - ...",
-          "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTFBLMGZfQkp0SHowaWt5X180LUpEd2NJYncxOTBxT3htLW1BY0FadWtJUEROV1l4Z25NX2p2ZUJCVDQyVy1iLWhJdldXNUlxVVNmSTZjM1BtR0h3NE45bHVETFJXQ0o5Mlg3dy1Wcw?oc=5"
-        },
-        {
-          "title": "观察者网：“低空公务机”中国航展首发 峰飞V5000天际龙1+9座...",
-          "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTFBpeG5CZjdrMWM4TUpXellWbC1CRGRTTTBoS3Vaa0tZSEdTeDBWQ1R0dXdOdDc4Uldpd3J3c1BYbzlvOEpGbVZKY19fSHY3OFhtYVRiNW80X0w3cjZuVUszUjNfeFF4QQ?oc=5"
-        }
-      ]
-    },
-    {
-      "id": "a1-newsroom-20261211-0900",
-      "category": "product",
-      "isOfficial": true,
-      "isNewsroomDaily": true,
-      "publishSlot": "A1新闻部",
-      "creativeFormat": "四大构型对比看板 + 商业运营模式分析",
-      "title": "128万的“陆地航母”与239万的亿航EH216-S：四大技术构型如何算清商业化运营账？",
-      "author": "A1 新闻部",
-      "date": "2026-12-11",
-      "readTime": "9 分钟深度阅读",
-      "summary": "随着亿航 EH216-S 集齐四证、小鹏汇天“陆地航母”斩获中东 600 台大单、峰飞与沃飞加速适航取证，国产 eVTOL 的核心议题已从技术验证转向商业场景闭环。",
-      "body": [
-        "随着国产主流 eVTOL 机型相继迈入适航取证后期与批量交付阶段，不同气动构型在商业应用场景上的分工日益清晰。",
-        "一、多旋翼构型（如亿航 EH216-S、广汽高域 AirCab）凭结构简洁率先商业化卡位：在 5A 级景区低空游览与城市地标观光场景中，具备高频起降与标准化无人驾驶运营优势。",
-        "二、分体式飞行汽车（小鹏汇天“陆地航母”）拓展个人与特种应用：通过六轮陆行母舰实现移动补能与仓储运输，切入户外探索与应急救援市场。",
-        "三、复合翼（峰飞盛世龙/沃兰特 VE25）与倾转旋翼（沃飞 AE200-100）瞄准城际干线：兼具垂直起降与固定翼高速巡航能力，致力于重构都市圈城际空中出行网络。"
-      ],
-      "creativeWidget": {
-        "type": "product_roi_simulator",
-        "badge": "A1 深度专题互动看板",
-        "title": "中国四大主流 eVTOL 技术流派与商业化场景对比",
-        "subtitle": "切换下方标签，查看核心机型综合指标、B端与C端路线对比及典型运营场景",
-        "tabs": [
-          {
-            "id": "prod_rank",
-            "label": "✈️ 四大机型核心指标",
-            "items": [
-              {
-                "name": "亿航 EH216-S · 多旋翼无人载人",
-                "score": 96,
-                "tag": "指导价 239 万元 · 全球首家四证齐全 (TC/PC/AC/OC)",
-                "detail": "无需人类飞行员，已实现 216 架年交付盈利与拉美首飞，景区观光与短途接驳可快速投入运营。"
-              },
-              {
-                "name": "小鹏汇天“陆地航母” · 分体式飞行汽车",
-                "score": 95,
-                "tag": "预估约 128 万元起 · 中东斩获 600 台海外订单",
-                "detail": "陆行体可为飞行体移动补能，适配个人越野探索与野外应急搜救场景。"
-              },
-              {
-                "name": "峰飞盛世龙 / 沃飞 AE200 · 城际干线级",
-                "score": 93,
-                "tag": "复合翼与倾转旋翼代表 · 面向城际百公里航线",
-                "detail": "兼具垂直起降与固定翼高速巡航优势，瞄准大湾区、长三角跨城商务出行。"
-              }
-            ]
-          },
-          {
-            "id": "debate_pk",
-            "label": "⚡ B端与C端市场探讨",
-            "proTitle": "观点一：ToB/ToG 景区观光与城际航线是规模化运营主力",
-            "proDesc": "空域管理与维护保养要求较高，集中化机队运营（如亿航、峰飞、广汽高域模式）更容易建立标准化安全管理体系。",
-            "conTitle": "观点二：ToC 高端个人飞行汽车（如陆地航母）商业变现更快",
-            "conDesc": "中东 600 台订单与国内预订数据表明，面向飞行营地与户外玩家的个人飞行汽车能够快速形成销售规模。",
-            "a1Verdict": "★ A1 新闻部观察：中国主机厂正在形成“B端无人驾驶空中巴士（亿航/峰飞/沃飞）+ C端分体式越野飞行车（小鹏汇天）”的双轨并行格局。"
-          },
-          {
-            "id": "compliance_calc",
-            "label": "💰 四大商业应用场景",
-            "steps": [
-              {
-                "code": "场景 01 · 5A景区低空游览",
-                "status": "已商业化",
-                "tip": "采用已获 OC 证机型（如 EH216-S），配合标准化起降场实现高频观光飞行。"
-              },
-              {
-                "code": "场景 02 · 跨海与海岛高值物流",
-                "status": "高频刚需",
-                "tip": "采用吨级货运 eVTOL（如峰飞 V2000CG），运输生鲜、医疗物资与高价值精密件。"
-              },
-              {
-                "code": "场景 03 · 飞行营地驻场体验",
-                "status": "C端+B端联动",
-                "tip": "依托分体式飞行汽车在航空营地提供飞行体验与培训服务。"
-              },
-              {
-                "code": "场景 04 · 枢纽机场-CBD空中快线",
-                "status": "远期主力",
-                "tip": "复合翼与倾转旋翼取证后，将地面拥堵车程大幅缩短为跨城空中直达。"
-              }
-            ]
-          }
-        ]
-      },
-      "tags": [
-        "A1新闻部",
-        "产品发布",
-        "深度专栏"
-      ],
-      "sources": [
-        {
-          "title": "中国经营网：峰飞航空发布5吨级载人eVTOL 瞄准城市通勤等出行场景...",
-          "url": "https://news.google.com/rss/articles/CBMiYkFVX3lxTE1TMWhZRUVIcm9NcDYyZE1hTFVval9WcWVsd2NpVk95bHVlblVFZHU4V1drMUlHOV96bWJXY0IxU3VmQ1U5T19RRElZS2ZDV1RBeGVXU2l4UlJhdHdYVFkyVG5B?oc=5"
-        },
-        {
-          "title": "中国民航网：峰飞航空发布V5000天际龙1+9座载人eVTOL - ...",
-          "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTFBLMGZfQkp0SHowaWt5X180LUpEd2NJYncxOTBxT3htLW1BY0FadWtJUEROV1l4Z25NX2p2ZUJCVDQyVy1iLWhJdldXNUlxVVNmSTZjM1BtR0h3NE45bHVETFJXQ0o5Mlg3dy1Wcw?oc=5"
-        },
-        {
-          "title": "观察者网：“低空公务机”中国航展首发 峰飞V5000天际龙1+9座...",
-          "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTFBpeG5CZjdrMWM4TUpXellWbC1CRGRTTTBoS3Vaa0tZSEdTeDBWQ1R0dXdOdDc4Uldpd3J3c1BYbzlvOEpGbVZKY19fSHY3OFhtYVRiNW80X0w3cjZuVUszUjNfeFF4QQ?oc=5"
-        }
-      ]
-    },
-    {
-      "id": "crawl-20261211-policy",
-      "category": "policy",
-      "isOfficial": false,
-      "isDailyCrawled": true,
-      "crawlOrigin": "信源：中央部委与地方政府公报",
-      "title": "台山低空经济蓄势“腾飞”；报告称到2030年中国低空装备产业产值规模或达2650亿元_ 国内行业动态",
-      "author": "政务与法规汇编",
-      "date": "2026-12-11",
-      "readTime": "4 分钟阅读",
-      "summary": "近期行业重点动态汇总：涵盖 台山低空经济蓄势“腾飞”、报告称到2030年中国低空装备产业产值规模或达2650亿元_ 国内行业动态、总投资额约34.9亿元，16个低空经济项目签约落地珠海 等最新进展。",
-      "body": [
-        "根据 2026-12-11 最新行业公开信息汇总，政策法规领域重点动态如下：",
-        "1. 【江门市人民政府】台山低空经济蓄势“腾飞” - 江门市人民政府。",
-        "2. 【福建省工业和信息化厅】报告称到2030年中国低空装备产业产值规模或达2650亿元_ 国内行业动态 - 福建省工业和信息化厅。",
-        "3. 【珠海网】总投资额约34.9亿元，16个低空经济项目签约落地珠海 - 珠海网。",
-        "4. 【新浪网】高域双机矩阵亮相中国航展 飞行汽车的产品路线怎么走 - 新浪网。"
-      ],
-      "tags": [
-        "政策法规",
-        "行业资讯",
-        "权威信源"
-      ],
-      "sources": [
-        {
-          "title": "江门市人民政府：台山低空经济蓄势“腾飞” - 江门市人民政府...",
-          "url": "https://news.google.com/rss/articles/CBMidkFVX3lxTFBkWm15R0dCV0N2dUxSOXRJejIwb09ITFY2aXV5M0xxWWJsdnVfVTN1eVlCdEdyZHllNFUyMVpCNWpXUFk2eUUwcHRndFZjdi1CcmNtRllSTHN4dnlCQ3k4djVXQmxHY3R3V2FQZkh1dVBNLXV4Y0E?oc=5"
-        },
-        {
-          "title": "福建省工业和信息化厅：报告称到2030年中国低空装备产业产值规模或达2650亿...",
-          "url": "https://news.google.com/rss/articles/CBMifEFVX3lxTE13cm5uUVYwYmM5eHpDbDdGVnhETDYwdkN1a2FzNGZuTlFPdkltSDMzU0swWGl2Nmk4V1VTc3NXNEFhWlIwQmJlaC0xVWpaUHRCZVNiTlB3a2lENkR0ZWMzdnpXZmRqT0RvUjJTVDZnTHZFcjZZMlYzQ3dBUU4?oc=5"
-        },
-        {
-          "title": "珠海网：总投资额约34.9亿元，16个低空经济项目签约落地珠海 ...",
-          "url": "https://news.google.com/rss/articles/CBMid0FVX3lxTFBrZGsyZEVhOXJUMjZ5Q0dXNU5tdTNjWkhBQ1MyM0poTll1dFJIQnE2RGZvb3JKbHd4Mi1vWjBjaFgtaHJhNDlnVFNsamRqU1o0YS1WNlFTS19Pa0ZXV0x4NUNSY3ZPelFqd3NKbjRKU1dyaDdGS2hv?oc=5"
-        }
-      ]
-    },
-    {
-      "id": "crawl-20261211-supply",
-      "category": "supply",
-      "isOfficial": false,
-      "isDailyCrawled": true,
-      "crawlOrigin": "信源：主流财经媒体与科技局公告",
-      "title": "法国专家：中国引领全球低空经济发展 大湾区是低空飞行器供应链最完备的地区；产业链韧性决定低空经济“续航力”",
-      "author": "产业供应链快讯",
-      "date": "2026-12-11",
-      "readTime": "4 分钟阅读",
-      "summary": "近期行业重点动态汇总：涵盖 法国专家：中国引领全球低空经济发展 大湾区是低空飞行器供应链最完备的地区、产业链韧性决定低空经济“续航力”、低空经济并非将亡于2026：补贴调整与空域管制推动行业转向理性发展 等最新进展。",
-      "body": [
-        "根据 2026-12-11 最新行业公开信息汇总，创新与供应链信息领域重点动态如下：",
-        "1. 【国际在线】法国专家：中国引领全球低空经济发展 大湾区是低空飞行器供应链最完备的地区 - 国际在线。",
-        "2. 【中国经济网】产业链韧性决定低空经济“续航力” - 中国经济网。",
-        "3. 【虎嗅网】低空经济并非将亡于2026：补贴调整与空域管制推动行业转向理性发展 - 虎嗅网。",
-        "4. 【盖世汽车】齐飞航空与欣旺达动力签约，联合开发eVTOL 航空动力电池包 - 盖世汽车。"
-      ],
-      "tags": [
-        "创新与供应链信息",
-        "行业资讯",
-        "权威信源"
-      ],
-      "sources": [
-        {
-          "title": "国际在线：法国专家：中国引领全球低空经济发展 大湾区是低空飞行器供...",
-          "url": "https://news.google.com/rss/articles/CBMiekFVX3lxTE9UaGc3WXpHN0paMHdMXzNXb19sN3czMFVQQjZrVlhiSGZFZGtxYVU2ZGI2RXVWUHBnU09XYl95am5aWkh6czN4Y1ExQUJJbWU2MVJoUXMyUFM1OGx5MXhZcHNnRFB1TEJxOURFMzlmbXYxbllYaHNPU0Fn?oc=5"
-        },
-        {
-          "title": "中国经济网：产业链韧性决定低空经济“续航力” - 中国经济网...",
-          "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE5IMmlSaXloLTJuU0xlWUxnQ2dBZXZUQ1pqcVVNRFN3ZzBwbTZ4OHpGVUNrTV9YSkJVVXdhbHNjVnptMlg5VmRiNlNSODBjUGpKd1pYTzBIYVhrQ2dwSnVDX2hOdjBXOG9lNHI4Tw?oc=5"
-        },
-        {
-          "title": "虎嗅网：低空经济并非将亡于2026：补贴调整与空域管制推动行业转...",
-          "url": "https://news.google.com/rss/articles/CBMiVEFVX3lxTE1xcFlPcmhuQURvUTJ0SnpxZzM5R1pGU2t3R2NDQmpkVFVNRjR5MFdEbmtGbzN5SlY0emlDSE1YX3Nhd1dOREg0UU9ab3Q5WGhnSXNpbw?oc=5"
-        }
-      ]
-    },
-    {
-      "id": "crawl-20261211-competition",
-      "category": "competition",
-      "isOfficial": false,
-      "isDailyCrawled": true,
-      "crawlOrigin": "信源：新华网 / 中国网 / 赛事官网",
-      "title": "第十五届中国创新创业大赛低空经济领域专业赛在珠海收官；无人机洗楼哪家强？珠海超飞科技实景比试拿下全国第一",
-      "author": "赛事资讯汇编",
-      "date": "2026-12-11",
-      "readTime": "4 分钟阅读",
-      "summary": "近期行业重点动态汇总：涵盖 第十五届中国创新创业大赛低空经济领域专业赛在珠海收官、无人机洗楼哪家强？珠海超飞科技实景比试拿下全国第一、【视频】高域鼎力支持飞行汽车挑战赛，挖掘人才助力低空经济发展 等最新进展。",
-      "body": [
-        "根据 2026-12-11 最新行业公开信息汇总，比赛信息领域重点动态如下：",
-        "1. 【Sohu】第十五届中国创新创业大赛低空经济领域专业赛在珠海收官 - Sohu。",
-        "2. 【珠海网】无人机洗楼哪家强？珠海超飞科技实景比试拿下全国第一 - 珠海网。",
-        "3. 【汽车之家】【视频】高域鼎力支持飞行汽车挑战赛，挖掘人才助力低空经济发展 - 汽车之家。",
-        "4. 【China Daily】黑龙江农业工程职业技术大学学子斩获全国3D大赛低空无人机赛项全国一等奖- 中国日报网 - China Daily。"
-      ],
-      "tags": [
-        "比赛信息",
-        "行业资讯",
-        "权威信源"
-      ],
-      "sources": [
-        {
-          "title": "Sohu：第十五届中国创新创业大赛低空经济领域专业赛在珠海收官 -...",
-          "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE1NdDhSY1F6akFsRlpaQzhFaEpCTkJTX2xPYVMtZUlzXzlRak9iQ28xN25KWHNNYmlUSWlEY3dOcVFHbWxTdHFjVVg3X2xjemJ6SjdVMUl1bmRkbmp2STNWXzZqdDUzSEFhS0Q0?oc=5"
-        },
-        {
-          "title": "珠海网：无人机洗楼哪家强？珠海超飞科技实景比试拿下全国第一 - ...",
-          "url": "https://news.google.com/rss/articles/CBMid0FVX3lxTE1MaDJFS0RONlJIU05GWUF1Q3ZZWnVydDN1VkxJcThDQ1VYMmFGdHhYTmthVUNPMF9vLWFZT1VTT3lKeEJIbmp6T09qeVNUdzNPUHdGWU1ZMFcwWjVIbllPbUp3R05LcGVFM1N5Z0pfWkxueXFRalZn?oc=5"
-        },
-        {
-          "title": "汽车之家：【视频】高域鼎力支持飞行汽车挑战赛，挖掘人才助力低空经济...",
-          "url": "https://news.google.com/rss/articles/CBMiXkFVX3lxTFBBTE0xNzA2WUlPb041SEg3ZmJHdjM3YWtNbjhXeGViSXVFbmdaY2p6MEpWWk0tVWt6RHRhR2RIcmVHa3FSMGp4U2VTTTJaWFRtYkxabzBTVEdqcGN3b2c?oc=5"
-        }
-      ]
-    },
-    {
-      "id": "crawl-20261211-product",
-      "category": "product",
-      "isOfficial": false,
-      "isDailyCrawled": true,
-      "crawlOrigin": "信源：主机厂官方发布与行业快讯",
-      "title": "峰飞航空发布5吨级载人eVTOL 瞄准城市通勤等出行场景；峰飞航空发布V5000天际龙1+9座载人eVTOL",
-      "author": "产品与新机动态",
-      "date": "2026-12-11",
-      "readTime": "4 分钟阅读",
-      "summary": "近期行业重点动态汇总：涵盖 峰飞航空发布5吨级载人eVTOL 瞄准城市通勤等出行场景、峰飞航空发布V5000天际龙1+9座载人eVTOL、“低空公务机”中国航展首发 峰飞V5000天际龙1+9座载人eVTOL发布 等最新进展。",
-      "body": [
-        "根据 2026-12-11 最新行业公开信息汇总，产品发布领域重点动态如下：",
         "1. 【中国经营网】峰飞航空发布5吨级载人eVTOL 瞄准城市通勤等出行场景 - 中国经营网。",
         "2. 【中国民航网】峰飞航空发布V5000天际龙1+9座载人eVTOL - 中国民航网。",
         "3. 【观察者网】“低空公务机”中国航展首发 峰飞V5000天际龙1+9座载人eVTOL发布 - 观察者网。",
