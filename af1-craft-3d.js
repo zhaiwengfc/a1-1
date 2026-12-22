@@ -534,15 +534,58 @@
     if (rig.powerFactGroup) rig.powerFactGroup.visible = (visual.power === 'p_fact');
   }
 
-  function mountHeroShowcase(containerOrId, options) {
-    if (typeof global.THREE === 'undefined') {
-      console.warn('[AF1Craft3D] Three.js 尚未加载，跳过 Hero 3D 展台挂载。');
-      return null;
+  function renderHeroStaticFallback(container) {
+    container.innerHTML = `
+      <div class="w-full h-full flex flex-col items-center justify-center gap-2 px-3 py-2 text-center select-none" style="background:radial-gradient(circle at 50% 60%, rgba(254,240,138,0.28), transparent 70%);">
+        <svg viewBox="0 0 220 96" class="w-40 h-16" aria-label="AF1 竞速飞行器静态展台" role="img">
+          <ellipse cx="110" cy="80" rx="76" ry="10" fill="none" stroke="#EAB308" stroke-width="2.5" stroke-dasharray="6 4" opacity="0.75"/>
+          <path d="M46 46 L94 34 L126 34 L174 46 L158 55 L126 50 L94 50 L62 55 Z" fill="#FACC15" stroke="#1D1D1F" stroke-width="2.5" stroke-linejoin="round"/>
+          <path d="M96 34 L110 20 L124 34 Z" fill="#1D1D1F"/>
+          <circle cx="52" cy="46" r="10" fill="none" stroke="#1D1D1F" stroke-width="2.5"/>
+          <circle cx="168" cy="46" r="10" fill="none" stroke="#1D1D1F" stroke-width="2.5"/>
+          <rect x="98" y="40" width="24" height="6" rx="3" fill="#DC2626"/>
+        </svg>
+        <div style="font-size:11px;font-weight:700;color:#424245;background:rgba(255,255,255,0.88);border:1px solid rgba(15,23,42,0.08);border-radius:999px;padding:3px 10px;">
+          AF1 竞速机展台 · 静态预览模式
+        </div>
+      </div>
+    `;
+    container.style.cursor = 'default';
+    return {
+      isFallback: true,
+      pause() {},
+      resume() {},
+      syncFromGame() {},
+      resize() {},
+      dispose() {}
+    };
+  }
+
+  function detectWebGL() {
+    try {
+      const c = document.createElement('canvas');
+      const gl = c && (c.getContext('webgl2') || c.getContext('webgl') || c.getContext('experimental-webgl'));
+      if (!gl) return false;
+      try {
+        const ext = gl.getExtension('WEBGL_lose_context');
+        if (ext && typeof ext.loseContext === 'function') ext.loseContext();
+      } catch (e) {}
+      return true;
+    } catch (e) {
+      return false;
     }
+  }
+
+  function mountHeroShowcase(containerOrId, options) {
     const container = typeof containerOrId === 'string'
       ? document.getElementById(containerOrId)
       : containerOrId;
     if (!container) return null;
+
+    if (typeof global.THREE === 'undefined' || !detectWebGL()) {
+      console.warn('[AF1Craft3D] Three.js 或 WebGL 不可用，已切换首页静态展台兜底。');
+      return renderHeroStaticFallback(container);
+    }
 
     const opts = Object.assign({
       hex: 0xFACC15,
@@ -564,7 +607,13 @@
     camera.position.set(0, 2.35, 8.2);
     camera.lookAt(0, 0.08, 0);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    let renderer = null;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    } catch (err) {
+      console.warn('[AF1Craft3D] Hero WebGLRenderer 创建失败，已降级为静态展台：', err);
+      return renderHeroStaticFallback(container);
+    }
     renderer.setPixelRatio(Math.min(global.devicePixelRatio || 1, 2));
     renderer.setSize(w, h);
     renderer.domElement.style.width = '100%';

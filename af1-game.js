@@ -3212,6 +3212,122 @@
 
   let isMounted = false;
   let isActive = false;
+  let globalListenersBound = false;
+  let domEventsBound = false;
+  let lastMountError = '';
+
+  function detectWebGLSupport() {
+    try {
+      const testCanvas = document.createElement('canvas');
+      if (!testCanvas || typeof testCanvas.getContext !== 'function') {
+        return { ok: false, reason: '当前浏览器不支持 Canvas / WebGL 接口' };
+      }
+      const gl = testCanvas.getContext('webgl2') || testCanvas.getContext('webgl') || testCanvas.getContext('experimental-webgl');
+      if (!gl) {
+        return { ok: false, reason: '浏览器未启用硬件加速或当前环境禁用 WebGL 渲染上下文' };
+      }
+      try {
+        const ext = gl.getExtension('WEBGL_lose_context');
+        if (ext && typeof ext.loseContext === 'function') ext.loseContext();
+      } catch (e) {}
+      return { ok: true, reason: '' };
+    } catch (err) {
+      return { ok: false, reason: (err && err.message) ? err.message : '创建 WebGL 上下文失败' };
+    }
+  }
+
+  function clearWebGLFallback() {
+    const el = document.getElementById('af1GameWebGLFallback');
+    if (el && el.parentNode) el.parentNode.removeChild(el);
+  }
+
+  function renderWebGLFallback(rootEl, reasonText) {
+    clearWebGLFallback();
+    if (!rootEl) return;
+    const host = $('af1GameCanvasWrap') || rootEl;
+    const overlay = document.createElement('div');
+    overlay.id = 'af1GameWebGLFallback';
+    overlay.style.cssText = 'position:absolute;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(255,255,255,0.96);backdrop-filter:blur(6px);';
+
+    const card = document.createElement('div');
+    card.style.cssText = 'max-width:460px;width:100%;background:#FFFFFF;border:1px solid rgba(15,23,42,0.12);border-radius:24px;padding:28px 24px;box-shadow:0 20px 50px rgba(15,23,42,0.12);text-align:center;color:#1D1D1F;font-family:inherit;';
+
+    const badge = document.createElement('div');
+    badge.style.cssText = 'display:inline-block;padding:4px 12px;border-radius:999px;background:#FEF9C3;border:1px solid #FDE68A;color:#854D0E;font-size:12px;font-weight:700;margin-bottom:12px;';
+    badge.textContent = '3D 图形环境不可用 (WebGL)';
+
+    const title = document.createElement('h3');
+    title.style.cssText = 'font-size:18px;font-weight:800;margin:0 0 10px 0;color:#1D1D1F;';
+    title.textContent = 'AF1 3D 赛场暂时无法在此浏览器启动';
+
+    const desc = document.createElement('p');
+    desc.style.cssText = 'font-size:13px;line-height:1.65;color:#424245;margin:0 0 8px 0;';
+    desc.textContent = '检测到当前浏览器环境未开启 WebGL / 硬件加速。你的游戏存档已安全保留，不会丢失；你仍可正常浏览低空信息站、空中商城与赛事TV。';
+
+    const detail = document.createElement('p');
+    detail.style.cssText = 'font-size:11px;line-height:1.5;color:#6E6E73;background:#F8FAFC;border:1px solid #E5E7EB;border-radius:12px;padding:8px 12px;margin:0 0 18px 0;word-break:break-word;';
+    detail.textContent = '诊断信息：' + (reasonText || '无法创建 WebGL 上下文');
+
+    const btnRow = document.createElement('div');
+    btnRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:10px;justify-content:center;';
+
+    const retryBtn = document.createElement('button');
+    retryBtn.type = 'button';
+    retryBtn.id = 'af1GameRetryWebGLBtn';
+    retryBtn.style.cssText = 'padding:10px 18px;border-radius:999px;border:1px solid #1D1D1F;background:#1D1D1F;color:#FFFFFF;font-size:13px;font-weight:700;cursor:pointer;';
+    retryBtn.textContent = '重新检测并启动';
+    retryBtn.addEventListener('click', () => {
+      clearWebGLFallback();
+      mount();
+    });
+
+    const backBtn = document.createElement('button');
+    backBtn.type = 'button';
+    backBtn.id = 'af1GameBackPortalBtn';
+    backBtn.style.cssText = 'padding:10px 18px;border-radius:999px;border:1px solid rgba(15,23,42,0.16);background:#FFFFFF;color:#1D1D1F;font-size:13px;font-weight:700;cursor:pointer;';
+    backBtn.textContent = '返回低空信息站';
+    backBtn.addEventListener('click', () => {
+      if (typeof window.switchModule === 'function') {
+        window.switchModule('low-altitude');
+      } else {
+        window.location.hash = '';
+      }
+    });
+
+    btnRow.appendChild(retryBtn);
+    btnRow.appendChild(backBtn);
+    card.appendChild(badge);
+    card.appendChild(title);
+    card.appendChild(desc);
+    card.appendChild(detail);
+    card.appendChild(btnRow);
+    overlay.appendChild(card);
+
+    if (getComputedStyle(host).position === 'static') {
+      host.style.position = 'relative';
+    }
+    host.appendChild(overlay);
+  }
+
+  function rollbackFailedMount(rootEl, reasonText) {
+    isMounted = false;
+    isActive = false;
+    lastMountError = String(reasonText || 'WebGL 初始化失败');
+    setViewportLock(false);
+    if (state.rafId) {
+      cancelAnimationFrame(state.rafId);
+      state.rafId = null;
+    }
+    try {
+      if (renderer && typeof renderer.dispose === 'function') {
+        renderer.dispose();
+      }
+    } catch (e) {}
+    renderer = null;
+    scene = null;
+    camera = null;
+    renderWebGLFallback(rootEl, lastMountError);
+  }
 
   function setViewportLock(locked) {
     document.documentElement.classList.toggle('af1-game-active', !!locked);
@@ -3219,7 +3335,7 @@
   }
 
   function mainLoop(now) {
-    if (!isActive) {
+    if (!isActive || !renderer) {
       state.rafId = null;
       return;
     }
@@ -3248,35 +3364,70 @@
   }
 
   function mount() {
-    if (typeof window.THREE === 'undefined') {
-      console.error('[AF1Game] 缺少 Three.js (r128)，请先加载 three.min.js 后再调用 AF1Game.mount()。');
-      return false;
-    }
     const rootEl = $('viewAf1Game');
     if (!rootEl) {
       console.error('[AF1Game] 未找到 #viewAf1Game 节点。');
       return false;
     }
-    if (isMounted) {
+    if (typeof window.THREE === 'undefined') {
+      const msg = '缺少 Three.js (r128) 渲染引擎，请刷新页面重试';
+      console.error('[AF1Game]', msg);
+      rollbackFailedMount(rootEl, msg);
+      return false;
+    }
+    if (isMounted && renderer) {
+      clearWebGLFallback();
       resume();
       return true;
     }
+
+    // 1. 先载入玩家存档（确保即使 3D 失败也保留既有存档）
+    loadPersistentState();
+
+    // 2. WebGL 能力预检
+    const glCheck = detectWebGLSupport();
+    if (!glCheck.ok) {
+      console.warn('[AF1Game] WebGL 不可用：', glCheck.reason);
+      rollbackFailedMount(rootEl, glCheck.reason);
+      return false;
+    }
+
+    // 3. 事务性初始化 Three.js：成功前绝不标记 isMounted / isActive
+    try {
+      initThreeWorld();
+      if (!renderer || !scene || !camera) {
+        throw new Error('Three.js WebGLRenderer 未成功创建');
+      }
+    } catch (err) {
+      const msg = (err && err.message) ? err.message : 'THREE.WebGLRenderer: Error creating WebGL context';
+      console.error('[AF1Game] 3D 初始化失败，已回滚状态：', err);
+      rollbackFailedMount(rootEl, msg);
+      return false;
+    }
+
+    clearWebGLFallback();
+    lastMountError = '';
     isMounted = true;
     isActive = true;
     setViewportLock(true);
 
-    loadPersistentState();
-    initThreeWorld();
-    window.addEventListener('resize', () => { if (isActive) resizeThree(); });
-    window.addEventListener('pagehide', () => savePersistentState(state.viewMode === 'race' && state.phase === 'racing'));
-    window.addEventListener('beforeunload', () => savePersistentState(state.viewMode === 'race' && state.phase === 'racing'));
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'hidden') {
-        savePersistentState(state.viewMode === 'race' && state.phase === 'racing');
-        AudioFX.updateMotorHum(false, 0, false, false);
-      }
-    });
-    bindEvents();
+    if (!globalListenersBound) {
+      globalListenersBound = true;
+      window.addEventListener('resize', () => { if (isActive && renderer) resizeThree(); });
+      window.addEventListener('pagehide', () => { if (isMounted) savePersistentState(state.viewMode === 'race' && state.phase === 'racing'); });
+      window.addEventListener('beforeunload', () => { if (isMounted) savePersistentState(state.viewMode === 'race' && state.phase === 'racing'); });
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden' && isMounted) {
+          savePersistentState(state.viewMode === 'race' && state.phase === 'racing');
+          AudioFX.updateMotorHum(false, 0, false, false);
+        }
+      });
+    }
+    if (!domEventsBound) {
+      domEventsBound = true;
+      bindEvents();
+    }
+
     if (pendingRestoredRace) {
       setViewMode('race');
       restoreActiveRaceSnapshot(pendingRestoredRace);
@@ -3341,6 +3492,8 @@
     setCameraMode,
     setCameraHeight,
     resetSave: resetPersistentState,
-    getState: () => ({ viewMode: state.viewMode, round: state.round, coins: state.coins, mounted: isMounted, active: isActive })
+    detectWebGLSupport,
+    getLastError: () => lastMountError,
+    getState: () => ({ viewMode: state.viewMode, round: state.round, coins: state.coins, mounted: isMounted, active: isActive, lastError: lastMountError })
   };
 })();

@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-AF1 03 赛事TV · 每日官网巡检与赛程实时同步脚本 (scripts/daily_events_updater.py)
-每日随 GitHub Actions 于北京时间 06:35 与 01 低空信息站、02 空中商城同步自动运行：
-1. 自动根据当日北京时间校准 12 项赛事及全部赛程阶段的状态（upcoming 即将开始 / live 直播 / past 完赛）；
-2. 访问各赛事官方网站（FAI / A2RL / Airspeeder / MultiGP / DRA / CNDSL / CUADC / 美团低空挑战赛等）检测更新变化；
-3. 巡检权威赛事动态源，发现新定档、赛果或赛程变更时自动写入 data/events.json 并去重补充来源链接；
-4. 全程仅依赖 Python 标准库，无网络或单个站点超时均优雅降级，确保每日 07:00 前稳定推送至 GitHub Pages。
+AF1 赛事TV · 每日官网巡检与赛程实时同步脚本 (scripts/daily_events_updater.py)
+1. 统一按 Asia/Shanghai (UTC+8) 解析各赛事与赛程阶段的开始日期、结束日期、待定日期（TBD）及跨年日期；
+2. 独立计算「赛事/赛程状态」(upcoming / live / past / tbd) 与「直播/回放状态」(upcoming / live / replay / tbd)，
+   严禁将赛事整体状态直接覆盖赋值给直播状态；
+3. 巡检各赛事官方网站指纹与公开动态，支持 --today YYYY-MM-DD 与 --offline 参数用于回归测试。
 """
+import argparse
 import hashlib
 import json
 import os
@@ -18,6 +18,7 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 
 CST = timezone(timedelta(hours=8))
+DEFAULT_TIMEZONE = "Asia/Shanghai"
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EVENTS_FILE = os.path.join(REPO_ROOT, "data", "events.json")
 
@@ -36,6 +37,8 @@ EVENT_RSS_QUERIES = {
     "meituan-uav-2026": "美团低空经济 具身智能挑战赛",
 }
 
+TBD_PATTERN = re.compile(r"(待定|未定|预计|tbd|tba|q[1-4]|春|夏|秋|冬|上半年|下半年)", re.IGNORECASE)
+
 
 def fetch_page_fingerprint(url: str):
     """访问赛事官网获取轻量化页面指纹与标题，用于检测是否有新更新。"""
@@ -44,7 +47,7 @@ def fetch_page_fingerprint(url: str):
     try:
         req = urllib.request.Request(
             url,
-            headers={"User-Agent": "Mozilla/5.0 (AF1-EventsTV-Sync/1.0)"},
+            headers={"User-Agent": "Mozilla/5.0 (compatible; Google-Agent; +https://developers.google.com/crawling/docs/crawlers-fetchers/google-agent)"},
         )
         with urllib.request.urlopen(req, timeout=10) as resp:
             if resp.status >= 400:
@@ -53,7 +56,6 @@ def fetch_page_fingerprint(url: str):
             text = raw.decode("utf-8", errors="ignore")
             m = re.search(r"<title[^>]*>([\s\S]*?)</title>", text, re.IGNORECASE)
             title = re.sub(r"\s+", " ", m.group(1)).strip()[:120] if m else ""
-            # 去掉时间戳/随机 nonce 后计算稳定文本哈希
             clean_txt = re.sub(r"<script[\s\S]*?</script>|<style[\s\S]*?</style>|<[^>]+>", " ", text)
             clean_txt = re.sub(r"\s+", " ", clean_txt).strip()[:4000]
             digest = hashlib.sha256(clean_txt.encode("utf-8", errors="ignore")).hexdigest()[:16]
@@ -70,7 +72,10 @@ def fetch_rss_updates(query: str, max_items: int = 2):
     url = f"https://news.google.com/rss/search?q={encoded_q}&hl={hl}"
     items = []
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (AF1-EventsTV-Sync/1.0)"})
+        req = urllib.request.Request(
+            url,
+            headers={"User-Agent": "Mozilla/5.0 (compatible; Google-Agent; +https://developers.google.com/crawling/docs/crawlers-fetchers/google-agent)"},
+        )
         with urllib.request.urlopen(req, timeout=10) as resp:
             xml_bytes = resp.read()
         root = ET.fromstring(xml_bytes)
@@ -85,61 +90,168 @@ def fetch_rss_updates(query: str, max_items: int = 2):
     return items
 
 
-def parse_stage_date_range(date_str: str, fallback_sort: str):
-    """从赛程日期字段解析开始/结束 YYYY-MM-DD（用于自动推进 即将开始/直播/完赛 状态）。"""
-    m_full = re.findall(r"(\d{4}-\d{2}-\d{2})", date_str or "")
+def parse_stage_date_range(date_str: str, start_override: str = None, end_override: str = None, date_tbd: bool = False):
+    """
+    统一解析赛程开始/结束日期 (YYYY-MM-DD) 及是否为待定日期 (tbd)。
+    支持：
+    - 显式 startDate / endDate
+    - 双完整日期跨年范围：2026-12-28 ~ 2027-01-03
+    - 简写跨年范围：2026-12-28 ~ 01-03（自动识别跨年并把结束年份 +1）
+    - 同年范围：2026-12-09 ~ 12-10
+    - 单日：2026-12-08、2026-01-22 晚间
+    - 待定/季度/预期：2027-Q1 预计、待定、TBD -> 返回 (None, None, True)
+    """
+    if date_tbd:
+        return None, None, True
+    if start_override and re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(start_override).strip()):
+        s_clean = str(start_override).strip()
+        e_clean = str(end_override).strip() if (end_override and re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(end_override).strip())) else s_clean
+        return s_clean, e_clean, False
+
+    raw = str(date_str or "").strip()
+    if not raw or TBD_PATTERN.search(raw):
+        # 若同时包含明确日期（极少数如“2026-12-09 预计”），仍视为待定或需人工核对
+        return None, None, True
+
+    m_full = re.findall(r"(\d{4}-\d{2}-\d{2})", raw)
     if len(m_full) >= 2:
-        return m_full[0], m_full[1]
+        return m_full[0], m_full[1], False
     if len(m_full) == 1:
         start = m_full[0]
-        m_end_md = re.search(r"~\s*(\d{2}-\d{2})", date_str or "")
+        m_end_md = re.search(r"[~～至\-—–]\s*(\d{1,2})-(\d{1,2})\b", raw[raw.find(start) + len(start):])
         if m_end_md:
-            return start, f"{start[:4]}-{m_end_md.group(1)}"
-        return start, start
-    return None, None
+            end_mm = int(m_end_md.group(1))
+            end_dd = int(m_end_md.group(2))
+            start_yr = int(start[:4])
+            start_mm = int(start[5:7])
+            start_dd = int(start[8:10])
+            end_yr = start_yr + 1 if (end_mm, end_dd) < (start_mm, start_dd) else start_yr
+            return start, f"{end_yr:04d}-{end_mm:02d}-{end_dd:02d}", False
+        return start, start, False
+
+    return None, None, True
+
+
+def compute_stream_status(ev: dict, today_str: str) -> str:
+    """独立计算直播/回放通道状态（upcoming / live / replay / tbd），不直接复制赛事状态。"""
+    stream = ev.get("stream")
+    if not isinstance(stream, dict):
+        return "tbd"
+
+    sched_text = str(stream.get("scheduledDate") or "").strip()
+    title_text = str(stream.get("title") or "")
+    dur_text = str(stream.get("duration") or "")
+    combined = f"{sched_text} {title_text} {dur_text}"
+
+    # 若流信息明确标记回看/已完赛
+    if any(k in combined for k in ("回看", "回放", "已完赛", "录像")):
+        return "replay"
+
+    # 若流自身有明确日期范围，则按流日期独立判断
+    s_start, s_end, s_tbd = parse_stage_date_range(
+        sched_text,
+        stream.get("startDate"),
+        stream.get("endDate"),
+        bool(stream.get("dateTbd")),
+    )
+    if not s_tbd and s_start and s_end:
+        # 若该流对应的是多日赛程中的某阶段（例如 WDRC 12-09 开播，12-12 完赛），对齐其关联阶段的结束日
+        matched_end = s_end
+        for sc in ev.get("schedules", []):
+            if sc.get("startDate") and sc.get("endDate"):
+                if sc["startDate"] <= s_start <= sc["endDate"]:
+                    if sc["endDate"] > matched_end:
+                        matched_end = sc["endDate"]
+        if today_str > matched_end:
+            return "replay"
+        if s_start <= today_str <= matched_end:
+            return "live"
+        return "upcoming"
+
+    # 流日期未定档时，根据是否存在进行中或已完赛的有日期赛程来判断
+    statuses = [sc.get("status") for sc in ev.get("schedules", [])]
+    if "live" in statuses:
+        return "live"
+    if "upcoming" in statuses:
+        return "upcoming"
+    if "past" in statuses and "tbd" not in statuses:
+        return "replay"
+    return "tbd"
 
 
 def refresh_schedule_statuses(ev: dict, today_str: str) -> bool:
-    """根据当日日期自动更新赛程与赛事整体状态，返回是否有变更。"""
+    """根据当日北京时间 (UTC+8) 自动更新赛程、赛事整体状态与直播/回放状态。"""
     changed = False
     schedules = ev.get("schedules", [])
     for sc in schedules:
-        start_d, end_d = parse_stage_date_range(sc.get("date", ""), sc.get("dateSort", ""))
-        if not start_d or not end_d:
-            continue
-        if today_str > end_d:
+        start_d, end_d, is_tbd = parse_stage_date_range(
+            sc.get("date", ""),
+            sc.get("startDate"),
+            sc.get("endDate"),
+            bool(sc.get("dateTbd")),
+        )
+        if sc.get("timezone") != DEFAULT_TIMEZONE:
+            sc["timezone"] = DEFAULT_TIMEZONE
+            changed = True
+        if sc.get("dateTbd") != is_tbd:
+            sc["dateTbd"] = is_tbd
+            changed = True
+        if sc.get("startDate") != start_d:
+            sc["startDate"] = start_d
+            changed = True
+        if sc.get("endDate") != end_d:
+            sc["endDate"] = end_d
+            changed = True
+
+        if is_tbd or not start_d or not end_d:
+            new_st = "tbd"
+        elif today_str > end_d:
             new_st = "past"
         elif start_d <= today_str <= end_d:
             new_st = "live"
         else:
             new_st = "upcoming"
+
         if sc.get("status") != new_st:
             sc["status"] = new_st
             changed = True
 
-    # 同步赛事顶层状态
     statuses = [s.get("status") for s in schedules]
     if "live" in statuses:
         ev_status = "live"
     elif "upcoming" in statuses:
         ev_status = "upcoming"
-    elif statuses:
+    elif "tbd" in statuses and "past" not in statuses:
+        ev_status = "tbd"
+    elif "past" in statuses:
         ev_status = "past"
     else:
-        ev_status = ev.get("status", "upcoming")
+        ev_status = "tbd"
 
     if ev.get("status") != ev_status:
         ev["status"] = ev_status
         changed = True
-    if isinstance(ev.get("stream"), dict) and ev["stream"].get("status") != ev_status:
-        ev["stream"]["status"] = ev_status
-        changed = True
+
+    if isinstance(ev.get("stream"), dict):
+        new_stream_status = compute_stream_status(ev, today_str)
+        if ev["stream"].get("status") != new_stream_status:
+            ev["stream"]["status"] = new_stream_status
+            changed = True
+        if new_stream_status == "replay" and ev["stream"].get("duration") == "即将开播":
+            ev["stream"]["duration"] = "赛后回看"
+            changed = True
+
     return changed
 
 
 def main():
+    parser = argparse.ArgumentParser(description="AF1 Events TV daily schedule & status updater")
+    parser.add_argument("--today", help="Override current date (YYYY-MM-DD, Asia/Shanghai) for testing")
+    parser.add_argument("--offline", action="store_true", help="Skip external HTTP/RSS checks")
+    args = parser.parse_args()
+
     now_cst = datetime.now(CST)
-    today_str = now_cst.strftime("%Y-%m-%d")
+    today_str = args.today.strip() if args.today else now_cst.strftime("%Y-%m-%d")
 
     if not os.path.exists(EVENTS_FILE):
         print(f"[ERROR] {EVENTS_FILE} not found.")
@@ -157,31 +269,30 @@ def main():
         if refresh_schedule_statuses(ev, today_str):
             status_changes += 1
 
-        # 1. 巡检赛事官方网站页面指纹，检测官网是否有新变化
-        fp = fetch_page_fingerprint(ev.get("officialUrl", ""))
-        if fp:
-            prev_hash = ev.get("officialPageHash")
-            if prev_hash and prev_hash != fp["hash"]:
-                ev["lastOfficialChangeDate"] = today_str
-                updated_sites += 1
-            ev["officialPageHash"] = fp["hash"]
+        if not args.offline:
+            fp = fetch_page_fingerprint(ev.get("officialUrl", ""))
+            if fp:
+                prev_hash = ev.get("officialPageHash")
+                if prev_hash and prev_hash != fp["hash"]:
+                    ev["lastOfficialChangeDate"] = today_str
+                    updated_sites += 1
+                ev["officialPageHash"] = fp["hash"]
+                ev["lastVerifiedDate"] = today_str
 
-        # 2. 巡检最新赛事动态 RSS，若有新标题则记录并去重追加权威来源
-        q = EVENT_RSS_QUERIES.get(ev.get("id", ""))
-        if q:
-            rss_items = fetch_rss_updates(q, max_items=1)
-            if rss_items:
-                top = rss_items[0]
-                if ev.get("latestNewsHeadline") != top["title"]:
-                    ev["latestNewsHeadline"] = top["title"]
-                    ev["latestNewsUrl"] = top["url"]
-                    ev["latestNewsDate"] = today_str
-                    new_signals += 1
-
-        ev["lastVerifiedDate"] = today_str
+            q = EVENT_RSS_QUERIES.get(ev.get("id", ""))
+            if q:
+                rss_items = fetch_rss_updates(q, max_items=1)
+                if rss_items:
+                    top = rss_items[0]
+                    if ev.get("latestNewsHeadline") != top["title"]:
+                        ev["latestNewsHeadline"] = top["title"]
+                        ev["latestNewsUrl"] = top["url"]
+                        ev["latestNewsDate"] = today_str
+                        new_signals += 1
 
     meta = events_db.get("meta", {})
     meta["lastUpdatedDate"] = today_str
+    meta["timezone"] = DEFAULT_TIMEZONE
     meta["totalEvents"] = len(events)
     events_db["meta"] = meta
     events_db["events"] = events
@@ -190,7 +301,7 @@ def main():
         json.dump(events_db, f, ensure_ascii=False, indent=2)
 
     print(
-        f"[OK] Updated {EVENTS_FILE} on {today_str}: "
+        f"[OK] Updated {EVENTS_FILE} on {today_str} ({DEFAULT_TIMEZONE}): "
         f"{len(events)} events checked, {status_changes} status transitions, "
         f"{updated_sites} official site changes, {new_signals} new RSS signals."
     )

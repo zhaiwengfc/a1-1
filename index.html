@@ -3000,9 +3000,31 @@
 
     // 将文本中的 AF1 自动渲染为 F1 官方几何直线斜切风格高辨识度黄色矢量字标
     const AF1_VECTOR_MARK_HTML = '<svg class="af1-mark" viewBox="0 0 156 64" aria-label="AF1" role="img"><path fill-rule="evenodd" d="M 6 58 L 28 6 L 53 6 L 57 58 L 42 58 L 40.8 46 L 24.5 46 L 19.5 58 Z M 29 35 L 40 35 L 38.8 18 L 36.2 18 Z M 59 58 L 79 6 L 123 6 L 118.2 18.5 L 88.7 18.5 L 85.24 27.5 L 114.5 27.5 L 109.7 40 L 80.42 40 L 73.5 58 Z M 115 58 L 135 6 L 150 6 L 130 58 Z"/></svg>';
+    function escapeHtml(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+    function sanitizeExternalUrl(url) {
+      const raw = String(url == null ? '' : url).trim();
+      if (!raw) return '';
+      // 严禁 javascript: / data: / vbscript: 等非 HTTP(S) 协议
+      if (/^(?:javascript|data|vbscript|file):/i.test(raw)) return '';
+      try {
+        const parsed = new URL(raw, window.location.origin);
+        if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+          return parsed.href;
+        }
+      } catch (e) {}
+      return '';
+    }
     function styleAf1Text(str) {
-      if (!str) return '';
-      return String(str).replace(/AF1/g, AF1_VECTOR_MARK_HTML);
+      if (str == null || str === '') return '';
+      // 先对所有外部/AI文本执行严格 HTML 转义，再将字面量 AF1 替换为可信静态 SVG 字标
+      return escapeHtml(str).replace(/AF1/g, AF1_VECTOR_MARK_HTML);
     }
 
     function formatArticleSource(article) {
@@ -3451,7 +3473,11 @@
     }
 
     function syncHomeHashForCurrentModule(mode = 'push') {
-      const homeHash = (state.activeModule === 'sky-mall') ? 'mall' : ((state.activeModule === 'events-tv') ? 'tv' : '');
+      const homeHash = (state.activeModule === 'sky-mall')
+        ? 'mall'
+        : (state.activeModule === 'events-tv'
+          ? 'tv'
+          : (state.activeModule === 'af1-game' ? 'game' : ''));
       syncRouteHash(homeHash, mode);
     }
 
@@ -3529,6 +3555,12 @@
 
         if (clean === 'game' || clean === 'af1-game') {
           closeAllCentralModalsSilent();
+          if (isInitialLanding) {
+            try {
+              history.replaceState({ af1Route: '' }, '', `${location.pathname}${location.search}`);
+              history.pushState({ af1Route: 'game' }, '', '#game');
+            } catch (e) {}
+          }
           switchModule('af1-game', { skipHistory: true });
           return;
         }
@@ -4044,9 +4076,13 @@
         if (af1GameHost) af1GameHost.classList.remove('hidden');
         window.scrollTo(0, 0);
         if (window.AF1Game && typeof window.AF1Game.mount === 'function') {
-          window.AF1Game.mount();
-          if (typeof window.AF1Game.syncSoundState === 'function') {
-            window.AF1Game.syncSoundState(window.soundEnabled);
+          try {
+            const mountedOk = window.AF1Game.mount();
+            if (mountedOk && typeof window.AF1Game.syncSoundState === 'function') {
+              window.AF1Game.syncSoundState(window.soundEnabled);
+            }
+          } catch (err) {
+            console.error('[Portal] AF1Game.mount() 异常已被捕获，不影响路由与其他板块：', err);
           }
         }
       } else {
@@ -4069,7 +4105,8 @@
         if (targetMod === 'sky-mall') {
           renderMallProducts();
         } else if (targetMod === 'events-tv') {
-          renderEventsTV();
+          normalizeAllEventsStatuses(TV_EVENTS);
+      renderEventsTV();
         }
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
@@ -4081,6 +4118,7 @@
         syncRouteHash(nextHash, 'push');
       }
     }
+    window.switchModule = switchModule;
 
     // 6. 统计指标与文章列表渲染
     function updateCountsAndOverview() {
@@ -4193,10 +4231,14 @@
 
         const sourceLabel = formatArticleSource(article);
 
+        const safeId = escapeHtml(article.id);
+        const firstSourceUrl = (article.sources && article.sources[0]) ? sanitizeExternalUrl(article.sources[0].url) : '';
+        const firstSourceTitle = (article.sources && article.sources[0]) ? escapeHtml(article.sources[0].title || article.sources[0].name || '参考信源') : '参考信源';
+
         return `
           <article class="af1-art-card ${themeClass}">
             <!-- 上段：彩色大圆角头块（左白胶囊栏目 + 右白胶囊属性 + 标题，整块点击打开全文） -->
-            <div data-open-article="${article.id}" class="af1-art-cap min-h-[152px] flex flex-col justify-between" title="点击阅读全文">
+            <div data-open-article="${safeId}" class="af1-art-cap min-h-[152px] flex flex-col justify-between" title="点击阅读全文">
               <div class="flex items-center justify-between gap-2">
                 <span class="af1-art-cap-pill truncate max-w-[54%]">${styleAf1Text(catInfo.label)}</span>
                 ${rightBadge}
@@ -4208,28 +4250,31 @@
 
             <!-- 中段：纯白留白区 + 与头块同色系小胶囊标签 -->
             <div class="af1-art-mid">
-              ${displayTags.map(t => `<button type="button" data-filter-tag="${t}" class="af1-art-tag-pill" title="点击筛选 #${t} 相关文章">#${t}</button>`).join('')}
+              ${displayTags.map(t => {
+                const st = escapeHtml(t);
+                return `<button type="button" data-filter-tag="${st}" class="af1-art-tag-pill" title="点击筛选 #${st} 相关文章">#${st}</button>`;
+              }).join('')}
             </div>
 
             <!-- 下段：水平细线分隔的上下两行底栏 -->
             <div class="af1-art-footer space-y-2.5">
               <div class="flex items-center justify-between gap-2 text-xs sm:text-sm">
-                <span class="text-[#1D1D1F] font-bold truncate max-w-[68%] inline-flex items-center" title="信息源：${sourceLabel}">
+                <span class="text-[#1D1D1F] font-bold truncate max-w-[68%] inline-flex items-center" title="信息源：${escapeHtml(sourceLabel)}">
                   ${styleAf1Text(sourceLabel)}
                 </span>
-                <span class="text-[#6E6E73] font-medium bg-[#F5F5F7] px-2.5 py-0.5 rounded-full border border-black/[0.06] shrink-0 text-xs">${article.date}</span>
+                <span class="text-[#6E6E73] font-medium bg-[#F5F5F7] px-2.5 py-0.5 rounded-full border border-black/[0.06] shrink-0 text-xs">${escapeHtml(article.date || '')}</span>
               </div>
 
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2 min-w-0">
-                  ${article.sources && article.sources[0] ? `
-                    <a href="${article.sources[0].url}" target="_blank" rel="noopener noreferrer" class="arcade-btn arcade-btn-cream px-3 py-1 rounded-full text-xs truncate max-w-[140px]" title="${article.sources[0].title || article.sources[0].name || '参考信源'}">
+                  ${firstSourceUrl ? `
+                    <a href="${escapeHtml(firstSourceUrl)}" target="_blank" rel="noopener noreferrer" class="arcade-btn arcade-btn-cream px-3 py-1 rounded-full text-xs truncate max-w-[140px]" title="${firstSourceTitle}">
                       参考信源 ↗
                     </a>
                   ` : '<span></span>'}
                 </div>
 
-                <button type="button" data-toggle-bookmark="${article.id}" class="arcade-btn ${isBookmarked ? 'arcade-btn-selected' : 'arcade-btn-cream'} px-3 py-1 rounded-full text-xs shrink-0" title="收藏/取消收藏">
+                <button type="button" data-toggle-bookmark="${safeId}" class="arcade-btn ${isBookmarked ? 'arcade-btn-selected' : 'arcade-btn-cream'} px-3 py-1 rounded-full text-xs shrink-0" title="收藏/取消收藏">
                   ${isBookmarked ? '★ 已收藏' : '☆ 收藏'}
                 </button>
               </div>
@@ -4289,12 +4334,15 @@
 
       const sourcesEl = document.getElementById('readerSourcesList');
       if (article.sources && article.sources.length > 0) {
-        sourcesEl.innerHTML = article.sources.map(s => `
-          <a href="${s.url}" target="_blank" rel="noopener noreferrer" class="arcade-btn ${catBtnCls} px-3.5 py-1.5 rounded-full text-xs flex items-center gap-1.5">
-            <span>${s.title || s.name || '参考信源'}</span>
+        const safeSources = article.sources
+          .map(s => ({ url: sanitizeExternalUrl(s && s.url), label: escapeHtml((s && (s.title || s.name)) || '参考信源') }))
+          .filter(s => s.url);
+        sourcesEl.innerHTML = safeSources.length > 0 ? safeSources.map(s => `
+          <a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer" class="arcade-btn ${catBtnCls} px-3.5 py-1.5 rounded-full text-xs flex items-center gap-1.5">
+            <span>${s.label}</span>
             <span>↗</span>
           </a>
-        `).join('');
+        `).join('') : `<span class="text-xs font-bold text-black">暂无可用外链信源</span>`;
       } else {
         sourcesEl.innerHTML = `<span class="text-xs font-bold text-black"><svg class="af1-mark" viewBox="0 0 156 64" aria-label="AF1" role="img"><path fill-rule="evenodd" d="M 6 58 L 28 6 L 53 6 L 57 58 L 42 58 L 40.8 46 L 24.5 46 L 19.5 58 Z M 29 35 L 40 35 L 38.8 18 L 36.2 18 Z M 59 58 L 79 6 L 123 6 L 118.2 18.5 L 88.7 18.5 L 85.24 27.5 L 114.5 27.5 L 109.7 40 L 80.42 40 L 73.5 58 Z M 115 58 L 135 6 L 150 6 L 130 58 Z"/></svg>新闻部调研整理</span>`;
       }
@@ -4323,7 +4371,7 @@
             <!-- 赛事连接小窗（双按钮：订阅通知 + 了解比赛介绍走Bot右侧窄窗） -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 pt-1">
               ${relEvents.map(ev => {
-                const st = ev.stream ? ev.stream.status : ev.status;
+                const st = resolveEffectiveEventStatus(ev);
                 const isSub = tvState.subscribedEventIds.includes(ev.id);
                 const statusPill = st === 'live'
                   ? '<span class="px-2 py-0.5 rounded-full bg-[#DCFCE7] text-[#15803D] border border-[#86EFAC] text-[11px] font-bold">正在直播</span>'
@@ -4335,11 +4383,11 @@
                   <div class="bg-white rounded-[16px] border border-black/[0.08] p-4 flex flex-col justify-between gap-3 shadow-sm">
                     <div class="space-y-1.5">
                       <div class="flex items-center justify-between gap-2">
-                        <span class="text-xs font-bold text-[#15803D]">${ev.posterBadge}</span>
+                        <span class="text-xs font-bold text-[#15803D]">${escapeHtml(ev.posterBadge || '')}</span>
                         ${statusPill}
                       </div>
-                      <h4 class="text-sm font-extrabold text-[#1D1D1F] leading-snug">${ev.name}</h4>
-                      <p class="text-xs text-[#6E6E73] line-clamp-2">${ev.location} · ${ev.stream ? ev.stream.scheduledDate : ''}</p>
+                      <h4 class="text-sm font-extrabold text-[#1D1D1F] leading-snug">${escapeHtml(ev.name || '')}</h4>
+                      <p class="text-xs text-[#6E6E73] line-clamp-2">${escapeHtml(ev.location || '')} · ${escapeHtml(ev.stream ? (ev.stream.scheduledDate || '') : '')}</p>
                     </div>
                     <div class="flex items-center gap-2 pt-2 border-t border-black/[0.06]">
                       ${btn1Html}
@@ -4490,10 +4538,10 @@
                 <span class="text-[10px] px-2.5 py-0.5 rounded-full bg-[#FEF9C3] text-[#1D1D1F] border border-[#FDE68A] font-semibold">${styleAf1Text(catInfo.label)}</span>
                 ${a.isOfficial ? '<span class="text-[10px] px-2.5 py-0.5 rounded-full bg-[#FEF9C3] text-[#1D1D1F] border border-[#FDE68A] font-semibold"><svg class="af1-mark" viewBox="0 0 156 64" aria-label="AF1" role="img"><path fill-rule="evenodd" d="M 6 58 L 28 6 L 53 6 L 57 58 L 42 58 L 40.8 46 L 24.5 46 L 19.5 58 Z M 29 35 L 40 35 L 38.8 18 L 36.2 18 Z M 59 58 L 79 6 L 123 6 L 118.2 18.5 L 88.7 18.5 L 85.24 27.5 L 114.5 27.5 L 109.7 40 L 80.42 40 L 73.5 58 Z M 115 58 L 135 6 L 150 6 L 130 58 Z"/></svg>新闻部</span>' : ''}
               </div>
-              <h4 data-open-article="${a.id}" class="arcade-title-btn text-xs sm:text-sm font-bold text-[#1D1D1F]">${a.title}</h4>
-              <p class="text-[11px] font-bold text-black/75">${styleAf1Text(formatArticleSource(a))} · ${a.date}</p>
+              <h4 data-open-article="${escapeHtml(a.id)}" class="arcade-title-btn text-xs sm:text-sm font-bold text-[#1D1D1F]">${styleAf1Text(a.title)}</h4>
+              <p class="text-[11px] font-bold text-black/75">${styleAf1Text(formatArticleSource(a))} · ${escapeHtml(a.date || '')}</p>
             </div>
-            <button type="button" data-toggle-bookmark="${a.id}" class="arcade-btn arcade-btn-cream px-2 py-1 rounded text-xs shrink-0">移除</button>
+            <button type="button" data-toggle-bookmark="${escapeHtml(a.id)}" class="arcade-btn arcade-btn-cream px-2 py-1 rounded text-xs shrink-0">移除</button>
           </div>
         `;
       }).join('');
@@ -4605,10 +4653,10 @@
           </div>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div class="rounded-[14px] p-3.5 border border-black/[0.07]" style="background:${pal.soft}80;">
-              <div class="text-xs sm:text-sm font-semibold text-[#1D1D1F] leading-relaxed">${debateTab.proTitle || ''}</div>
+              <div class="text-xs sm:text-sm font-semibold text-[#1D1D1F] leading-relaxed">${styleAf1Text(debateTab.proTitle || '')}</div>
             </div>
             <div class="rounded-[14px] p-3.5 bg-[#F8FAFC] border border-black/[0.07]">
-              <div class="text-xs sm:text-sm font-semibold text-[#1D1D1F] leading-relaxed">${debateTab.conTitle || ''}</div>
+              <div class="text-xs sm:text-sm font-semibold text-[#1D1D1F] leading-relaxed">${styleAf1Text(debateTab.conTitle || '')}</div>
             </div>
           </div>
           ${cleanVerdict ? `
@@ -4638,10 +4686,10 @@
                 return `
                   <div class="rounded-[16px] bg-[#FBFBFD] p-3.5 flex flex-col gap-2 h-full" style="border:3px solid ${pal.deep};">
                     <div class="flex items-start justify-between gap-2">
-                      <h4 class="text-xs sm:text-sm font-extrabold text-[#1D1D1F] leading-snug">${cleanName}</h4>
+                      <h4 class="text-xs sm:text-sm font-extrabold text-[#1D1D1F] leading-snug">${styleAf1Text(cleanName)}</h4>
                       <span class="shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-mono font-extrabold" style="background:${pal.soft};color:${pal.deep};">${stepNum}</span>
                     </div>
-                    <p class="text-xs text-[#424245] leading-relaxed">${st.tip || ''}</p>
+                    <p class="text-xs text-[#424245] leading-relaxed">${styleAf1Text(st.tip || '')}</p>
                   </div>
                 `;
               }).join('')}
@@ -4699,6 +4747,7 @@
 
       if (evRes.status === 'fulfilled' && evRes.value && Array.isArray(evRes.value.events) && evRes.value.events.length > 0) {
         TV_EVENTS = evRes.value.events;
+        normalizeAllEventsStatuses(TV_EVENTS);
         if (state.activeModule === 'events-tv') renderEventsTV();
         renderNotificationCenter();
         renderTvWatchlistDock();
@@ -4739,7 +4788,7 @@
         if (catEl) catEl.textContent = catInfo.label;
         if (tagsEl) {
           const tags = (art.tags || []).filter(t => !t.includes('AF1新闻部') && !t.includes('A1新闻部')).slice(0, 3);
-          tagsEl.innerHTML = tags.map(t => `<button type="button" data-filter-tag="${t}" class="af1-art-tag-pill" title="点击筛选 #${t} 相关文章">#${t}</button>`).join('');
+          tagsEl.innerHTML = tags.map(t => { const st = escapeHtml(t); return `<button type="button" data-filter-tag="${st}" class="af1-art-tag-pill" title="点击筛选 #${st} 相关文章">#${st}</button>`; }).join('');
         }
         if (dateEl) dateEl.textContent = art.date || '';
         if (fmtEl) fmtEl.textContent = `${art.creativeFormat || '核心数据对比 + 行业观点分析 + 落地实施指南'}`;
@@ -5485,6 +5534,121 @@
       track.style.transform = `translateX(-${shift}px)`;
     }
 
+
+    function getCstTodayYmd(overrideYmd) {
+      if (overrideYmd && /^\d{4}-\d{2}-\d{2}$/.test(String(overrideYmd))) return String(overrideYmd);
+      const now = new Date();
+      const cstMs = now.getTime() + (now.getTimezoneOffset() + 480) * 60000;
+      const d = new Date(cstMs);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function parseStageDateRangeClient(sc) {
+      if (!sc) return { start: null, end: null, tbd: true };
+      if (sc.dateTbd === true) return { start: null, end: null, tbd: true };
+      if (sc.startDate && /^\d{4}-\d{2}-\d{2}$/.test(String(sc.startDate))) {
+        const s = String(sc.startDate);
+        const e = (sc.endDate && /^\d{4}-\d{2}-\d{2}$/.test(String(sc.endDate))) ? String(sc.endDate) : s;
+        return { start: s, end: e, tbd: false };
+      }
+      const raw = String(sc.date || '').trim();
+      if (!raw || /(待定|未定|预计|tbd|tba|q[1-4]|春|夏|秋|冬|上半年|下半年)/i.test(raw)) {
+        return { start: null, end: null, tbd: true };
+      }
+      const fullMatches = raw.match(/\d{4}-\d{2}-\d{2}/g) || [];
+      if (fullMatches.length >= 2) {
+        return { start: fullMatches[0], end: fullMatches[1], tbd: false };
+      }
+      if (fullMatches.length === 1) {
+        const start = fullMatches[0];
+        const rest = raw.slice(raw.indexOf(start) + start.length);
+        const mdMatch = rest.match(/[~～至\-—–]\s*(\d{1,2})-(\d{1,2})\b/);
+        if (mdMatch) {
+          const sYr = Number(start.slice(0, 4));
+          const sMo = Number(start.slice(5, 7));
+          const sDa = Number(start.slice(8, 10));
+          const eMo = Number(mdMatch[1]);
+          const eDa = Number(mdMatch[2]);
+          const eYr = (eMo < sMo || (eMo === sMo && eDa < sDa)) ? (sYr + 1) : sYr;
+          return {
+            start,
+            end: `${String(eYr).padStart(4, '0')}-${String(eMo).padStart(2, '0')}-${String(eDa).padStart(2, '0')}`,
+            tbd: false
+          };
+        }
+        return { start, end: start, tbd: false };
+      }
+      return { start: null, end: null, tbd: true };
+    }
+
+    function resolveEffectiveScheduleStatus(sc, todayYmd) {
+      const today = getCstTodayYmd(todayYmd);
+      const rng = parseStageDateRangeClient(sc);
+      if (rng.tbd || !rng.start || !rng.end) return 'tbd';
+      if (today > rng.end) return 'past';
+      if (today >= rng.start && today <= rng.end) return 'live';
+      return 'upcoming';
+    }
+
+    function resolveEffectiveEventStatus(ev, todayYmd) {
+      if (!ev) return 'tbd';
+      const today = getCstTodayYmd(todayYmd);
+      const statuses = (ev.schedules || []).map(sc => resolveEffectiveScheduleStatus(sc, today));
+      if (statuses.includes('live')) return 'live';
+      if (statuses.includes('upcoming')) return 'upcoming';
+      if (statuses.includes('tbd') && !statuses.includes('past')) return 'tbd';
+      if (statuses.includes('past')) return 'past';
+      return 'tbd';
+    }
+
+    function resolveEffectiveStreamStatus(ev, todayYmd) {
+      if (!ev || !ev.stream) return 'tbd';
+      const today = getCstTodayYmd(todayYmd);
+      const combined = `${ev.stream.scheduledDate || ''} ${ev.stream.title || ''} ${ev.stream.duration || ''}`;
+      if (/(回看|回放|已完赛|录像)/.test(combined)) return 'replay';
+      const rng = parseStageDateRangeClient({ date: ev.stream.scheduledDate, startDate: ev.stream.startDate, endDate: ev.stream.endDate, dateTbd: ev.stream.dateTbd });
+      if (!rng.tbd && rng.start && rng.end) {
+        let matchedEnd = rng.end;
+        (ev.schedules || []).forEach(sc => {
+          const sr = parseStageDateRangeClient(sc);
+          if (!sr.tbd && sr.start && sr.end && sr.start <= rng.start && rng.start <= sr.end && sr.end > matchedEnd) {
+            matchedEnd = sr.end;
+          }
+        });
+        if (today > matchedEnd) return 'replay';
+        if (today >= rng.start && today <= matchedEnd) return 'live';
+        return 'upcoming';
+      }
+      const evSt = resolveEffectiveEventStatus(ev, today);
+      if (evSt === 'live') return 'live';
+      if (evSt === 'upcoming') return 'upcoming';
+      if (evSt === 'past') return 'replay';
+      return 'tbd';
+    }
+
+    function normalizeAllEventsStatuses(eventsList, todayYmd) {
+      const today = getCstTodayYmd(todayYmd);
+      (eventsList || []).forEach(ev => {
+        (ev.schedules || []).forEach(sc => {
+          const rng = parseStageDateRangeClient(sc);
+          sc.startDate = rng.start;
+          sc.endDate = rng.end;
+          sc.dateTbd = rng.tbd;
+          sc.status = resolveEffectiveScheduleStatus(sc, today);
+        });
+        ev.status = resolveEffectiveEventStatus(ev, today);
+        if (ev.stream && typeof ev.stream === 'object') {
+          ev.stream.status = resolveEffectiveStreamStatus(ev, today);
+          if (ev.stream.status === 'replay' && ev.stream.duration === '即将开播') {
+            ev.stream.duration = '赛后回看';
+          }
+        }
+      });
+    }
+
     function renderEventsTV() {
       const desktopCatEl = document.getElementById('tvDesktopCatList');
       const mobileCatEl = document.getElementById('tvMobileCatBar');
@@ -5553,6 +5717,7 @@
       const formatScheduleStatus = (status) => {
         if (status === 'live') return { label: '直播', cls: 'bg-[#FEE2E2] text-[#B91C1C] border border-[#FECACA]' };
         if (status === 'upcoming') return { label: '即将开始', cls: 'bg-[#FEF08A] text-[#1D1D1F] border border-[#EAB308]/50' };
+        if (status === 'tbd') return { label: '待定', cls: 'bg-[#E0F2FE] text-[#0369A1] border border-[#BAE6FD]' };
         return { label: '完赛', cls: 'bg-[#F1F5F9] text-[#475569] border border-[#CBD5E1]' };
       };
       const formatScheduleDateTime = (s) => {
@@ -5564,7 +5729,7 @@
         return raw;
       };
 
-      const watchDirectUrl = (activeEv.stream && activeEv.stream.watchUrl) || activeEv.officialUrl;
+      const watchDirectUrl = sanitizeExternalUrl((activeEv.stream && activeEv.stream.watchUrl) || activeEv.officialUrl) || '#';
       const heroPrimaryBtn = `
         <button type="button" data-tv-subscribe="${activeEv.id}" class="arcade-btn ${isSub ? 'arcade-btn-cream' : 'arcade-btn-yellow'} px-5 py-2.5 rounded-full text-sm font-extrabold text-[#1D1D1F] flex items-center gap-1.5">
           <span>${isSub ? '✓ 已在观看列表' : '观看列表 +'}</span>
@@ -5634,7 +5799,7 @@
             ? 'bg-[#FEFCE8] border-[#EAB308]'
             : (s.status === 'past' ? 'bg-[#FBFBFD] border-black/[0.08]' : 'bg-white border-black/[0.08]');
           const stObj = formatScheduleStatus(s.status);
-          const stageLink = s.watchUrl || activeEv.officialUrl;
+          const stageLink = sanitizeExternalUrl(s.watchUrl || activeEv.officialUrl) || '#';
           const actionBtn = s.status === 'upcoming'
             ? `<button type="button" data-tv-subscribe="${activeEv.id}" class="arcade-btn ${isSub ? 'arcade-btn-cream' : 'arcade-btn-yellow'} w-full py-1.5 rounded-full text-xs font-bold">${isSub ? '✓ 已在观看列表' : '观看列表 +'}</button>`
             : `<a href="${stageLink}" target="_blank" rel="noopener noreferrer" class="arcade-btn arcade-btn-cream w-full py-1.5 rounded-full text-xs font-bold text-[#1D1D1F] inline-flex items-center justify-center">前往官方</a>`;
@@ -5711,14 +5876,18 @@
           subtitle: '线上异步计时晋级赛火热进行中，点击直达赛事TV观看',
           badge: '正在进行'
         },
-        {
-          id: 'sys:wdrc-guangzhou-2026',
-          kind: 'system',
-          eventId: 'wdrc-2026',
-          title: '2026 FAI WDRC 广州天河世锦赛 12月9日开赛',
-          subtitle: '30+ 国家/地区约 100 名职业飞手集结广东奥体中心',
-          badge: '即将开赛'
-        }
+        (() => {
+          const wdrc = (TV_EVENTS || []).find(e => e.id === 'wdrc-2026');
+          const st = wdrc ? resolveEffectiveEventStatus(wdrc) : 'past';
+          return {
+            id: 'sys:wdrc-guangzhou-2026',
+            kind: 'system',
+            eventId: 'wdrc-2026',
+            title: st === 'past' ? '2026 FAI WDRC 广州天河世锦赛已收官' : '2026 FAI WDRC 广州天河世锦赛',
+            subtitle: st === 'past' ? '可前往赛事TV 查看完整赛程记录与赛后回看通道' : '30+ 国家/地区约 100 名职业飞手集结广东奥体中心',
+            badge: st === 'live' ? '直播中' : (st === 'upcoming' ? '即将开赛' : '赛后回看')
+          };
+        })()
       ];
       return { subs: items, builtins };
     }
@@ -6949,7 +7118,7 @@
       const renderEventCard = (entry, flatIdx) => {
         const ev = entry.item;
         const catLabel = GS_TV_CAT_LABELS[ev.category] || '赛事';
-        const statusMap = { live: ['直播', 'bg-[#FEE2E2] text-[#B91C1C] border-[#FECACA]'], upcoming: ['即将开始', 'bg-[#FEF9C3] text-[#1D1D1F] border-[#FDE68A]'], finished: ['完赛', 'bg-[#F5F5F7] text-[#6E6E73] border-black/[0.08]'] };
+        const statusMap = { live: ['直播', 'bg-[#FEE2E2] text-[#B91C1C] border-[#FECACA]'], upcoming: ['即将开始', 'bg-[#FEF9C3] text-[#1D1D1F] border-[#FDE68A]'], tbd: ['待定', 'bg-[#E0F2FE] text-[#0369A1] border-[#BAE6FD]'], past: ['完赛', 'bg-[#F5F5F7] text-[#6E6E73] border-black/[0.08]'], finished: ['完赛', 'bg-[#F5F5F7] text-[#6E6E73] border-black/[0.08]'] };
         const st = statusMap[ev.status] || statusMap.upcoming;
         return `
           <button type="button" data-gs-idx="${flatIdx}" data-gs-type="event" data-gs-id="${gsEscapeHtml(ev.id)}" class="global-search-item w-full text-left p-3.5 rounded-2xl bg-white border border-black/[0.08] flex items-center justify-between gap-3">
@@ -7369,7 +7538,12 @@
       renderEventsTV();
       renderAllModuleDocks();
       if (window.AF1Craft3D && typeof window.AF1Craft3D.mountHeroShowcase === 'function') {
-        heroShowcase = window.AF1Craft3D.mountHeroShowcase('af1HeroAircraftShowcaseSlot');
+        try {
+          heroShowcase = window.AF1Craft3D.mountHeroShowcase('af1HeroAircraftShowcaseSlot');
+        } catch (err) {
+          console.warn('[Portal] 首页 3D 展台挂载异常，已降级忽略：', err);
+          heroShowcase = null;
+        }
       }
       if (location.hash && location.hash.length > 1) {
         applyRouteFromHash(location.hash, true);

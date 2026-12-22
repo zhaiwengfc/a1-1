@@ -44,6 +44,7 @@
     countdownTimer: null,
     syncTimer: null,
     lastPushedSig: '',
+    cloudHydrated: false,
     isSyncing: false
   };
 
@@ -218,6 +219,18 @@
 
     if (!merged.af1_game_save_v1 && extra.af1_game_save_v1) {
       merged.af1_game_save_v1 = extra.af1_game_save_v1;
+    } else if (merged.af1_game_save_v1 && extra.af1_game_save_v1 && merged.af1_game_save_v1 !== extra.af1_game_save_v1) {
+      const gA = safeParse(merged.af1_game_save_v1, null);
+      const gB = safeParse(extra.af1_game_save_v1, null);
+      if (gA && gB && typeof gA === 'object' && typeof gB === 'object') {
+        const tsA = Date.parse(gA.savedAt || gA.updatedAt || '') || Number(gA.ts || 0) || 0;
+        const tsB = Date.parse(gB.savedAt || gB.updatedAt || '') || Number(gB.ts || 0) || 0;
+        const scoreA = (Number(gA.round || 0) * 100000) + (Number(gA.playerPoints || gA.points || 0) * 100) + Number(gA.coins || 0);
+        const scoreB = (Number(gB.round || 0) * 100000) + (Number(gB.playerPoints || gB.points || 0) * 100) + Number(gB.coins || 0);
+        if ((tsB > tsA && tsB > 0) || (tsA === tsB && scoreB > scoreA)) {
+          merged.af1_game_save_v1 = extra.af1_game_save_v1;
+        }
+      }
     }
 
     return merged;
@@ -347,105 +360,239 @@
     return s;
   }
 
+  async function fetchWithTimeout(url, options, timeoutMs) {
+    const opts = Object.assign({}, options || {});
+    if (typeof AbortController === 'undefined' || !timeoutMs || opts.keepalive) {
+      return fetch(url, opts);
+    }
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    opts.signal = ctrl.signal;
+    try {
+      return await fetch(url, opts);
+    } catch (e) {
+      if (e && e.name === 'AbortError') {
+        throw new Error('请求云端超时，请检查网络后重试');
+      }
+      throw e;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /**
+   * 区分「确实不存在云端记录」与「读取云端失败」：
+   * - 成功且有记录：{ ok: true, found: true, profile }
+   * - 成功且无记录：{ ok: true, found: false, profile: null }
+   * - 网络/超时/权限/服务端异常：抛出 Error（绝不静默返回 null 伪装成新用户）
+   */
   async function sbFetchRemoteProfile(session) {
     const s = session || await ensureValidCloudToken();
-    if (!s) return null;
+    if (!s) throw new Error('云端登录凭证已失效，请重新登录');
     const url = `${CFG.supabaseUrl}/rest/v1/af1_user_profiles?user_id=eq.${encodeURIComponent(s.user.id)}&select=user_id,email,nickname,workspace_data,updated_at`;
-    const res = await fetch(url, {
+    const res = await fetchWithTimeout(url, {
       method: 'GET',
       headers: {
         apikey: CFG.supabasePublishableKey,
         Authorization: 'Bearer ' + s.access_token,
         Accept: 'application/json'
       }
-    });
+    }, 10000);
     if (!res.ok) {
       const t = await res.text();
-      throw new Error('读取云端存档失败：' + t);
+      throw new Error(`读取云端存档失败 (HTTP ${res.status})：${t || '请稍后重试'}`);
     }
-    const rows = await res.json();
-    return Array.isArray(rows) && rows.length > 0 ? rows[0] : null;
+    const text = await res.text();
+    const rows = safeParse(text, null);
+    if (!Array.isArray(rows)) {
+      throw new Error('云端返回数据格式异常，已中止同步以保护存档');
+    }
+    if (rows.length > 0 && rows[0] && typeof rows[0] === 'object') {
+      return { ok: true, found: true, profile: rows[0] };
+    }
+    return { ok: true, found: false, profile: null };
   }
 
-  async function sbUpsertRemoteProfile(session, nickname, workspaceData, keepalive) {
+  /**
+   * 带乐观并发控制（CAS）的云端写入：
+   * - 当存在 expectedUpdatedAt 时，通过 PATCH ?user_id=eq.X&updated_at=eq.<expectedUpdatedAt> 原子更新；
+   *   若远端已被其他设备更新导致返回 0 行，则拉取最新远端数据进行无损合并后重试，绝不用旧存档覆盖新存档。
+   * - 仅在明确确认云端不存在记录（allowInsert=true）时才执行 INSERT。
+   */
+  async function sbUpsertRemoteProfile(session, nickname, workspaceData, keepalive, opts) {
     const s = session || await ensureValidCloudToken();
     if (!s) return null;
-    const nowIso = new Date().toISOString();
-    const payload = {
-      user_id: s.user.id,
-      email: s.user.email || '',
-      nickname: nickname != null ? nickname : ((getCloudProfileCache() || {}).nickname || ''),
-      workspace_data: workspaceData || captureCurrentWorkspaceData(),
-      updated_at: nowIso
-    };
-    const url = `${CFG.supabaseUrl}/rest/v1/af1_user_profiles?on_conflict=user_id`;
-    const res = await fetch(url, {
-      method: 'POST',
-      keepalive: Boolean(keepalive),
-      headers: {
-        apikey: CFG.supabasePublishableKey,
-        Authorization: 'Bearer ' + s.access_token,
-        'Content-Type': 'application/json',
-        Prefer: 'resolution=merge-duplicates,return=representation'
-      },
-      body: JSON.stringify(payload)
-    });
-    if (!res.ok) {
-      const t = await res.text();
-      throw new Error('保存云端存档失败：' + t);
+    const options = opts || {};
+    const cached = getCloudProfileCache();
+    let expectedUpdatedAt = options.expectedUpdatedAt !== undefined
+      ? options.expectedUpdatedAt
+      : (cached && cached.updated_at ? cached.updated_at : null);
+    let dataToSave = workspaceData || captureCurrentWorkspaceData();
+    let nickToSave = nickname != null ? nickname : ((cached || {}).nickname || '');
+    const allowInsert = Boolean(options.allowInsert);
+
+    if (!UI_STATE.cloudHydrated && !allowInsert) {
+      throw new Error('尚未完成云端存档校验，禁止覆盖云端数据');
     }
-    const rows = safeParse(await res.text(), []);
-    const saved = (Array.isArray(rows) && rows[0]) ? rows[0] : payload;
-    saveCloudProfileCache(saved);
-    UI_STATE.lastPushedSig = JSON.stringify(saved.workspace_data || {});
-    return saved;
+
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const nowIso = new Date().toISOString();
+      if (expectedUpdatedAt) {
+        const patchUrl = `${CFG.supabaseUrl}/rest/v1/af1_user_profiles?user_id=eq.${encodeURIComponent(s.user.id)}&updated_at=eq.${encodeURIComponent(expectedUpdatedAt)}`;
+        const patchRes = await fetchWithTimeout(patchUrl, {
+          method: 'PATCH',
+          keepalive: Boolean(keepalive),
+          headers: {
+            apikey: CFG.supabasePublishableKey,
+            Authorization: 'Bearer ' + s.access_token,
+            'Content-Type': 'application/json',
+            Prefer: 'return=representation'
+          },
+          body: JSON.stringify({
+            email: s.user.email || '',
+            nickname: nickToSave,
+            workspace_data: dataToSave,
+            updated_at: nowIso
+          })
+        }, keepalive ? 0 : 10000);
+        if (!patchRes.ok) {
+          const t = await patchRes.text();
+          throw new Error(`保存云端存档失败 (HTTP ${patchRes.status})：${t}`);
+        }
+        const rows = safeParse(await patchRes.text(), []);
+        if (Array.isArray(rows) && rows.length > 0) {
+          const saved = rows[0];
+          saveCloudProfileCache(saved);
+          UI_STATE.cloudHydrated = true;
+          UI_STATE.lastPushedSig = JSON.stringify(saved.workspace_data || {});
+          return { saved, conflictMerged: attempt > 0 };
+        }
+        // 返回 0 行说明另一台设备更新了 updated_at（并发冲突）
+        if (keepalive) {
+          return { saved: null, conflictMerged: false, skippedDueToConflict: true };
+        }
+        const latest = await sbFetchRemoteProfile(s);
+        if (latest.found && latest.profile) {
+          const remoteData = (latest.profile.workspace_data && typeof latest.profile.workspace_data === 'object')
+            ? latest.profile.workspace_data
+            : {};
+          dataToSave = mergeWorkspaceData(remoteData, dataToSave);
+          nickToSave = nickToSave || latest.profile.nickname || '';
+          expectedUpdatedAt = latest.profile.updated_at || null;
+          applyWorkspaceData(dataToSave);
+          continue;
+        }
+        if (!allowInsert) {
+          throw new Error('云端记录状态变化，已停止写入以防数据丢失');
+        }
+        expectedUpdatedAt = null;
+      }
+
+      // 仅针对确认不存在记录的新用户执行纯 INSERT（不覆盖已有记录）
+      const insertPayload = {
+        user_id: s.user.id,
+        email: s.user.email || '',
+        nickname: nickToSave,
+        workspace_data: dataToSave,
+        updated_at: nowIso
+      };
+      const insertUrl = `${CFG.supabaseUrl}/rest/v1/af1_user_profiles`;
+      const insRes = await fetchWithTimeout(insertUrl, {
+        method: 'POST',
+        keepalive: Boolean(keepalive),
+        headers: {
+          apikey: CFG.supabasePublishableKey,
+          Authorization: 'Bearer ' + s.access_token,
+          'Content-Type': 'application/json',
+          Prefer: 'return=representation'
+        },
+        body: JSON.stringify(insertPayload)
+      }, keepalive ? 0 : 10000);
+
+      if (insRes.status === 409) {
+        // 并发创建冲突：拉取已存在的远端记录并走 CAS 合并
+        const latest = await sbFetchRemoteProfile(s);
+        if (latest.found && latest.profile) {
+          const remoteData = (latest.profile.workspace_data && typeof latest.profile.workspace_data === 'object')
+            ? latest.profile.workspace_data
+            : {};
+          dataToSave = mergeWorkspaceData(remoteData, dataToSave);
+          expectedUpdatedAt = latest.profile.updated_at || null;
+          applyWorkspaceData(dataToSave);
+          continue;
+        }
+      }
+      if (!insRes.ok) {
+        const t = await insRes.text();
+        throw new Error(`初始化云端存档失败 (HTTP ${insRes.status})：${t}`);
+      }
+      const insRows = safeParse(await insRes.text(), []);
+      const saved = (Array.isArray(insRows) && insRows[0]) ? insRows[0] : insertPayload;
+      saveCloudProfileCache(saved);
+      UI_STATE.cloudHydrated = true;
+      UI_STATE.lastPushedSig = JSON.stringify(saved.workspace_data || {});
+      return { saved, conflictMerged: attempt > 0 };
+    }
+    throw new Error('多设备同时写入冲突重试次数超限，请稍后手动点击同步');
   }
 
   async function finalizeCloudLogin(sessionData) {
     const guestSnapshot = captureCurrentWorkspaceData();
-    if (!getCloudSession() && !getLocalSession() && hasAnyData(guestSnapshot)) {
+    const prevCloudSession = getCloudSession();
+    const prevLocalSession = getLocalSession();
+
+    // 1. 先验证能否可靠读取云端存档，绝不先清空本地或覆盖云端
+    let fetchRes = null;
+    try {
+      fetchRes = await sbFetchRemoteProfile(sessionData);
+    } catch (e) {
+      // 读取失败（断网/超时/服务异常）：保留本地原有数据与云端数据，禁止初始化空对象或 upsert
+      UI_STATE.cloudHydrated = false;
+      const errText = (e && e.message) ? e.message : '读取云端存档失败，请稍后重试';
+      showInlineMessage('auth', `${errText}（已保留你的本地与云端原有数据，未做任何覆盖）`, 'error');
+      showToast('读取云端存档失败，已保护原有数据，请稍后重试');
+      return false;
+    }
+
+    if (!prevCloudSession && !prevLocalSession && hasAnyData(guestSnapshot)) {
       try { localStorage.setItem(GUEST_BACKUP_KEY, JSON.stringify(guestSnapshot)); } catch (e) {}
     }
 
-    // 切入云端账号前清理本地账号会话标记，完全以邮箱云端数据为准
     localStorage.removeItem(LOCAL_SESSION_KEY);
     saveCloudSession(sessionData);
     const activeSession = getCloudSession();
 
-    let remote = null;
-    try {
-      remote = await sbFetchRemoteProfile(activeSession);
-    } catch (e) {
-      // 网络短暂抖动时降级初始化
-    }
-
-    const finalData = (remote && remote.workspace_data && typeof remote.workspace_data === 'object')
-      ? remote.workspace_data
-      : {};
-    const nickname = (remote && remote.nickname) || '';
-
-    applyWorkspaceData(finalData);
-    try {
-      if (remote) {
-        saveCloudProfileCache(remote);
-        UI_STATE.lastPushedSig = JSON.stringify(finalData);
-      } else {
-        await sbUpsertRemoteProfile(activeSession, nickname, finalData, false);
+    if (fetchRes.found && fetchRes.profile) {
+      const remoteData = (fetchRes.profile.workspace_data && typeof fetchRes.profile.workspace_data === 'object')
+        ? fetchRes.profile.workspace_data
+        : {};
+      applyWorkspaceData(remoteData);
+      saveCloudProfileCache(fetchRes.profile);
+      UI_STATE.cloudHydrated = true;
+      UI_STATE.lastPushedSig = JSON.stringify(remoteData);
+    } else {
+      // HTTP 200 且明确无记录：首次登录的新账号，安全初始化云端空档案
+      const initialData = {};
+      try {
+        await sbUpsertRemoteProfile(activeSession, '', initialData, false, {
+          allowInsert: true,
+          expectedUpdatedAt: null
+        });
+        applyWorkspaceData(initialData);
+      } catch (e) {
+        // 初始化失败则回滚会话并保护本地数据
+        saveCloudSession(prevCloudSession);
+        UI_STATE.cloudHydrated = false;
+        showInlineMessage('auth', `初始化新账户云端空间失败，请稍后重试：${e.message || ''}`, 'error');
+        return false;
       }
-    } catch (e) {
-      saveCloudProfileCache({
-        user_id: activeSession.user.id,
-        email: activeSession.user.email || '',
-        nickname,
-        workspace_data: finalData,
-        updated_at: new Date().toISOString()
-      });
     }
 
     renderHeaderButton();
     closeAuthModal();
     showToast('已登录云端账户，正在载入你的云端存档...');
     setTimeout(() => location.reload(), 450);
+    return true;
   }
 
   // 自动捕获邮箱确认/免密链接跳转回来的 #access_token=...
@@ -460,7 +607,7 @@
         window.history.replaceState(null, '', window.location.pathname + window.location.search);
       } catch (e) {}
       openAuthModal();
-      showInlineMessage('auth', translateSupabaseError(errCode + ' ' + errDesc) + '（如使用 Outlook 等邮箱，链接可能被安全扫描提前消费，可重新发送或配置自定义 SMTP 改用数字验证码）', 'error');
+      showInlineMessage('auth', translateSupabaseError(errCode + ' ' + errDesc) + '（如使用 Outlook 等邮箱，链接可能被安全扫描提前消费，可重新发送或改用数字验证码）', 'error');
       return false;
     }
     if (!rawHash.includes('access_token=')) return false;
@@ -470,7 +617,6 @@
     const expiresIn = Number(params.get('expires_in') || 3600);
     if (!accessToken) return false;
 
-    // 立即清理地址栏敏感 token，避免干扰页面路由
     try {
       window.history.replaceState(null, '', window.location.pathname + window.location.search);
     } catch (e) {}
@@ -481,13 +627,12 @@
         headers: { Authorization: 'Bearer ' + accessToken }
       });
       if (userObj && userObj.id) {
-        await finalizeCloudLogin({
+        return await finalizeCloudLogin({
           access_token: accessToken,
           refresh_token: refreshToken,
           expires_in: expiresIn,
           user: userObj
         });
-        return true;
       }
     } catch (e) {
       showToast('邮箱验证回调解析失败，请重新登录');
@@ -503,46 +648,91 @@
     const currentData = captureCurrentWorkspaceData();
     const currentSig = JSON.stringify(currentData);
 
-    // 自动后台轮询时，如果数据没变且不要求强制检查远端，直接跳过省流量
-    if (silent && !forcePullCheck && UI_STATE.lastPushedSig && UI_STATE.lastPushedSig === currentSig) {
+    // 若尚未完成本次会话的云端基线校验，必须先强制拉取校验，禁止盲推本地数据
+    const mustCheckRemote = Boolean(forcePullCheck || !UI_STATE.cloudHydrated);
+    if (silent && !mustCheckRemote && UI_STATE.lastPushedSig && UI_STATE.lastPushedSig === currentSig) {
       return true;
     }
 
     UI_STATE.isSyncing = true;
     try {
       const cached = getCloudProfileCache();
-      if (forcePullCheck) {
-        const remote = await sbFetchRemoteProfile(s);
-        if (remote && remote.updated_at) {
-          const remoteTs = Date.parse(remote.updated_at) || 0;
-          const localTs = cached && cached.updated_at ? (Date.parse(cached.updated_at) || 0) : 0;
-          if (remoteTs > localTs + 2000 && remote.workspace_data && typeof remote.workspace_data === 'object') {
-            const remoteSig = JSON.stringify(remote.workspace_data);
-            const changed = remoteSig !== currentSig;
-            saveCloudProfileCache(remote);
-            if (changed) {
-              applyWorkspaceData(remote.workspace_data);
-              UI_STATE.lastPushedSig = remoteSig;
-              showToast('检测到你在其他设备更新了云端存档，已自动同步');
-              if (!silent) {
-                renderAccountStats(getCurrentUser());
-                showInlineMessage('account', '已从云端拉取最新跨设备存档（刷新页面可立即查看更新）', 'success');
-              }
-              return true;
+      let expectedUpdatedAt = cached && cached.updated_at ? cached.updated_at : null;
+      let nick = (cached && cached.nickname) || '';
+
+      if (mustCheckRemote) {
+        const fetchRes = await sbFetchRemoteProfile(s);
+        if (!fetchRes.found || !fetchRes.profile) {
+          // 远端无记录：不盲目覆盖，仅在确认从未同步过时才创建
+          const res = await sbUpsertRemoteProfile(s, nick, currentData, false, {
+            allowInsert: true,
+            expectedUpdatedAt: null
+          });
+          if (!silent && res && res.saved) {
+            renderAccountStats(getCurrentUser());
+            showInlineMessage('account', '已同步全部收藏、订阅与 AF1 游戏存档至云端', 'success');
+          }
+          return Boolean(res && res.saved);
+        }
+
+        const remote = fetchRes.profile;
+        const remoteData = (remote.workspace_data && typeof remote.workspace_data === 'object') ? remote.workspace_data : {};
+        const remoteSig = JSON.stringify(remoteData);
+        const remoteTs = remote.updated_at ? (Date.parse(remote.updated_at) || 0) : 0;
+        const localTs = cached && cached.updated_at ? (Date.parse(cached.updated_at) || 0) : 0;
+
+        UI_STATE.cloudHydrated = true;
+        expectedUpdatedAt = remote.updated_at || null;
+        nick = nick || remote.nickname || '';
+
+        if (remoteTs > localTs + 1000 && remoteSig !== currentSig) {
+          // 远端版本更新：检查本地自上次同步后是否有未提交修改
+          const localDirty = Boolean(UI_STATE.lastPushedSig && UI_STATE.lastPushedSig !== currentSig);
+          const resolvedData = localDirty ? mergeWorkspaceData(remoteData, currentData) : remoteData;
+          applyWorkspaceData(resolvedData);
+          saveCloudProfileCache(remote);
+          UI_STATE.lastPushedSig = JSON.stringify(resolvedData);
+
+          if (localDirty) {
+            // 双方都有修改：把无损合并结果按最新版本回写云端
+            await sbUpsertRemoteProfile(s, nick, resolvedData, false, { expectedUpdatedAt });
+            showToast('检测到多设备同时修改，已自动合并并同步最新存档');
+            if (!silent) {
+              renderAccountStats(getCurrentUser());
+              showInlineMessage('account', '检测到多设备修改，已完成无损合并并同步至云端', 'success');
+            }
+          } else {
+            showToast('检测到你在其他设备更新了云端存档，已自动拉取');
+            if (!silent) {
+              renderAccountStats(getCurrentUser());
+              showInlineMessage('account', '已从云端拉取最新跨设备存档（刷新页面可立即查看）', 'success');
             }
           }
+          return true;
         }
+        saveCloudProfileCache(remote);
       }
 
-      const saved = await sbUpsertRemoteProfile(s, (cached && cached.nickname) || '', currentData, false);
+      // 若本地与远端内容一致则无需写入
+      if (UI_STATE.lastPushedSig && UI_STATE.lastPushedSig === currentSig && silent) {
+        return true;
+      }
+
+      const res = await sbUpsertRemoteProfile(s, nick, currentData, false, { expectedUpdatedAt });
       if (!silent) {
         renderAccountStats(getCurrentUser());
-        showInlineMessage('account', '已成功同步全部收藏、订阅与 AF1 游戏存档至云端', 'success');
+        showInlineMessage(
+          'account',
+          res && res.conflictMerged
+            ? '检测到其他设备刚更新过存档，已自动合并并同步至云端'
+            : '已成功同步全部收藏、订阅与 AF1 游戏存档至云端',
+          'success'
+        );
       }
-      return Boolean(saved);
+      return Boolean(res && res.saved);
     } catch (e) {
       if (!silent) {
-        showInlineMessage('account', e.message || '云端同步失败，请稍后重试', 'error');
+        showInlineMessage('account', (e && e.message) ? e.message : '云端同步失败，已保留原有数据，请稍后重试', 'error');
       }
       return false;
     } finally {
@@ -1219,9 +1409,11 @@
     const user = getCurrentUser();
     if (user && user.storageMode === 'cloud') {
       const s = await ensureValidCloudToken();
-      try {
-        await sbUpsertRemoteProfile(s, user.nickname || '', captureCurrentWorkspaceData(), false);
-      } catch (e) {}
+      if (UI_STATE.cloudHydrated) {
+        try {
+          await sbUpsertRemoteProfile(s, user.nickname || '', captureCurrentWorkspaceData(), false);
+        } catch (e) {}
+      }
       if (s) {
         try {
           await sbAuthFetch('/auth/v1/logout', {
@@ -1331,7 +1523,7 @@
     const flushOnLeave = () => {
       const u = getCurrentUser();
       if (!u) return;
-      if (u.storageMode === 'cloud') {
+      if (u.storageMode === 'cloud' && UI_STATE.cloudHydrated) {
         const s = getCloudSession();
         if (s) {
           const cur = captureCurrentWorkspaceData();
@@ -1370,6 +1562,11 @@
 
     const u = getCurrentUser();
     if (u && u.storageMode === 'cloud') {
+      const cached = getCloudProfileCache();
+      if (cached && cached.updated_at) {
+        UI_STATE.cloudHydrated = true;
+        UI_STATE.lastPushedSig = JSON.stringify(cached.workspace_data || {});
+      }
       syncCloudNow(true, true).then(() => renderHeaderButton());
     } else if (u) {
       syncLocalSnapshot(true);

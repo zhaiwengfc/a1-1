@@ -1,7 +1,7 @@
 {
   "meta": {
     "version": "1.0",
-    "lastUpdatedDate": "2026-11-20",
+    "lastUpdatedDate": "2026-12-22",
     "totalEvents": 12,
     "categories": [
       {
@@ -25,7 +25,8 @@
         "emoji": "",
         "desc": "CADC / CUADC / 飞阅中国场景赛 / 美团具身智能赛"
       }
-    ]
+    ],
+    "timezone": "Asia/Shanghai"
   },
   "events": [
     {
@@ -38,7 +39,7 @@
       "location": "中国 · 广州天河广东奥林匹克体育中心",
       "prize": "FAI 世界冠军金杯 & 官方积分",
       "format": "F9U 多旋翼第一视角竞速 · 国家队制（每队最多5人：3公开+1青少年+1女子）",
-      "status": "upcoming",
+      "status": "past",
       "intro": "由国际航空运动联合会（FAI）认证的全球最高级别无人机竞速国家队赛事。2026 年落户广州天河广东奥林匹克体育中心，汇聚全球 30 余个国家和地区约 100 名顶尖职业飞手与 20 余位国际裁判，同期联动第 27 届广东国际体育用品博览会。",
       "posterBadge": "FAI 顶级国家队大赛",
       "posterEmoji": "",
@@ -62,11 +63,11 @@
       ],
       "stream": {
         "title": "2026 FAI WDRC 广州天河站 · 官方赛事直播信号",
-        "status": "upcoming",
+        "status": "replay",
         "scheduledDate": "2026-12-09 09:30",
         "watchUrl": "https://droneracing.aero/",
         "platform": "FAI Drone Racing 官方转播 / 赛事官网",
-        "duration": "即将开播",
+        "duration": "赛后回看",
         "note": "正赛将于 2026 年 12 月 9 日在广州奥体中心启幕，订阅后将在站内通知中心置顶提醒。"
       },
       "schedules": [
@@ -78,7 +79,11 @@
           "location": "全球各成员国航协",
           "status": "past",
           "summary": "澳大利亚、韩国、中国等 30+ 国家队完成公开组、青少年组及女子组名额公示。",
-          "watchUrl": "https://aufpv.org.au/news/team-australia-2026"
+          "watchUrl": "https://aufpv.org.au/news/team-australia-2026",
+          "timezone": "Asia/Shanghai",
+          "dateTbd": false,
+          "startDate": "2026-09-15",
+          "endDate": "2026-10-30"
         },
         {
           "id": "wdrc-2026-s2",
@@ -86,9 +91,13 @@
           "date": "2026-12-08",
           "dateSort": "2026-12-08",
           "location": "广州天河 · 奥体中心",
-          "status": "upcoming",
+          "status": "past",
           "summary": "各国家队抵达广州完成 F9U 竞速机图传频点分配、安全检录与赛道步行勘察。",
-          "watchUrl": "http://guangzhou.chinadaily.com.cn/tianhe/2026-11/17/c_1228968.htm"
+          "watchUrl": "http://guangzhou.chinadaily.com.cn/tianhe/2026-11/17/c_1228968.htm",
+          "timezone": "Asia/Shanghai",
+          "dateTbd": false,
+          "startDate": "2026-12-08",
+          "endDate": "2026-12-08"
         },
         {
           "id": "wdrc-2026-s3",
@@ -96,9 +105,13 @@
           "date": "2026-12-09 ~ 12-10",
           "dateSort": "2026-12-09",
           "location": "广州天河 · 奥体中心主场",
-          "status": "upcoming",
+          "status": "past",
           "summary": "百名顶尖飞手同场计时排位，决出 32 强淘汰赛对阵签表。",
-          "watchUrl": "https://droneracing.aero/"
+          "watchUrl": "https://droneracing.aero/",
+          "timezone": "Asia/Shanghai",
+          "dateTbd": false,
+          "startDate": "2026-12-09",
+          "endDate": "2026-12-10"
         },
         {
           "id": "wdrc-2026-s4",
@@ -106,9 +119,13 @@
           "date": "2026-12-11 ~ 12-12",
           "dateSort": "2026-12-11",
           "location": "广州天河 · 奥体中心主场",
-          "status": "upcoming",
+          "status": "past",
           "summary": "决出公开组、女子组、青少年组及国家团体总冠军，现场同步举行闭幕颁奖盛典。",
-          "watchUrl": "https://droneracing.aero/"
+          "watchUrl": "https://droneracing.aero/",
+          "timezone": "Asia/Shanghai",
+          "dateTbd": false,
+          "startDate": "2026-12-11",
+          "endDate": "2026-12-12"
         }
       ],
       "teams": [
@@ -175,7 +192,7 @@
       "location": "亚欧 14 站巡回 · 收官战：中国澳门东亚运动会体育馆",
       "prize": "各分站现金奖金（首尔站冠军500万韩元）+ 全年世界杯总积分榜",
       "format": "F9U 个人年度巡回积分赛（需持 FAI 运动执照或 10 CHF 赛事许可）",
-      "status": "upcoming",
+      "status": "past",
       "intro": "国际航联全年跨洲际个人积分巡回赛，2026 赛季共设 14 站，先后走过比利时、意大利、保加利亚、土耳其、中国长春、西班牙及韩国首尔，最终将于 12 月 14–18 日在中国澳门路氹东亚运动会体育馆迎来年度收官总决赛，预计吸引 120–150 名国际精英飞手与近千名青少年选手。",
       "posterBadge": "14 站全球巡回赛",
       "posterEmoji": "",
@@ -203,11 +220,11 @@
       ],
       "stream": {
         "title": "2026 FAI 世界杯中国澳门收官站 · 直播预告",
-        "status": "upcoming",
+        "status": "replay",
         "scheduledDate": "2026-12-14 10:00",
         "watchUrl": "https://www.macaupostdaily.com/news/29911",
         "platform": "FAI 官方转播 / 澳门站赛委会",
-        "duration": "即将开播",
+        "duration": "赛后回看",
         "note": "年度压轴大战将在澳门蛋（东亚运动会体育馆）打响，订阅后可在顶栏通知中心随时查看开赛提醒。"
       },
       "schedules": [
@@ -219,7 +236,11 @@
           "location": "弗洛雷讷 / 瓦雷泽 / 伊斯坦布尔",
           "status": "past",
           "summary": "欧洲夏季背靠背分站完赛，欧洲与亚洲主力飞手展开首轮年度积分卡位。",
-          "watchUrl": "https://drone.bet/drone-racing-world-cup/"
+          "watchUrl": "https://drone.bet/drone-racing-world-cup/",
+          "timezone": "Asia/Shanghai",
+          "dateTbd": false,
+          "startDate": "2026-06-27",
+          "endDate": "2026-09-06"
         },
         {
           "id": "faiwc-s2",
@@ -229,7 +250,11 @@
           "location": "中国 · 吉林长春",
           "status": "past",
           "summary": "2026 赛季中国内地核心分站，本土新生代飞手在高速长直道赛道表现亮眼。",
-          "watchUrl": "https://drone.bet/drone-racing-world-cup/"
+          "watchUrl": "https://drone.bet/drone-racing-world-cup/",
+          "timezone": "Asia/Shanghai",
+          "dateTbd": false,
+          "startDate": "2026-09-25",
+          "endDate": "2026-09-28"
         },
         {
           "id": "faiwc-s3",
@@ -239,7 +264,11 @@
           "location": "韩国 · 首尔",
           "status": "past",
           "summary": "约 60 名精英飞手角逐 500 万韩元冠军奖金，为澳门总决赛提前演练室内灯光赛制。",
-          "watchUrl": "https://drone.bet/drone-racing-world-cup/"
+          "watchUrl": "https://drone.bet/drone-racing-world-cup/",
+          "timezone": "Asia/Shanghai",
+          "dateTbd": false,
+          "startDate": "2026-10-23",
+          "endDate": "2026-10-24"
         },
         {
           "id": "faiwc-s4",
@@ -247,9 +276,13 @@
           "date": "2026-12-14 ~ 12-18",
           "dateSort": "2026-12-14",
           "location": "中国澳门 · 东亚运动会体育馆",
-          "status": "upcoming",
+          "status": "past",
           "summary": "20+ 国家/地区 120–150 名职业飞手 + 约 1000 名青少年选手齐聚澳门路氹决出年度总冠军。",
-          "watchUrl": "https://www.macaupostdaily.com/news/29911"
+          "watchUrl": "https://www.macaupostdaily.com/news/29911",
+          "timezone": "Asia/Shanghai",
+          "dateTbd": false,
+          "startDate": "2026-12-14",
+          "endDate": "2026-12-18"
         }
       ],
       "teams": [
@@ -318,7 +351,7 @@
       "location": "阿联酋 · 阿布扎比 ADNEC 中心 10 号馆",
       "prize": "600,000 美元（约合人民币 435 万元）",
       "format": "严禁激光雷达/GPS/外置定位，仅靠前向单目 RGB 相机 + IMU 实现全自主极速飞行",
-      "status": "upcoming",
+      "status": "past",
       "intro": "由阿布扎比 ASPIRE 主办的全球最高规格自主飞行 AI 竞速赛事。2026 赛季于 1 月 21–22 日与 UMEX 2026 同期举办，强制禁用 LiDAR、双目与外部动捕，仅凭单颗前向 RGB 相机与 IMU 运行机载神经网络。人机终极 9 局 5 胜对决中，韩国名将 Minchan Kim 以 5–4 险胜 TII Racing 自主无人机。",
       "posterBadge": "AI 自主飞行巅峰赛",
       "posterEmoji": "",
@@ -346,7 +379,7 @@
       ],
       "stream": {
         "title": "2026 A2RL 阿布扎比总决赛 · 人机大战 5-4 全程回看",
-        "status": "upcoming",
+        "status": "replay",
         "scheduledDate": "2026-01-22 已完赛",
         "watchUrl": "https://a2rl.io/autonomous-drone-race",
         "platform": "A2RL 官方视频页",
@@ -362,7 +395,11 @@
           "location": "阿布扎比 ADNEC 10号馆",
           "status": "past",
           "summary": "TII Racing 以 12.032 秒单圈夺冠，代尔夫特理工 MAVLAB 以 12.832 秒位列亚军。",
-          "watchUrl": "https://a2rl.io/autonomous-drone-race"
+          "watchUrl": "https://a2rl.io/autonomous-drone-race",
+          "timezone": "Asia/Shanghai",
+          "dateTbd": false,
+          "startDate": "2026-01-21",
+          "endDate": "2026-01-21"
         },
         {
           "id": "a2rl-s2",
@@ -372,7 +409,11 @@
           "location": "阿布扎比 ADNEC 10号馆",
           "status": "past",
           "summary": "代尔夫特理工 MAVLAB 凭借多机动态避障与高速超车策略夺得 AI 多机同场冠军。",
-          "watchUrl": "https://drone.bet/a2rl-drone-championship-2026-human-beats-ai/"
+          "watchUrl": "https://drone.bet/a2rl-drone-championship-2026-human-beats-ai/",
+          "timezone": "Asia/Shanghai",
+          "dateTbd": false,
+          "startDate": "2026-01-22",
+          "endDate": "2026-01-22"
         },
         {
           "id": "a2rl-s3",
@@ -382,7 +423,11 @@
           "location": "阿布扎比 ADNEC 主赛场",
           "status": "past",
           "summary": "韩国世界冠军飞手 Minchan Kim 在决胜局顶住压力，5–4 险胜 TII Racing 自主无人机。",
-          "watchUrl": "https://drone.bet/a2rl-drone-championship-2026-human-beats-ai/"
+          "watchUrl": "https://drone.bet/a2rl-drone-championship-2026-human-beats-ai/",
+          "timezone": "Asia/Shanghai",
+          "dateTbd": false,
+          "startDate": "2026-01-22",
+          "endDate": "2026-01-22"
         },
         {
           "id": "a2rl-s4",
@@ -390,9 +435,11 @@
           "date": "2027-Q1 预计",
           "dateSort": "2027-01-15",
           "location": "阿联酋 · 阿布扎比",
-          "status": "upcoming",
+          "status": "tbd",
           "summary": "面向全球顶级机器人实验室开放新赛季单目视觉与端到端强化学习算法报名。",
-          "watchUrl": "https://a2rl.io/autonomous-drone-race"
+          "watchUrl": "https://a2rl.io/autonomous-drone-race",
+          "timezone": "Asia/Shanghai",
+          "dateTbd": true
         }
       ],
       "teams": [
@@ -460,7 +507,7 @@
       "location": "南澳大利亚沙漠赛道 & 全球巡回示范站",
       "prize": "Airspeeder 赛季总冠军奖杯",
       "format": "全尺寸八旋翼电动飞行赛车（EXA 无人远程驾驶 → Mk4 载人竞速）+ 进站快速滑锁换电",
-      "status": "live",
+      "status": "tbd",
       "intro": "由 Alauda Aeronautics 打造的全球首个全尺寸电动飞行赛车系列赛，被誉为真正的“空中 F1”。EXA 系列无人赛车重 132 kg、最高时速 200 km/h 并首创进站滑锁快换电池机制；新一代载人 Mk4 赛车最大起飞重量 950 kg，搭载 1,000 kW 氢能涡轮发电机，30 秒内可加速至 360 km/h。",
       "posterBadge": "全尺寸飞行赛车",
       "posterEmoji": "",
@@ -488,7 +535,7 @@
       ],
       "stream": {
         "title": "Airspeeder EXA 经典对决与 Mk4 载人首飞演示",
-        "status": "live",
+        "status": "replay",
         "scheduledDate": "官方精选回看",
         "watchUrl": "https://airspeeder.com/",
         "platform": "Airspeeder 官方频道",
@@ -502,9 +549,11 @@
           "date": "2023 赛季已完赛",
           "dateSort": "2023-10-15",
           "location": "南澳大利亚 · 沙漠试飞场",
-          "status": "past",
+          "status": "tbd",
           "summary": "Zephatali Walsh 击败 Lexie Janson 与前 F1 车手 Bruno Senna 夺得 EXA 总冠军。",
-          "watchUrl": "https://airspeeder.com/"
+          "watchUrl": "https://airspeeder.com/",
+          "timezone": "Asia/Shanghai",
+          "dateTbd": true
         },
         {
           "id": "as-s2",
@@ -512,9 +561,11 @@
           "date": "2026 持续测试中",
           "dateSort": "2026-11-20",
           "location": "澳大利亚 · 阿德莱德",
-          "status": "live",
+          "status": "tbd",
           "summary": "1,000 kW Thunderstrike 氢电推进系统与 AI 矢量推力云台持续开展动态包线验证。",
-          "watchUrl": "https://airspeeder.com/news/the-mk4-the-first-crewed-flying-racing-car"
+          "watchUrl": "https://airspeeder.com/news/the-mk4-the-first-crewed-flying-racing-car",
+          "timezone": "Asia/Shanghai",
+          "dateTbd": true
         },
         {
           "id": "as-s3",
@@ -522,9 +573,11 @@
           "date": "2027 规划赛季",
           "dateSort": "2027-06-01",
           "location": "全球巡回分站",
-          "status": "upcoming",
+          "status": "tbd",
           "summary": "向全球 OEM 厂商与职业车队开放 Mk4 载人赛车平台，迈向商业化载人空中 F1。",
-          "watchUrl": "https://airspeeder.com/"
+          "watchUrl": "https://airspeeder.com/",
+          "timezone": "Asia/Shanghai",
+          "dateTbd": true
         }
       ],
       "teams": [
@@ -607,11 +660,11 @@
       ],
       "stream": {
         "title": "MultiGP STAR eSports 2026 电竞系列赛 · 即将开播",
-        "status": "upcoming",
+        "status": "replay",
         "scheduledDate": "2026-12-01 09:00",
         "watchUrl": "https://www.multigp.com/main-events/",
         "platform": "MultiGP 官方赛事频道",
-        "duration": "即将开播",
+        "duration": "赛后回看",
         "note": "12 月 1 日启动全球线上 STAR 电竞联赛，订阅后可直接在导航栏通知中心追踪开赛动态。"
       },
       "schedules": [
@@ -621,9 +674,11 @@
           "date": "2026 夏季已完赛",
           "dateSort": "2026-08-15",
           "location": "德国 · 艾希塔尔",
-          "status": "past",
+          "status": "tbd",
           "summary": "来自 25 个国家的 108 名飞手激战三日，韩国飞手 Minjae 摘得欧锦赛冠军。",
-          "watchUrl": "https://www.multigp.com/main-events/"
+          "watchUrl": "https://www.multigp.com/main-events/",
+          "timezone": "Asia/Shanghai",
+          "dateTbd": true
         },
         {
           "id": "mgp-s2",
@@ -633,7 +688,11 @@
           "location": "美国 · 德克萨斯州达拉斯",
           "status": "past",
           "summary": "全球 Top 64 公开组飞手齐聚达拉斯，MCK 凭借绝对统治力拿下年度冠军。",
-          "watchUrl": "https://www.multigp.com/multigp-championship-2026/"
+          "watchUrl": "https://www.multigp.com/multigp-championship-2026/",
+          "timezone": "Asia/Shanghai",
+          "dateTbd": false,
+          "startDate": "2026-10-15",
+          "endDate": "2026-10-17"
         },
         {
           "id": "mgp-s3",
@@ -641,9 +700,13 @@
           "date": "2026-12-01 起",
           "dateSort": "2026-12-01",
           "location": "全球线上联机",
-          "status": "upcoming",
+          "status": "past",
           "summary": "MultiGP 官方冬季虚拟竞速联赛，全球飞手零地域限制在线对决。",
-          "watchUrl": "https://www.multigp.com/main-events/"
+          "watchUrl": "https://www.multigp.com/main-events/",
+          "timezone": "Asia/Shanghai",
+          "dateTbd": false,
+          "startDate": "2026-12-01",
+          "endDate": "2026-12-01"
         },
         {
           "id": "mgp-s4",
@@ -653,7 +716,11 @@
           "location": "美国 · 室内主赛馆",
           "status": "upcoming",
           "summary": "全球最具观赏性的 65mm/75mm 微型涵道 FPV 室内狂欢赛。",
-          "watchUrl": "https://www.multigp.com/main-events/"
+          "watchUrl": "https://www.multigp.com/main-events/",
+          "timezone": "Asia/Shanghai",
+          "dateTbd": false,
+          "startDate": "2027-01-16",
+          "endDate": "2027-01-16"
         }
       ],
       "teams": [
@@ -704,7 +771,7 @@
       "location": "象山揭幕战 / 南岔站 / 嘉善站 / 济宁站 / 年度总决赛",
       "prize": "国家级赛事官方积分 + 各分站现金奖励",
       "format": "F9U 多旋翼竞速 · 俱乐部制报名 + 年度积分 · 需持 ASFC 飞行员执照",
-      "status": "upcoming",
+      "status": "past",
       "intro": "国内级别最高、职业化程度最强的官方无人机竞速联赛，由国家体育总局航管中心与中国航空运动协会联合主办。采用俱乐部注册与年度分站积分制，独创赛前 24 小时公布随机赛道规则，全面考验飞手临场读图与极限控机能力。",
       "posterBadge": "国家级职业联赛",
       "posterEmoji": "",
@@ -732,7 +799,7 @@
       ],
       "stream": {
         "title": "中国无人机竞速联赛 (DRA) 赛季精华与总决赛前瞻",
-        "status": "upcoming",
+        "status": "tbd",
         "scheduledDate": "2026-12 月总决赛待定档",
         "watchUrl": "https://www.drafpv.com/",
         "platform": "DRA 联赛官网 / 航管中心",
@@ -746,9 +813,11 @@
           "date": "2026 春季已完赛",
           "dateSort": "2026-05-20",
           "location": "浙江 · 宁波象山",
-          "status": "past",
+          "status": "tbd",
           "summary": "2026 赛季揭幕战打响，全国顶尖职业俱乐部开启年度积分争夺。",
-          "watchUrl": "https://www.drafpv.com/"
+          "watchUrl": "https://www.drafpv.com/",
+          "timezone": "Asia/Shanghai",
+          "dateTbd": true
         },
         {
           "id": "dra-s2",
@@ -758,7 +827,11 @@
           "location": "黑龙江 · 伊春南岔",
           "status": "past",
           "summary": "林都赛道迎战全国职业飞手，赛前 24 小时揭晓高速立体折返赛道。",
-          "watchUrl": "https://www.drafpv.com/gonggao/4609.html"
+          "watchUrl": "https://www.drafpv.com/gonggao/4609.html",
+          "timezone": "Asia/Shanghai",
+          "dateTbd": false,
+          "startDate": "2026-08-15",
+          "endDate": "2026-08-18"
         },
         {
           "id": "dra-s3",
@@ -766,9 +839,11 @@
           "date": "2026 秋季已完赛",
           "dateSort": "2026-10-18",
           "location": "浙江嘉善 / 山东济宁",
-          "status": "past",
+          "status": "tbd",
           "summary": "决出年度总决赛入围大名单，多支年轻俱乐部上演黑马逆袭。",
-          "watchUrl": "https://www.drafpv.com/"
+          "watchUrl": "https://www.drafpv.com/",
+          "timezone": "Asia/Shanghai",
+          "dateTbd": true
         },
         {
           "id": "dra-s4",
@@ -776,9 +851,11 @@
           "date": "2026-12 月（待定档）",
           "dateSort": "2026-12-22",
           "location": "总决赛主场（官方待宣）",
-          "status": "upcoming",
+          "status": "tbd",
           "summary": "全年积分前列俱乐部齐聚，争夺 2026 中国无人机竞速联赛年度总冠军与国家队集训席位。",
-          "watchUrl": "https://www.drafpv.com/"
+          "watchUrl": "https://www.drafpv.com/",
+          "timezone": "Asia/Shanghai",
+          "dateTbd": true
         }
       ],
       "teams": [
@@ -831,7 +908,7 @@
       "location": "线上云端海选 + 深圳等 4 站线下双败总决赛",
       "prize": "官方认证证书 + 国家级模拟竞速积分",
       "format": "线上异步计时海选（前64/128名晋级）+ 线下双败淘汰总决赛（共4站）",
-      "status": "live",
+      "status": "tbd",
       "intro": "由国家体育总局航管中心与中国航空运动协会重磅推出的国家级无人机电竞系列赛，赛期横跨 2026 年 8 月至 2027 年 1 月，共设 4 站（含深圳首站与第 4 站全国总决赛）。采用“线上异步计时海选 + 线下双败淘汰决赛”机制，大幅降低新人入坑竞速门槛，目前正处于赛季火热比拼阶段。",
       "posterBadge": "赛季进行中 · LIVE",
       "posterEmoji": "",
@@ -855,7 +932,7 @@
       ],
       "stream": {
         "title": "2026 中国模拟无人机竞速系列赛 · 当前分站实况直播",
-        "status": "live",
+        "status": "tbd",
         "scheduledDate": "正在进行中",
         "watchUrl": "https://zexems.com/",
         "platform": "官方赛事直播间 / 泽芯赛事平台",
@@ -869,9 +946,11 @@
           "date": "2026-08 ~ 09",
           "dateSort": "2026-08-20",
           "location": "广东深圳 / 线上",
-          "status": "past",
+          "status": "tbd",
           "summary": "深圳首站正式揭幕，全国数千名模拟飞手通过官方报名系统上传计时圈速。",
-          "watchUrl": "https://www.sport.gov.cn/hgzx/n15154/c29843845/content.html"
+          "watchUrl": "https://www.sport.gov.cn/hgzx/n15154/c29843845/content.html",
+          "timezone": "Asia/Shanghai",
+          "dateTbd": true
         },
         {
           "id": "sim-s2",
@@ -879,9 +958,11 @@
           "date": "2026-10 ~ 11（进行中）",
           "dateSort": "2026-11-20",
           "location": "全国线上联机",
-          "status": "live",
+          "status": "tbd",
           "summary": "当前火热进行中！各组别前 64/128 名飞手将锁定线下双败淘汰决赛入场券。",
-          "watchUrl": "https://zexems.com/"
+          "watchUrl": "https://zexems.com/",
+          "timezone": "Asia/Shanghai",
+          "dateTbd": true
         },
         {
           "id": "sim-s3",
@@ -889,9 +970,11 @@
           "date": "2027-01",
           "dateSort": "2027-01-18",
           "location": "线下总决赛主场",
-          "status": "upcoming",
+          "status": "tbd",
           "summary": "四站积分晋级高手齐聚线下，采用高压双败淘汰赛制角逐年度模拟竞速总冠军。",
-          "watchUrl": "https://www.sport.gov.cn/hgzx/n15154/c29843845/content.html"
+          "watchUrl": "https://www.sport.gov.cn/hgzx/n15154/c29843845/content.html",
+          "timezone": "Asia/Shanghai",
+          "dateTbd": true
         }
       ],
       "teams": [
@@ -943,7 +1026,7 @@
       "location": "广州站 / 贵阳站 / 上海世锦赛主场",
       "prize": "国家级联赛冠军奖杯 & 世锦赛直通资格",
       "format": "F9A-A(400mm无刷) / F9A-B(200mm无刷) / F9A-C1(100mm) / F9A-C2(90秒个人追逐)",
-      "status": "upcoming",
+      "status": "past",
       "intro": "国际航联正式立项的 A 类新兴团队空中体育项目，选手操控包裹轻质碳纤维球形护框的无人机在封闭笼式球场内展开 3V3 或 5V5 激烈撞击与射门对抗。2025 首届上海世锦赛中国队强势包揽冠亚军；2026 中国联赛走过广州、贵阳等城市，贵阳站更创新增设 50+ 岁乐龄组，全民参与度极高。",
       "posterBadge": "FAI A类团队空中球赛",
       "posterEmoji": "",
@@ -971,7 +1054,7 @@
       ],
       "stream": {
         "title": "中国无人机足球联赛 (F9A) 精彩攻防回看与总决赛预告",
-        "status": "upcoming",
+        "status": "replay",
         "scheduledDate": "贵阳/广州分站精华",
         "watchUrl": "https://www.cndsl.net/",
         "platform": "CNDSL 联赛官网 / 新华网体育",
@@ -987,7 +1070,11 @@
           "location": "中国 · 上海",
           "status": "past",
           "summary": "历史首届 F9A 世锦赛，中国队主场强势发挥，一举包揽冠亚军。",
-          "watchUrl": "http://www.news.cn/sports/20251118/08e668521e5047bf824637a9534e125c/c.html"
+          "watchUrl": "http://www.news.cn/sports/20251118/08e668521e5047bf824637a9534e125c/c.html",
+          "timezone": "Asia/Shanghai",
+          "dateTbd": false,
+          "startDate": "2025-11-18",
+          "endDate": "2025-11-18"
         },
         {
           "id": "ds-s2",
@@ -995,9 +1082,11 @@
           "date": "2026-07 已完赛",
           "dateSort": "2026-07-18",
           "location": "广东 · 广州",
-          "status": "past",
+          "status": "tbd",
           "summary": "覆盖 F9A-A/B/C1/C2 四个组别，华南多支中小学与社会俱乐部展开高强度对抗。",
-          "watchUrl": "https://www.cndsl.net/"
+          "watchUrl": "https://www.cndsl.net/",
+          "timezone": "Asia/Shanghai",
+          "dateTbd": true
         },
         {
           "id": "ds-s3",
@@ -1007,7 +1096,11 @@
           "location": "贵州 · 贵阳",
           "status": "past",
           "summary": "创新增设 50 岁以上组别，推动空中足球成为全龄段科技体育新风尚。",
-          "watchUrl": "http://gz.news.cn/20260828/621a5a3c6fe24fd68df67d576d79c52b/c.html"
+          "watchUrl": "http://gz.news.cn/20260828/621a5a3c6fe24fd68df67d576d79c52b/c.html",
+          "timezone": "Asia/Shanghai",
+          "dateTbd": false,
+          "startDate": "2026-08-28",
+          "endDate": "2026-08-30"
         },
         {
           "id": "ds-s4",
@@ -1015,9 +1108,11 @@
           "date": "2026-12 月预计",
           "dateSort": "2026-12-20",
           "location": "总决赛赛区（官方待宣）",
-          "status": "upcoming",
+          "status": "tbd",
           "summary": "各分站优胜队会师总决赛，决出 2026 赛季各级别全国总冠军。",
-          "watchUrl": "https://www.cndsl.net/"
+          "watchUrl": "https://www.cndsl.net/",
+          "timezone": "Asia/Shanghai",
+          "dateTbd": true
         }
       ],
       "teams": [
@@ -1069,7 +1164,7 @@
       "location": "安徽 · 合肥骆岗公园（2026 总决赛）",
       "prize": "国家级科研竞赛一等奖 + 航空名企直通招聘",
       "format": "11 大科研项目（限时载运空投 / 模拟搜救 / 太阳能飞机 / 对地侦察打击 / 电动滑翔机等）",
-      "status": "upcoming",
+      "status": "past",
       "intro": "与美国 SAE 航空设计大赛、欧洲大学生载重赛并称“世界高校三大飞行器设计科研赛事”。2026 总决赛于 10 月 12 日在安徽合肥骆岗公园盛大启幕，吸引全国百余所高校约 1600 名师生围绕 11 个硬核工程任务展开自主设计、制造与飞行验证，现场更同步开设低空名企招聘专区。",
       "posterBadge": "世界三大科研航模赛",
       "posterEmoji": "",
@@ -1093,7 +1188,7 @@
       ],
       "stream": {
         "title": "2026 CADC 合肥总决赛 · 载重空投与模拟搜救精彩回看",
-        "status": "upcoming",
+        "status": "replay",
         "scheduledDate": "2026-10-12 已完赛",
         "watchUrl": "http://ah.people.com.cn/n2/2026/1013/c227131-41720452.html",
         "platform": "人民网专题 / CADC 赛事回顾",
@@ -1107,9 +1202,11 @@
           "date": "2026-07 ~ 09",
           "dateSort": "2026-08-01",
           "location": "全国各赛区",
-          "status": "past",
+          "status": "tbd",
           "summary": "各高校航模队完成气动仿真、结构强度校核与设计报告答辩。",
-          "watchUrl": "https://www.sport.gov.cn/hgzx/n14912/n14914/n14923/c28799105/content.html"
+          "watchUrl": "https://www.sport.gov.cn/hgzx/n14912/n14914/n14923/c28799105/content.html",
+          "timezone": "Asia/Shanghai",
+          "dateTbd": true
         },
         {
           "id": "cadc-s2",
@@ -1119,7 +1216,11 @@
           "location": "安徽 · 合肥骆岗公园",
           "status": "past",
           "summary": "11 大科研项目真机同场比拼，同期举办低空经济名企专场人才招聘。",
-          "watchUrl": "http://ah.people.com.cn/n2/2026/1013/c227131-41720452.html"
+          "watchUrl": "http://ah.people.com.cn/n2/2026/1013/c227131-41720452.html",
+          "timezone": "Asia/Shanghai",
+          "dateTbd": false,
+          "startDate": "2026-10-12",
+          "endDate": "2026-10-18"
         },
         {
           "id": "cadc-s3",
@@ -1127,9 +1228,11 @@
           "date": "2027-03 预计",
           "dateSort": "2027-03-15",
           "location": "全国高校",
-          "status": "upcoming",
+          "status": "tbd",
           "summary": "关注国家体育总局航管中心发布 2027 新赛季载重、太阳能及集群侦察最新规则。",
-          "watchUrl": "https://www.sport.gov.cn/hgzx/n14912/n14914/n14923/c28799105/content.html"
+          "watchUrl": "https://www.sport.gov.cn/hgzx/n14912/n14914/n14923/c28799105/content.html",
+          "timezone": "Asia/Shanghai",
+          "dateTbd": true
         }
       ],
       "teams": [
@@ -1181,7 +1284,7 @@
       "location": "五大区域选拔赛 + 四川自贡总决赛",
       "prize": "中国航空学会国家级奖项 & 产学研孵化支持",
       "format": "固定翼 / 旋翼 / 垂直起降 / 集群智能四大方向综合工程创新赛",
-      "status": "upcoming",
+      "status": "tbd",
       "intro": "由中国航空学会、中国航空研究院与南京航空航天大学联合发起的国内最大规模高校飞行器工程创新赛事，覆盖全国 150 余所高校、累计超过 15,000 名师生参与。2026 年 6 月完成五大区域选拔赛，10 月于四川自贡航空产业园圆满举办全国总决赛。",
       "posterBadge": "150+ 高校工程盛会",
       "posterEmoji": "",
@@ -1201,7 +1304,7 @@
       ],
       "stream": {
         "title": "2026 CUADC 四川自贡总决赛 · 精彩回顾",
-        "status": "upcoming",
+        "status": "replay",
         "scheduledDate": "2026-10 已完赛",
         "watchUrl": "https://cuadc.cn/",
         "platform": "CUADC 官网频道",
@@ -1215,9 +1318,11 @@
           "date": "2026-06 已完赛",
           "dateSort": "2026-06-15",
           "location": "华东 / 华北 / 华南 / 西部 / 中部赛区",
-          "status": "past",
+          "status": "tbd",
           "summary": "150+ 所高校分赛区真机考核，优胜队晋级自贡全国总决赛。",
-          "watchUrl": "https://cuadc.cn/"
+          "watchUrl": "https://cuadc.cn/",
+          "timezone": "Asia/Shanghai",
+          "dateTbd": true
         },
         {
           "id": "cuadc-s2",
@@ -1225,9 +1330,11 @@
           "date": "2026-10 已完赛",
           "dateSort": "2026-10-20",
           "location": "四川 · 自贡航空产业园",
-          "status": "past",
+          "status": "tbd",
           "summary": "在国家无人机产业基地真机试飞，涵盖机翼折叠、精准投送与多机协同等前沿赛项。",
-          "watchUrl": "https://cuadc.cn/"
+          "watchUrl": "https://cuadc.cn/",
+          "timezone": "Asia/Shanghai",
+          "dateTbd": true
         },
         {
           "id": "cuadc-s3",
@@ -1235,9 +1342,11 @@
           "date": "2027-06 预计",
           "dateSort": "2027-06-10",
           "location": "全国五大区域赛区",
-          "status": "upcoming",
+          "status": "tbd",
           "summary": "新一届全国高校航空航天创新设计即将开启报名，敬请订阅追踪。",
-          "watchUrl": "https://cuadc.cn/"
+          "watchUrl": "https://cuadc.cn/",
+          "timezone": "Asia/Shanghai",
+          "dateTbd": true
         }
       ],
       "teams": [
@@ -1299,7 +1408,7 @@
       ],
       "stream": {
         "title": "首届“飞阅中国”重庆梁平真机场景决赛回看",
-        "status": "past",
+        "status": "replay",
         "scheduledDate": "2026-10-27 已完赛",
         "watchUrl": "https://cq.news.cn/20261027/bb2536192d3a4a5ca0a09e710353bbdd/c.html",
         "platform": "新华网现场回看",
@@ -1313,9 +1422,11 @@
           "date": "2026-09 ~ 10",
           "dateSort": "2026-09-25",
           "location": "线上评审",
-          "status": "past",
+          "status": "tbd",
           "summary": "从全国数百个低空商业方案中遴选 70 支顶尖团队晋级梁平真机决赛。",
-          "watchUrl": "https://www.laernoc.com/productinfo/2120003904400920576"
+          "watchUrl": "https://www.laernoc.com/productinfo/2120003904400920576",
+          "timezone": "Asia/Shanghai",
+          "dateTbd": true
         },
         {
           "id": "fy-s2",
@@ -1325,7 +1436,11 @@
           "location": "重庆 · 梁平通用机场",
           "status": "past",
           "summary": "70 支战队实飞比拼农业、物流、应急救援、城市治理四大真实业务闭环。",
-          "watchUrl": "https://cq.news.cn/20261027/bb2536192d3a4a5ca0a09e710353bbdd/c.html"
+          "watchUrl": "https://cq.news.cn/20261027/bb2536192d3a4a5ca0a09e710353bbdd/c.html",
+          "timezone": "Asia/Shanghai",
+          "dateTbd": false,
+          "startDate": "2026-10-26",
+          "endDate": "2026-10-27"
         }
       ],
       "teams": [
@@ -1378,7 +1493,7 @@
       "location": "全球高校线上仿真 + 深圳线下实测答辩",
       "prize": "550,000 元人民币奖金池",
       "format": "面向全球高校科研战队 · 城市复杂低空多 UAV 路径规划 / 视觉感知 / 具身操作",
-      "status": "upcoming",
+      "status": "tbd",
       "intro": "由美团机器人研究院主办的全球顶尖高校低空智能算法赛事，设立 55 万元高额奖金池，直击城市低空物流真实痛点——包括超高密度楼宇间多无人机协同调度、复杂气象视觉避障与末端具身智能精准交互。",
       "posterBadge": "¥55万奖金 · 具身智能",
       "posterEmoji": "",
@@ -1402,7 +1517,7 @@
       ],
       "stream": {
         "title": "2026 美团低空经济与具身智能挑战赛 · 决赛答辩预告",
-        "status": "upcoming",
+        "status": "tbd",
         "scheduledDate": "2026-12 决赛阶段",
         "watchUrl": "https://uav-challenge.meituan.com/",
         "platform": "美团机器人研究院官网",
@@ -1416,9 +1531,11 @@
           "date": "2026 秋季已完赛",
           "dateSort": "2026-10-10",
           "location": "线上云端仿真平台",
-          "status": "past",
+          "status": "tbd",
           "summary": "来自海内外顶尖高校实验室的算法团队提交城市多机调度与视觉避障代码。",
-          "watchUrl": "https://uav-challenge.meituan.com/"
+          "watchUrl": "https://uav-challenge.meituan.com/",
+          "timezone": "Asia/Shanghai",
+          "dateTbd": true
         },
         {
           "id": "mt-s2",
@@ -1426,9 +1543,11 @@
           "date": "2026-12 月",
           "dateSort": "2026-12-16",
           "location": "广东 · 深圳",
-          "status": "upcoming",
+          "status": "tbd",
           "summary": "晋级战队角逐 55 万元奖金池，优秀算法将直通真实城市低空配送场景测试。",
-          "watchUrl": "https://uav-challenge.meituan.com/"
+          "watchUrl": "https://uav-challenge.meituan.com/",
+          "timezone": "Asia/Shanghai",
+          "dateTbd": true
         }
       ],
       "teams": [
