@@ -1,8 +1,7 @@
 /**
  * AF1 账户与云端存档同步模块 (af1-auth.js)
- * 支持：
- *   1. 邮箱云端登录（Supabase Auth + PostgREST）：密码登录 / 新用户注册 / 邮箱免密链接或验证码，8 项浏览与 AF1 游戏存档跨设备实时同步
- *   2. 手机号本地账户模式：无需短信通道即可离线隔离存档，支持 JSON 一键导出/导入备份
+ * 邮箱云端登录（Supabase Auth + PostgREST）：密码登录 / 免密登录，8 项浏览与 AF1 游戏存档完全随邮箱云端同步；
+ * 账户中心内置独立的 JSON 导出/导入数据迁移工具。
  */
 (function () {
   'use strict';
@@ -40,12 +39,7 @@
   ];
 
   const UI_STATE = {
-    tab: CLOUD_ENABLED ? 'email' : 'phone', // 'email' | 'phone'
-    emailMode: 'signin', // 'signin' | 'signup' | 'otp'
-    phoneMode: 'code', // 'code' | 'password'
-    demoCode: '',
-    demoTarget: '',
-    demoExpireAt: 0,
+    emailMode: 'otp', // 'otp' | 'signin'
     countdown: 0,
     countdownTimer: null,
     syncTimer: null,
@@ -299,7 +293,8 @@
 
   function translateSupabaseError(rawMsg) {
     const m = String(rawMsg || '').toLowerCase();
-    if (m.includes('invalid login credentials')) return '邮箱或密码不正确，若尚未注册请切换到「注册账号」';
+    if (m.includes('invalid login credentials')) return '邮箱或密码不正确；如尚未设置密码，请先使用「免密登录」并在个人中心设置密码';
+    if (m.includes('different from the old password')) return '新密码不能与当前密码相同';
     if (m.includes('email not confirmed')) return '该邮箱尚未验证，请先到邮箱点击确认链接后再登录';
     if (m.includes('user already registered')) return '该邮箱已注册，请切换到「密码登录」直接登录';
     if (m.includes('password should be at least')) return '密码长度至少需要 6 位';
@@ -406,13 +401,13 @@
     return saved;
   }
 
-  async function finalizeCloudLogin(sessionData, mergeGuest) {
+  async function finalizeCloudLogin(sessionData) {
     const guestSnapshot = captureCurrentWorkspaceData();
     if (!getCloudSession() && !getLocalSession() && hasAnyData(guestSnapshot)) {
       try { localStorage.setItem(GUEST_BACKUP_KEY, JSON.stringify(guestSnapshot)); } catch (e) {}
     }
 
-    // 切入云端账号前清理本地账号会话标记，避免双会话冲突
+    // 切入云端账号前清理本地账号会话标记，完全以邮箱云端数据为准
     localStorage.removeItem(LOCAL_SESSION_KEY);
     saveCloudSession(sessionData);
     const activeSession = getCloudSession();
@@ -421,18 +416,22 @@
     try {
       remote = await sbFetchRemoteProfile(activeSession);
     } catch (e) {
-      // 表未建或网络短暂抖动时降级写入
+      // 网络短暂抖动时降级初始化
     }
 
-    const remoteData = (remote && remote.workspace_data && typeof remote.workspace_data === 'object')
+    const finalData = (remote && remote.workspace_data && typeof remote.workspace_data === 'object')
       ? remote.workspace_data
       : {};
-    const finalData = mergeGuest ? mergeWorkspaceData(remoteData, guestSnapshot) : remoteData;
     const nickname = (remote && remote.nickname) || '';
 
     applyWorkspaceData(finalData);
     try {
-      await sbUpsertRemoteProfile(activeSession, nickname, finalData, false);
+      if (remote) {
+        saveCloudProfileCache(remote);
+        UI_STATE.lastPushedSig = JSON.stringify(finalData);
+      } else {
+        await sbUpsertRemoteProfile(activeSession, nickname, finalData, false);
+      }
     } catch (e) {
       saveCloudProfileCache({
         user_id: activeSession.user.id,
@@ -445,7 +444,7 @@
 
     renderHeaderButton();
     closeAuthModal();
-    showToast(`已登录云端账户，正在载入你的跨设备存档...`);
+    showToast('已登录云端账户，正在载入你的云端存档...');
     setTimeout(() => location.reload(), 450);
   }
 
@@ -487,7 +486,7 @@
           refresh_token: refreshToken,
           expires_in: expiresIn,
           user: userObj
-        }, true);
+        });
         return true;
       }
     } catch (e) {
@@ -517,13 +516,13 @@
         if (remote && remote.updated_at) {
           const remoteTs = Date.parse(remote.updated_at) || 0;
           const localTs = cached && cached.updated_at ? (Date.parse(cached.updated_at) || 0) : 0;
-          if (remoteTs > localTs + 2000 && remote.workspace_data && hasAnyData(remote.workspace_data)) {
-            const merged = mergeWorkspaceData(remote.workspace_data, currentData);
-            const changed = JSON.stringify(merged) !== currentSig;
+          if (remoteTs > localTs + 2000 && remote.workspace_data && typeof remote.workspace_data === 'object') {
+            const remoteSig = JSON.stringify(remote.workspace_data);
+            const changed = remoteSig !== currentSig;
             saveCloudProfileCache(remote);
             if (changed) {
-              applyWorkspaceData(merged);
-              UI_STATE.lastPushedSig = JSON.stringify(merged);
+              applyWorkspaceData(remote.workspace_data);
+              UI_STATE.lastPushedSig = remoteSig;
               showToast('检测到你在其他设备更新了云端存档，已自动同步');
               if (!silent) {
                 renderAccountStats(getCurrentUser());
@@ -686,6 +685,16 @@
         color: #1D1D1F;
         border-bottom: 2px solid #1D1D1F;
       }
+      #af1AuthModal button, #af1AccountModal button {
+        transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease, background-color 0.16s ease, border-color 0.16s ease;
+      }
+      #af1AuthModal button:hover:not(:disabled), #af1AccountModal button:hover:not(:disabled) {
+        transform: translateY(-1.5px);
+        box-shadow: 0 6px 14px rgba(15, 23, 42, 0.08);
+      }
+      #af1AuthModal button:active:not(:disabled), #af1AccountModal button:active:not(:disabled) {
+        transform: translateY(0px) scale(0.985);
+      }
       .af1-auth-input:focus {
         outline: none;
         border-color: #1D1D1F;
@@ -700,41 +709,22 @@
     const wrapper = document.createElement('div');
     wrapper.id = 'af1AuthLayer';
     wrapper.innerHTML = `
-      <!-- 登录 / 注册弹窗 -->
+      <!-- 登录弹窗（纯邮箱云端账户） -->
       <div id="af1AuthModal" class="hidden fixed inset-0 z-[105] af1-auth-backdrop flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="af1AuthModalTitle">
-        <div class="w-full max-w-[430px] bg-white rounded-[24px] border border-[#E5E7EB] shadow-[0_24px_64px_rgba(0,0,0,0.2)] overflow-hidden">
-          <div class="px-6 pt-5 pb-4 border-b border-[#F3F4F6] flex items-start justify-between gap-3">
-            <div>
+        <div class="w-full max-w-[420px] bg-white rounded-[24px] border border-[#E5E7EB] shadow-[0_24px_64px_rgba(0,0,0,0.2)] overflow-hidden">
+          <div class="px-6 py-4 border-b border-[#F3F4F6] flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
               <h2 id="af1AuthModalTitle" class="text-lg font-extrabold text-[#1D1D1F] tracking-tight">登录 AF1 账户</h2>
-              <p class="text-xs text-[#6E6E73] mt-1">保存你的资讯收藏、赛事订阅与 AF1 游戏进度</p>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#ECFDF5] text-[#059669] border border-[#A7F3D0]">邮箱云端</span>
             </div>
             <button id="af1AuthCloseBtn" type="button" class="w-8 h-8 rounded-full bg-[#F3F4F6] hover:bg-[#E5E7EB] text-[#424245] flex items-center justify-center text-sm font-bold transition-colors shrink-0" aria-label="关闭登录窗">✕</button>
           </div>
 
           <div class="px-6 py-5 space-y-4">
-            <!-- 方式切换：邮箱（云端同步） / 手机号（本地存档） -->
-            <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-[#F3F4F6] border border-[#E5E7EB]">
-              <button type="button" data-auth-tab="email" class="af1-auth-tab is-active h-9 rounded-xl text-xs sm:text-sm font-bold border border-transparent text-[#424245] flex items-center justify-center gap-1.5">
-                <span>邮箱登录</span>
-                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#10B981]/15 text-[#059669]">云端</span>
-              </button>
-              <button type="button" data-auth-tab="phone" class="af1-auth-tab h-9 rounded-xl text-xs sm:text-sm font-bold border border-transparent text-[#424245] flex items-center justify-center gap-1.5">
-                <span>手机号登录</span>
-                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-black/[0.06] text-[#6E6E73]">本地</span>
-              </button>
-            </div>
-
-            <!-- 邮箱模式子标签 -->
-            <div id="af1EmailModeBar" class="flex items-center gap-5 border-b border-[#E5E7EB]">
-              <button type="button" data-email-mode="signin" class="af1-auth-mode-btn is-active pb-2 text-xs font-bold text-[#6E6E73] border-b-2 border-transparent transition-colors">密码登录</button>
-              <button type="button" data-email-mode="signup" class="af1-auth-mode-btn pb-2 text-xs font-bold text-[#6E6E73] border-b-2 border-transparent transition-colors">注册新账号</button>
-              <button type="button" data-email-mode="otp" class="af1-auth-mode-btn pb-2 text-xs font-bold text-[#6E6E73] border-b-2 border-transparent transition-colors">邮箱免密登录</button>
-            </div>
-
-            <!-- 手机号模式子标签 -->
-            <div id="af1PhoneModeBar" class="hidden flex items-center gap-5 border-b border-[#E5E7EB]">
-              <button type="button" data-phone-mode="code" class="af1-auth-mode-btn is-active pb-2 text-xs font-bold text-[#6E6E73] border-b-2 border-transparent transition-colors">验证码快捷登录</button>
-              <button type="button" data-phone-mode="password" class="af1-auth-mode-btn pb-2 text-xs font-bold text-[#6E6E73] border-b-2 border-transparent transition-colors">密码登录 / 注册</button>
+            <!-- 邮箱登录模式切换：默认先邮箱验证（免密登录），设置密码后可用密码登录 -->
+            <div id="af1EmailModeBar" class="flex items-center gap-6 border-b border-[#E5E7EB]">
+              <button type="button" data-email-mode="otp" class="af1-auth-mode-btn is-active pb-2 text-xs sm:text-sm font-bold text-[#6E6E73] border-b-2 border-transparent transition-colors">免密登录</button>
+              <button type="button" data-email-mode="signin" class="af1-auth-mode-btn pb-2 text-xs sm:text-sm font-bold text-[#6E6E73] border-b-2 border-transparent transition-colors">密码登录</button>
             </div>
 
             <form id="af1AuthForm" class="space-y-3.5" novalidate>
@@ -746,7 +736,7 @@
               <!-- 密码输入 -->
               <div id="af1AuthPwdGroup">
                 <label for="af1AuthPwdInput" class="block text-xs font-bold text-[#1D1D1F] mb-1.5">账户密码</label>
-                <input id="af1AuthPwdInput" type="password" autocomplete="current-password" placeholder="请输入密码（至少 6 位）" class="af1-auth-input w-full h-11 px-3.5 rounded-xl bg-[#FBFBFD] border border-[#E5E7EB] text-sm font-medium text-[#1D1D1F]" />
+                <input id="af1AuthPwdInput" type="password" autocomplete="current-password" placeholder="请输入登录密码" class="af1-auth-input w-full h-11 px-3.5 rounded-xl bg-[#FBFBFD] border border-[#E5E7EB] text-sm font-medium text-[#1D1D1F]" />
               </div>
 
               <!-- 验证码输入 -->
@@ -754,24 +744,18 @@
                 <label id="af1AuthCodeLabel" for="af1AuthCodeInput" class="block text-xs font-bold text-[#1D1D1F] mb-1.5">验证码</label>
                 <div class="flex items-center gap-2">
                   <input id="af1AuthCodeInput" type="text" inputmode="numeric" maxlength="10" placeholder="请输入邮件中的数字验证码" class="af1-auth-input flex-1 h-11 px-3.5 rounded-xl bg-[#FBFBFD] border border-[#E5E7EB] text-sm font-medium text-[#1D1D1F] tracking-widest" />
-                  <button id="af1SendCodeBtn" type="button" class="h-11 px-3.5 rounded-xl bg-[#F3F4F6] hover:bg-[#E5E7EB] border border-[#E5E7EB] text-xs font-bold text-[#1D1D1F] whitespace-nowrap transition-colors shrink-0">发送验证邮件</button>
+                  <button id="af1SendCodeBtn" type="button" class="h-11 px-3.5 rounded-xl bg-[#F3F4F6] hover:bg-[#E5E7EB] border border-[#E5E7EB] text-xs font-bold text-[#1D1D1F] whitespace-nowrap transition-colors shrink-0">发送登录邮件</button>
                 </div>
-                <p id="af1DemoCodeHint" class="hidden mt-1.5 px-2.5 py-1.5 rounded-lg bg-[#FEF9C3] border border-[#FDE68A] text-[11px] font-semibold text-[#1D1D1F] leading-relaxed"></p>
               </div>
-
-              <!-- 合并访客数据 -->
-              <label class="flex items-center gap-2 cursor-pointer select-none pt-0.5">
-                <input id="af1MergeGuestCheckbox" type="checkbox" checked class="w-4 h-4 rounded border-[#D1D5DB] accent-[#1D1D1F]" />
-                <span class="text-xs text-[#424245]">合并当前浏览器内的收藏、订阅与游戏存档</span>
-              </label>
 
               <div id="af1AuthErrorMsg" class="hidden"></div>
 
               <button id="af1AuthSubmitBtn" type="submit" class="w-full h-11 rounded-xl bg-[#1D1D1F] hover:bg-[#333336] text-white text-sm font-extrabold tracking-wide transition-colors">登录云端账户</button>
             </form>
 
-            <div id="af1AuthFooterNote" class="pt-3 border-t border-[#F3F4F6] text-[11px] leading-relaxed text-[#6E6E73]">
-              <span class="font-bold text-[#059669]">云端同步已开启：</span>使用邮箱登录，你的资讯收藏、赛事订阅与 AF1 游戏进度会自动保存在云端数据库，换手机、清缓存或换电脑都不丢档。
+            <div id="af1AuthFooterNote" class="pt-3 border-t border-[#F3F4F6] flex items-center gap-1.5 text-[11px] font-bold text-[#059669]">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#10B981] shrink-0"></span>
+              <span>云端同步已开启</span>
             </div>
           </div>
         </div>
@@ -795,9 +779,15 @@
           </div>
 
           <div class="px-6 py-5 space-y-4">
-            <div class="flex items-center gap-2">
-              <input id="af1NicknameInput" type="text" maxlength="16" placeholder="设置你的飞手昵称" class="af1-auth-input flex-1 h-10 px-3.5 rounded-xl bg-[#FBFBFD] border border-[#E5E7EB] text-sm font-medium text-[#1D1D1F]" />
-              <button id="af1SaveNicknameBtn" type="button" class="h-10 px-4 rounded-xl bg-[#F3F4F6] hover:bg-[#E5E7EB] border border-[#E5E7EB] text-xs font-bold text-[#1D1D1F] whitespace-nowrap transition-colors">保存昵称</button>
+            <div class="space-y-2.5">
+              <div class="flex items-center gap-2">
+                <input id="af1NicknameInput" type="text" maxlength="16" placeholder="设置你的飞手昵称" class="af1-auth-input flex-1 h-10 px-3.5 rounded-xl bg-[#FBFBFD] border border-[#E5E7EB] text-sm font-medium text-[#1D1D1F]" />
+                <button id="af1SaveNicknameBtn" type="button" class="h-10 px-4 rounded-xl bg-[#F3F4F6] hover:bg-[#E5E7EB] border border-[#E5E7EB] text-xs font-bold text-[#1D1D1F] whitespace-nowrap transition-colors">保存昵称</button>
+              </div>
+              <div id="af1SetPwdRow" class="flex items-center gap-2">
+                <input id="af1NewPwdInput" type="password" autocomplete="new-password" minlength="6" maxlength="64" placeholder="设置 / 修改登录密码（至少 6 位）" class="af1-auth-input flex-1 h-10 px-3.5 rounded-xl bg-[#FBFBFD] border border-[#E5E7EB] text-sm font-medium text-[#1D1D1F]" />
+                <button id="af1SetPwdBtn" type="button" class="h-10 px-4 rounded-xl bg-[#F3F4F6] hover:bg-[#E5E7EB] border border-[#E5E7EB] text-xs font-bold text-[#1D1D1F] whitespace-nowrap transition-colors">设置密码</button>
+              </div>
             </div>
 
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -828,8 +818,8 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <button id="af1SyncNowBtn" type="button" class="h-10 rounded-xl bg-[#1D1D1F] hover:bg-[#333336] text-white text-xs font-bold transition-colors">立即同步至云端</button>
-              <button id="af1ExportBackupBtn" type="button" class="h-10 rounded-xl bg-[#F3F4F6] hover:bg-[#E5E7EB] border border-[#E5E7EB] text-[#1D1D1F] text-xs font-bold transition-colors">导出存档备份 (.json)</button>
-              <button id="af1ImportBackupBtn" type="button" class="h-10 rounded-xl bg-[#F3F4F6] hover:bg-[#E5E7EB] border border-[#E5E7EB] text-[#1D1D1F] text-xs font-bold transition-colors">导入存档备份</button>
+              <button id="af1ExportBackupBtn" type="button" class="h-10 rounded-xl bg-[#F3F4F6] hover:bg-[#E5E7EB] border border-[#E5E7EB] text-[#1D1D1F] text-xs font-bold transition-colors">导出数据（迁移/备份）</button>
+              <button id="af1ImportBackupBtn" type="button" class="h-10 rounded-xl bg-[#F3F4F6] hover:bg-[#E5E7EB] border border-[#E5E7EB] text-[#1D1D1F] text-xs font-bold transition-colors">导入迁移数据</button>
               <button id="af1LogoutBtn" type="button" class="h-10 rounded-xl bg-white hover:bg-[#FEF2F2] border border-[#E5E7EB] hover:border-[#FECACA] text-[#991B1B] text-xs font-bold transition-colors">退出 / 切换账号</button>
             </div>
             <input id="af1ImportFileInput" type="file" accept=".json,application/json" class="hidden" />
@@ -910,85 +900,34 @@
   }
 
   function updateFormLayout() {
-    const isEmail = UI_STATE.tab === 'email';
-    document.querySelectorAll('[data-auth-tab]').forEach(el => {
-      el.classList.toggle('is-active', el.getAttribute('data-auth-tab') === UI_STATE.tab);
-    });
-
-    const emailBar = document.getElementById('af1EmailModeBar');
-    const phoneBar = document.getElementById('af1PhoneModeBar');
-    const accLabel = document.getElementById('af1AuthAccountLabel');
-    const accInput = document.getElementById('af1AuthAccountInput');
     const pwdGroup = document.getElementById('af1AuthPwdGroup');
     const pwdInput = document.getElementById('af1AuthPwdInput');
     const codeGroup = document.getElementById('af1AuthCodeGroup');
     const sendBtn = document.getElementById('af1SendCodeBtn');
     const submitBtn = document.getElementById('af1AuthSubmitBtn');
-    const footerNote = document.getElementById('af1AuthFooterNote');
-    const demoHint = document.getElementById('af1DemoCodeHint');
 
-    if (demoHint) demoHint.classList.add('hidden');
     showInlineMessage('auth', '', 'error');
 
-    if (emailBar) emailBar.classList.toggle('hidden', !isEmail);
-    if (phoneBar) phoneBar.classList.toggle('hidden', isEmail);
+    document.querySelectorAll('[data-email-mode]').forEach(el => {
+      el.classList.toggle('is-active', el.getAttribute('data-email-mode') === UI_STATE.emailMode);
+    });
 
-    if (isEmail) {
-      document.querySelectorAll('[data-email-mode]').forEach(el => {
-        el.classList.toggle('is-active', el.getAttribute('data-email-mode') === UI_STATE.emailMode);
-      });
-      if (accLabel) accLabel.textContent = '邮箱地址';
-      if (accInput) {
-        accInput.type = 'email';
-        accInput.placeholder = '请输入常用邮箱，如 pilot@example.com';
-      }
-      if (UI_STATE.emailMode === 'signin') {
-        if (pwdGroup) pwdGroup.classList.remove('hidden');
-        if (codeGroup) codeGroup.classList.add('hidden');
-        if (pwdInput) pwdInput.placeholder = '请输入登录密码';
-        if (submitBtn) submitBtn.textContent = '登录云端账户';
-      } else if (UI_STATE.emailMode === 'signup') {
-        if (pwdGroup) pwdGroup.classList.remove('hidden');
-        if (codeGroup) codeGroup.classList.add('hidden');
-        if (pwdInput) pwdInput.placeholder = '设置登录密码（至少 6 位）';
-        if (submitBtn) submitBtn.textContent = '注册并同步云端存档';
-      } else {
-        if (pwdGroup) pwdGroup.classList.add('hidden');
-        if (codeGroup) codeGroup.classList.remove('hidden');
-        if (sendBtn && UI_STATE.countdown <= 0) sendBtn.textContent = '发送登录邮件';
-        if (submitBtn) submitBtn.textContent = '验证码登录（或直接点邮件内链接）';
-      }
-      if (footerNote) {
-        footerNote.innerHTML = '<span class="font-bold text-[#059669]">云端同步已开启：</span>使用邮箱登录，你的资讯收藏、赛事订阅与 AF1 游戏进度会自动保存在云端数据库，换手机、清缓存或换电脑都不丢档。';
-      }
+    if (UI_STATE.emailMode === 'signin') {
+      if (pwdGroup) pwdGroup.classList.remove('hidden');
+      if (codeGroup) codeGroup.classList.add('hidden');
+      if (pwdInput) pwdInput.placeholder = '请输入已设置的登录密码';
+      if (submitBtn) submitBtn.textContent = '登录云端账户';
     } else {
-      document.querySelectorAll('[data-phone-mode]').forEach(el => {
-        el.classList.toggle('is-active', el.getAttribute('data-phone-mode') === UI_STATE.phoneMode);
-      });
-      if (accLabel) accLabel.textContent = '手机号';
-      if (accInput) {
-        accInput.type = 'tel';
-        accInput.placeholder = '请输入 11 位手机号（支持 +国际区号）';
-      }
-      if (UI_STATE.phoneMode === 'code') {
-        if (pwdGroup) pwdGroup.classList.add('hidden');
-        if (codeGroup) codeGroup.classList.remove('hidden');
-        if (sendBtn && UI_STATE.countdown <= 0) sendBtn.textContent = '获取验证码';
-        if (submitBtn) submitBtn.textContent = '登录 / 创建本地账号';
-      } else {
-        if (pwdGroup) pwdGroup.classList.remove('hidden');
-        if (codeGroup) codeGroup.classList.add('hidden');
-        if (pwdInput) pwdInput.placeholder = '至少 6 位（未注册号码将自动创建）';
-        if (submitBtn) submitBtn.textContent = '登录 / 创建本地账号';
-      }
-      if (footerNote) {
-        footerNote.innerHTML = '<span class="font-bold text-[#1D1D1F]">本地账户模式：</span>手机号通道暂未接入付费短信商，数据保存在当前浏览器内（支持导出备份）；如需跨设备自动同步，推荐使用左侧「邮箱登录」。';
-      }
+      if (pwdGroup) pwdGroup.classList.add('hidden');
+      if (codeGroup) codeGroup.classList.remove('hidden');
+      if (sendBtn && UI_STATE.countdown <= 0) sendBtn.textContent = '发送登录邮件';
+      if (submitBtn) submitBtn.textContent = '验证并登录';
     }
   }
 
   function openAuthModal() {
     buildModals();
+    UI_STATE.emailMode = 'otp';
     updateFormLayout();
     const modal = document.getElementById('af1AuthModal');
     if (!modal) return;
@@ -1056,63 +995,38 @@
   async function handleSendCode() {
     const raw = (document.getElementById('af1AuthAccountInput') || {}).value || '';
     const sendBtn = document.getElementById('af1SendCodeBtn');
-
-    if (UI_STATE.tab === 'email') {
-      const email = normalizeEmail(raw);
-      if (!isValidEmail(email)) {
-        showInlineMessage('auth', '请输入正确的邮箱地址', 'error');
-        return;
-      }
+    const email = normalizeEmail(raw);
+    if (!isValidEmail(email)) {
+      showInlineMessage('auth', '请输入正确的邮箱地址', 'error');
+      return;
+    }
+    if (sendBtn) {
+      sendBtn.disabled = true;
+      sendBtn.textContent = '发送中...';
+    }
+    try {
+      const otpRedirect = encodeURIComponent(CFG.siteUrl);
+      await sbAuthFetch(`/auth/v1/otp?redirect_to=${otpRedirect}`, {
+        method: 'POST',
+        body: JSON.stringify({
+          email,
+          create_user: true
+        })
+      });
+      showInlineMessage('auth', '登录邮件已发送！请前往邮箱点击登录链接，或输入邮件中的数字验证码。', 'success');
+      startCountdown('重新发送邮件');
+    } catch (e) {
       if (sendBtn) {
-        sendBtn.disabled = true;
-        sendBtn.textContent = '发送中...';
+        sendBtn.disabled = false;
+        sendBtn.textContent = '发送登录邮件';
       }
-      try {
-        const otpRedirect = encodeURIComponent(CFG.siteUrl);
-        await sbAuthFetch(`/auth/v1/otp?redirect_to=${otpRedirect}`, {
-          method: 'POST',
-          body: JSON.stringify({
-            email,
-            create_user: true
-          })
-        });
-        showInlineMessage('auth', '登录邮件已发送！请前往邮箱点击登录链接（或输入邮件中的数字验证码），点击链接后会自动跳回本站并登录。', 'success');
-        startCountdown('重新发送邮件');
-      } catch (e) {
-        if (sendBtn) {
-          sendBtn.disabled = false;
-          sendBtn.textContent = '发送登录邮件';
-        }
-        showInlineMessage('auth', e.message, 'error');
-      }
-      return;
+      showInlineMessage('auth', e.message, 'error');
     }
-
-    // 手机号本地演示验证码
-    const phone = normalizePhone(raw);
-    if (!isValidPhone(phone)) {
-      showInlineMessage('auth', '请输入正确的 11 位手机号（或含 + 的国际区号）', 'error');
-      return;
-    }
-    const code = String(Math.floor(100000 + Math.random() * 900000));
-    UI_STATE.demoCode = code;
-    UI_STATE.demoTarget = 'phone:' + phone;
-    UI_STATE.demoExpireAt = Date.now() + 5 * 60 * 1000;
-    showInlineMessage('auth', '', 'info');
-    const hint = document.getElementById('af1DemoCodeHint');
-    if (hint) {
-      hint.textContent = `本地模式演示验证码：${code}（无需短信通道，5 分钟内有效）`;
-      hint.classList.remove('hidden');
-    }
-    const codeInput = document.getElementById('af1AuthCodeInput');
-    if (codeInput) codeInput.focus();
-    startCountdown('重新获取');
   }
 
   async function handleAuthSubmit(evt) {
     evt.preventDefault();
     const raw = (document.getElementById('af1AuthAccountInput') || {}).value || '';
-    const mergeGuest = Boolean((document.getElementById('af1MergeGuestCheckbox') || {}).checked);
     const submitBtn = document.getElementById('af1AuthSubmitBtn');
     const origBtnText = submitBtn ? submitBtn.textContent : '';
 
@@ -1123,80 +1037,25 @@
       submitBtn.classList.toggle('opacity-70', busy);
     };
 
-    if (UI_STATE.tab === 'email') {
-      const email = normalizeEmail(raw);
-      if (!isValidEmail(email)) {
-        showInlineMessage('auth', '请输入正确的邮箱地址', 'error');
-        return;
-      }
+    const email = normalizeEmail(raw);
+    if (!isValidEmail(email)) {
+      showInlineMessage('auth', '请输入正确的邮箱地址', 'error');
+      return;
+    }
 
-      if (UI_STATE.emailMode === 'signin') {
-        const pwd = (document.getElementById('af1AuthPwdInput') || {}).value || '';
-        if (pwd.length < 6) {
-          showInlineMessage('auth', '请输入至少 6 位登录密码', 'error');
-          return;
-        }
-        setBusy(true);
-        try {
-          const data = await sbAuthFetch('/auth/v1/token?grant_type=password', {
-            method: 'POST',
-            body: JSON.stringify({ email, password: pwd })
-          });
-          await finalizeCloudLogin(data, mergeGuest);
-        } catch (e) {
-          showInlineMessage('auth', e.message, 'error');
-        } finally {
-          setBusy(false);
-        }
-        return;
-      }
-
-      if (UI_STATE.emailMode === 'signup') {
-        const pwd = (document.getElementById('af1AuthPwdInput') || {}).value || '';
-        if (pwd.length < 6) {
-          showInlineMessage('auth', '请设置至少 6 位密码', 'error');
-          return;
-        }
-        setBusy(true);
-        try {
-          const signupRedirect = encodeURIComponent(CFG.siteUrl);
-          const data = await sbAuthFetch(`/auth/v1/signup?redirect_to=${signupRedirect}`, {
-            method: 'POST',
-            body: JSON.stringify({
-              email,
-              password: pwd
-            })
-          });
-          if (data && data.access_token && data.user) {
-            await finalizeCloudLogin(data, mergeGuest);
-          } else {
-            showInlineMessage('auth', '注册申请已提交！请前往邮箱查收确认邮件，点击确认链接后会自动跳转回本站并完成登录。', 'success');
-          }
-        } catch (e) {
-          showInlineMessage('auth', e.message, 'error');
-        } finally {
-          setBusy(false);
-        }
-        return;
-      }
-
-      // 邮箱 OTP 验证码校验
-      const token = ((document.getElementById('af1AuthCodeInput') || {}).value || '').trim();
-      if (!token) {
-        showInlineMessage('auth', '请先点击「发送登录邮件」，可填写邮件内数字验证码或直接点击邮件中的登录链接', 'info');
+    if (UI_STATE.emailMode === 'signin') {
+      const pwd = (document.getElementById('af1AuthPwdInput') || {}).value || '';
+      if (pwd.length < 6) {
+        showInlineMessage('auth', '请输入至少 6 位登录密码', 'error');
         return;
       }
       setBusy(true);
       try {
-        const data = await sbAuthFetch('/auth/v1/verify', {
+        const data = await sbAuthFetch('/auth/v1/token?grant_type=password', {
           method: 'POST',
-          body: JSON.stringify({ email, token, type: 'email' })
+          body: JSON.stringify({ email, password: pwd })
         });
-        if (data && data.access_token && data.user) {
-          await finalizeCloudLogin(data, mergeGuest);
-        } else {
-          showInlineMessage('auth', '验证成功，请重新登录', 'success');
-        }
+        await finalizeCloudLogin(data);
       } catch (e) {
         showInlineMessage('auth', e.message, 'error');
       } finally {
@@ -1205,90 +1064,28 @@
       return;
     }
 
-    // 手机号本地账户登录
-    const phone = normalizePhone(raw);
-    if (!isValidPhone(phone)) {
-      showInlineMessage('auth', '请输入正确的 11 位手机号（或含 + 的国际区号）', 'error');
+    // 邮箱免密 OTP 验证码校验
+    const token = ((document.getElementById('af1AuthCodeInput') || {}).value || '').trim();
+    if (!token) {
+      showInlineMessage('auth', '请先点击「发送登录邮件」，可填写邮件内数字验证码或直接点击邮件中的登录链接', 'info');
       return;
     }
-    const userId = 'phone:' + phone;
-    const users = loadLocalUsers();
-    let user = users[userId];
-    const guestSnapshot = captureCurrentWorkspaceData();
-
-    if (UI_STATE.phoneMode === 'code') {
-      const entered = ((document.getElementById('af1AuthCodeInput') || {}).value || '').trim();
-      if (!entered || !UI_STATE.demoCode || UI_STATE.demoTarget !== userId) {
-        showInlineMessage('auth', '请先获取并填写 6 位验证码', 'error');
-        return;
-      }
-      if (Date.now() > UI_STATE.demoExpireAt) {
-        showInlineMessage('auth', '验证码已过期，请重新获取', 'error');
-        return;
-      }
-      if (entered !== UI_STATE.demoCode) {
-        showInlineMessage('auth', '验证码不正确，请核对提示中的 6 位数字', 'error');
-        return;
-      }
-      if (!user) {
-        user = {
-          id: userId,
-          type: 'phone',
-          account: phone,
-          maskedAccount: maskAccount('phone', phone),
-          nickname: '',
-          pwdHash: '',
-          createdAt: new Date().toISOString(),
-          lastLoginAt: new Date().toISOString(),
-          lastSyncedAt: new Date().toISOString(),
-          data: {}
-        };
-      }
-    } else {
-      const pwd = (document.getElementById('af1AuthPwdInput') || {}).value || '';
-      if (pwd.length < 6) {
-        showInlineMessage('auth', '密码长度至少为 6 位', 'error');
-        return;
-      }
-      const pwdHash = await hashPassword(pwd, userId);
-      if (user) {
-        if (!user.pwdHash) user.pwdHash = pwdHash;
-        else if (user.pwdHash !== pwdHash) {
-          showInlineMessage('auth', '密码错误，请重试或切换验证码快捷登录', 'error');
-          return;
-        }
+    setBusy(true);
+    try {
+      const data = await sbAuthFetch('/auth/v1/verify', {
+        method: 'POST',
+        body: JSON.stringify({ email, token, type: 'email' })
+      });
+      if (data && data.access_token && data.user) {
+        await finalizeCloudLogin(data);
       } else {
-        user = {
-          id: userId,
-          type: 'phone',
-          account: phone,
-          maskedAccount: maskAccount('phone', phone),
-          nickname: '',
-          pwdHash,
-          createdAt: new Date().toISOString(),
-          lastLoginAt: new Date().toISOString(),
-          lastSyncedAt: new Date().toISOString(),
-          data: {}
-        };
+        showInlineMessage('auth', '验证成功，请重新登录', 'success');
       }
+    } catch (e) {
+      showInlineMessage('auth', e.message, 'error');
+    } finally {
+      setBusy(false);
     }
-
-    if (!getCloudSession() && !getLocalSession() && hasAnyData(guestSnapshot)) {
-      try { localStorage.setItem(GUEST_BACKUP_KEY, JSON.stringify(guestSnapshot)); } catch (e) {}
-    }
-
-    saveCloudSession(null);
-    user.data = mergeGuest ? mergeWorkspaceData(user.data, guestSnapshot) : (user.data || {});
-    user.lastLoginAt = new Date().toISOString();
-    user.lastSyncedAt = new Date().toISOString();
-    users[userId] = user;
-    saveLocalUsers(users);
-    localStorage.setItem(LOCAL_SESSION_KEY, JSON.stringify({ userId, loginAt: new Date().toISOString() }));
-    applyWorkspaceData(user.data);
-    renderHeaderButton();
-    closeAuthModal();
-    showToast(`欢迎回来，${shortDisplayLabel(user)}，正在载入存档...`);
-    setTimeout(() => location.reload(), 420);
   }
 
   async function handleSaveNickname() {
@@ -1316,6 +1113,43 @@
       renderHeaderButton();
       renderAccountStats(getCurrentUser());
       showInlineMessage('account', '昵称已更新', 'success');
+    }
+  }
+
+  async function handleSetPassword() {
+    const user = getCurrentUser();
+    if (!user || user.storageMode !== 'cloud') return;
+    const pwdInput = document.getElementById('af1NewPwdInput');
+    const btn = document.getElementById('af1SetPwdBtn');
+    const pwd = (pwdInput && pwdInput.value) ? pwdInput.value : '';
+    if (pwd.length < 6) {
+      showInlineMessage('account', '密码长度至少需要 6 位', 'error');
+      return;
+    }
+    const s = await ensureValidCloudToken();
+    if (!s) {
+      showInlineMessage('account', '登录状态已失效，请重新登录', 'error');
+      return;
+    }
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = '保存中...';
+    }
+    try {
+      await sbAuthFetch('/auth/v1/user', {
+        method: 'PUT',
+        headers: { Authorization: 'Bearer ' + s.access_token },
+        body: JSON.stringify({ password: pwd })
+      });
+      if (pwdInput) pwdInput.value = '';
+      showInlineMessage('account', '登录密码已设置成功，下次可直接使用「密码登录」', 'success');
+    } catch (e) {
+      showInlineMessage('account', e.message || '设置密码失败，请稍后重试', 'error');
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = '设置密码';
+      }
     }
   }
 
@@ -1432,21 +1266,9 @@
         closeAccountModal();
         return;
       }
-      const tabBtn = target.closest('[data-auth-tab]');
-      if (tabBtn) {
-        UI_STATE.tab = tabBtn.getAttribute('data-auth-tab');
-        updateFormLayout();
-        return;
-      }
       const emBtn = target.closest('[data-email-mode]');
       if (emBtn) {
         UI_STATE.emailMode = emBtn.getAttribute('data-email-mode');
-        updateFormLayout();
-        return;
-      }
-      const phBtn = target.closest('[data-phone-mode]');
-      if (phBtn) {
-        UI_STATE.phoneMode = phBtn.getAttribute('data-phone-mode');
         updateFormLayout();
         return;
       }
@@ -1456,6 +1278,10 @@
       }
       if (target.id === 'af1SaveNicknameBtn') {
         handleSaveNickname();
+        return;
+      }
+      if (target.id === 'af1SetPwdBtn') {
+        handleSetPassword();
         return;
       }
       if (target.id === 'af1SyncNowBtn') {

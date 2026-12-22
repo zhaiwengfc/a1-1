@@ -186,8 +186,8 @@
       font-family: var(--apple-font);
       border: 1.5px solid var(--arcade-neutral-border) !important;
       border-radius: 9999px !important;
-      box-shadow: 0 3.5px 0 var(--arcade-neutral-lip), 0 5px 10px rgba(15, 23, 42, 0.06) !important;
-      transition: transform 0.1s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.1s ease, background-color 0.14s ease, border-color 0.14s ease !important;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.06) !important;
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease, background-color 0.16s ease, border-color 0.16s ease !important;
       cursor: pointer;
       user-select: none;
       position: relative;
@@ -207,7 +207,7 @@
     .mall-filter-btn.bg-\[\#FEF08A\] {
       background-color: var(--a1-yellow-bright) !important;
       border: 1.5px solid var(--arcade-yellow-border) !important;
-      box-shadow: 0 3.5px 0 var(--arcade-yellow-lip), 0 5px 12px rgba(202, 138, 4, 0.16) !important;
+      box-shadow: 0 3px 10px rgba(202, 138, 4, 0.16) !important;
       color: var(--apple-text-primary) !important;
     }
 
@@ -215,7 +215,7 @@
     .arcade-btn-cream {
       background-color: #F8FAFC !important;
       border: 1.5px solid var(--arcade-neutral-border) !important;
-      box-shadow: 0 3.5px 0 var(--arcade-neutral-lip), 0 5px 10px rgba(15, 23, 42, 0.05) !important;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05) !important;
       color: var(--apple-text-primary) !important;
     }
 
@@ -224,10 +224,10 @@
     .module-tab-btn:hover,
     .cat-tab-btn:hover,
     .mall-filter-btn:hover {
-      transform: translateY(-1.5px) !important;
+      transform: translateY(-2px) !important;
       background-color: var(--a1-yellow-light) !important;
       border-color: var(--arcade-yellow-border) !important;
-      box-shadow: 0 5px 0 var(--arcade-yellow-lip), 0 8px 16px rgba(202, 138, 4, 0.18) !important;
+      box-shadow: 0 10px 22px rgba(202, 138, 4, 0.18) !important;
       color: var(--apple-text-primary) !important;
     }
 
@@ -240,8 +240,8 @@
     .module-tab-btn:active,
     .cat-tab-btn:active,
     .mall-filter-btn:active {
-      transform: translateY(3px) !important;
-      box-shadow: 0 0.5px 0 var(--arcade-yellow-lip), 0 1px 3px rgba(0, 0, 0, 0.08) !important;
+      transform: translateY(0px) scale(0.985) !important;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08) !important;
       background-color: var(--a1-yellow-hover) !important;
       border-color: var(--arcade-yellow-lip) !important;
       color: var(--apple-text-primary) !important;
@@ -251,22 +251,22 @@
     #viewLowAltitude .arcade-btn-yellow {
       background-color: #FFFFFF !important;
       border: 1.5px solid #CBD5E1 !important;
-      box-shadow: 0 3.5px 0 #94A3B8, 0 5px 10px rgba(15, 23, 42, 0.05) !important;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05) !important;
       color: #1D1D1F !important;
     }
     #viewLowAltitude .cat-tab-btn.is-active,
     #viewLowAltitude .arcade-btn-selected {
       background-color: #E5E7EB !important;
       border: 1.5px solid #94A3B8 !important;
-      box-shadow: 0 3.5px 0 #64748B, 0 5px 10px rgba(15, 23, 42, 0.07) !important;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.07) !important;
       color: #1D1D1F !important;
     }
     #viewLowAltitude .arcade-btn:hover,
     #viewLowAltitude .cat-tab-btn:hover {
-      transform: translateY(-1.5px) !important;
+      transform: translateY(-2px) !important;
       background-color: #F3F4F6 !important;
       border-color: #94A3B8 !important;
-      box-shadow: 0 5px 0 #64748B, 0 8px 14px rgba(15, 23, 42, 0.08) !important;
+      box-shadow: 0 10px 22px rgba(15, 23, 42, 0.08) !important;
       color: #1D1D1F !important;
     }
     #viewLowAltitude .cat-tab-btn.is-active:hover,
@@ -275,10 +275,10 @@
     }
     #viewLowAltitude .arcade-btn:active,
     #viewLowAltitude .cat-tab-btn:active {
-      transform: translateY(3px) !important;
+      transform: translateY(0px) scale(0.985) !important;
       background-color: #E5E7EB !important;
       border-color: #64748B !important;
-      box-shadow: 0 0.5px 0 #64748B, 0 1px 3px rgba(0, 0, 0, 0.08) !important;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08) !important;
       color: #1D1D1F !important;
     }
 
@@ -293,12 +293,12 @@
     }
     .arcade-title-btn:hover {
       background-color: var(--a1-yellow-light);
-      box-shadow: 0 2.5px 0 var(--arcade-yellow-border);
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.07);
       transform: translateY(-1px);
     }
     .arcade-title-btn:active {
-      transform: translateY(2px);
-      box-shadow: 0 0px 0 var(--arcade-yellow-border);
+      transform: translateY(0px) scale(0.985);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
       background-color: var(--a1-yellow-bright);
     }
 
@@ -325,7 +325,7 @@
     [data-open-mall-product].arcade-card,
     .arcade-pressable-card {
       border: 1.5px solid var(--arcade-neutral-border) !important;
-      box-shadow: 0 4px 0 var(--arcade-neutral-lip), 0 8px 20px rgba(15, 23, 42, 0.05) !important;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05) !important;
       cursor: pointer;
     }
 
@@ -334,15 +334,15 @@
     .arcade-pressable-card:hover {
       transform: translateY(-2px) !important;
       border-color: var(--arcade-yellow-border) !important;
-      box-shadow: 0 5.5px 0 var(--arcade-yellow-lip), 0 12px 24px rgba(202, 138, 4, 0.14) !important;
+      box-shadow: 0 10px 22px rgba(202, 138, 4, 0.14) !important;
     }
 
     .cat-overview-card.arcade-card:active,
     [data-open-mall-product].arcade-card:active,
     .arcade-pressable-card:active {
-      transform: translateY(3.5px) !important;
+      transform: translateY(0px) scale(0.985) !important;
       border-color: var(--arcade-yellow-lip) !important;
-      box-shadow: 0 1px 0 var(--arcade-yellow-lip), 0 2px 6px rgba(0, 0, 0, 0.06) !important;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06) !important;
     }
 
     /* A1新闻部卡片：苹果纯白底色 + 明亮淡黄边框点缀 */
@@ -441,21 +441,20 @@
     /* 图集左右圆形切换箭头：悬停原地不动，仅点击时触发游戏机按压反馈 */
     .gallery-arrow-btn {
       border-radius: 9999px !important;
-      transform: none !important;
     }
     .gallery-arrow-btn:hover {
-      transform: none !important;
-      box-shadow: 0 3.5px 0 var(--arcade-yellow-lip), 0 5px 12px rgba(202, 138, 4, 0.2) !important;
+      transform: translateY(-2px) !important;
+      box-shadow: 0 3px 10px rgba(202, 138, 4, 0.2) !important;
     }
     .gallery-arrow-btn.arcade-btn-cream:hover {
-      box-shadow: 0 3.5px 0 var(--arcade-neutral-lip), 0 5px 12px rgba(15, 23, 42, 0.1) !important;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.1) !important;
     }
     .gallery-arrow-btn:active {
-      transform: translateY(3px) !important;
-      box-shadow: 0 1px 0 var(--arcade-yellow-lip), 0 2px 6px rgba(202, 138, 4, 0.18) !important;
+      transform: translateY(0px) scale(0.985) !important;
+      box-shadow: 0 2px 6px rgba(202, 138, 4, 0.18) !important;
     }
     .gallery-arrow-btn.arcade-btn-cream:active {
-      box-shadow: 0 1px 0 var(--arcade-neutral-lip), 0 2px 6px rgba(15, 23, 42, 0.08) !important;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08) !important;
     }
 
   
@@ -471,46 +470,46 @@
       background: #E0F2FE;
       color: #0369A1;
       border: 1.5px solid #7DD3FC;
-      box-shadow: 0 4px 0 #7DD3FC, 0 4px 10px rgba(2, 132, 199, 0.10);
+      box-shadow: 0 3px 10px rgba(2, 132, 199, 0.10);
       transition: background 0.15s ease, color 0.15s ease, transform 0.08s ease, box-shadow 0.08s ease;
     }
     .tv-cat-btn:hover {
       background: #BAE6FD;
     }
     .tv-cat-btn:active {
-      transform: translateY(3px);
-      box-shadow: 0 1px 0 #7DD3FC;
+      transform: translateY(0px) scale(0.985);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
     }
     .tv-cat-btn.tv-cat-active {
       background: linear-gradient(180deg, #38BDF8 0%, #0EA5E9 100%);
       color: #FFFFFF;
       border-color: #0284C7;
-      box-shadow: 0 4px 0 #0369A1, 0 8px 18px rgba(14, 165, 233, 0.28);
+      box-shadow: 0 3px 10px rgba(14, 165, 233, 0.28);
     }
     .tv-cat-btn.tv-cat-active:active {
-      transform: translateY(3px);
-      box-shadow: 0 1px 0 #0369A1;
+      transform: translateY(0px) scale(0.985);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
     }
 
     .tv-comp-pill {
       background: #FFF7ED;
       color: #9A3412;
       border: 1.5px solid #FDBA74;
-      box-shadow: 0 3px 0 #FDBA74;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.07);
       transition: background 0.15s ease, color 0.15s ease, transform 0.08s ease, box-shadow 0.08s ease;
     }
     .tv-comp-pill:hover {
       background: #FFEDD5;
     }
     .tv-comp-pill:active {
-      transform: translateY(2px);
-      box-shadow: 0 1px 0 #FDBA74;
+      transform: translateY(0px) scale(0.985);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
     }
     .tv-comp-pill.tv-comp-active {
       background: linear-gradient(180deg, #FB923C 0%, #F97316 100%);
       color: #FFFFFF;
       border-color: #EA580C;
-      box-shadow: 0 3px 0 #C2410C, 0 6px 14px rgba(249, 115, 22, 0.25);
+      box-shadow: 0 3px 10px rgba(249, 115, 22, 0.25);
     }
 
 
@@ -705,69 +704,69 @@
     .af1-cat-btn-policy {
       background-color: #7DD3FC !important;
       border: 1.5px solid #0284C7 !important;
-      box-shadow: 0 3.5px 0 #0369A1, 0 5px 12px rgba(2, 132, 199, 0.16) !important;
+      box-shadow: 0 3px 10px rgba(2, 132, 199, 0.16) !important;
       color: #1D1D1F !important;
     }
     .af1-cat-btn-policy:hover {
       background-color: #5CC8FA !important;
       border-color: #0284C7 !important;
-      box-shadow: 0 5px 0 #0369A1, 0 8px 16px rgba(2, 132, 199, 0.22) !important;
+      box-shadow: 0 10px 22px rgba(2, 132, 199, 0.22) !important;
     }
     .af1-cat-btn-policy:active {
       background-color: #38BDF8 !important;
       border-color: #0369A1 !important;
-      box-shadow: 0 0.5px 0 #0369A1, 0 1px 3px rgba(0, 0, 0, 0.08) !important;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08) !important;
     }
 
     .af1-cat-btn-supply {
       background-color: #67E8C9 !important;
       border: 1.5px solid #059669 !important;
-      box-shadow: 0 3.5px 0 #047857, 0 5px 12px rgba(5, 150, 105, 0.16) !important;
+      box-shadow: 0 3px 10px rgba(5, 150, 105, 0.16) !important;
       color: #1D1D1F !important;
     }
     .af1-cat-btn-supply:hover {
       background-color: #4BE2BE !important;
       border-color: #059669 !important;
-      box-shadow: 0 5px 0 #047857, 0 8px 16px rgba(5, 150, 105, 0.22) !important;
+      box-shadow: 0 10px 22px rgba(5, 150, 105, 0.22) !important;
     }
     .af1-cat-btn-supply:active {
       background-color: #34D399 !important;
       border-color: #047857 !important;
-      box-shadow: 0 0.5px 0 #047857, 0 1px 3px rgba(0, 0, 0, 0.08) !important;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08) !important;
     }
 
     .af1-cat-btn-competition {
       background-color: #FF8B52 !important;
       border: 1.5px solid #EA580C !important;
-      box-shadow: 0 3.5px 0 #C2410C, 0 5px 12px rgba(234, 88, 12, 0.16) !important;
+      box-shadow: 0 3px 10px rgba(234, 88, 12, 0.16) !important;
       color: #1D1D1F !important;
     }
     .af1-cat-btn-competition:hover {
       background-color: #FF7838 !important;
       border-color: #EA580C !important;
-      box-shadow: 0 5px 0 #C2410C, 0 8px 16px rgba(234, 88, 12, 0.22) !important;
+      box-shadow: 0 10px 22px rgba(234, 88, 12, 0.22) !important;
     }
     .af1-cat-btn-competition:active {
       background-color: #FB6A24 !important;
       border-color: #C2410C !important;
-      box-shadow: 0 0.5px 0 #C2410C, 0 1px 3px rgba(0, 0, 0, 0.08) !important;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08) !important;
     }
 
     .af1-cat-btn-product {
       background-color: #C4B5FD !important;
       border: 1.5px solid #7C3AED !important;
-      box-shadow: 0 3.5px 0 #6D28D9, 0 5px 12px rgba(124, 58, 237, 0.16) !important;
+      box-shadow: 0 3px 10px rgba(124, 58, 237, 0.16) !important;
       color: #1D1D1F !important;
     }
     .af1-cat-btn-product:hover {
       background-color: #B29DFC !important;
       border-color: #7C3AED !important;
-      box-shadow: 0 5px 0 #6D28D9, 0 8px 16px rgba(124, 58, 237, 0.22) !important;
+      box-shadow: 0 10px 22px rgba(124, 58, 237, 0.22) !important;
     }
     .af1-cat-btn-product:active {
       background-color: #A78BFA !important;
       border-color: #6D28D9 !important;
-      box-shadow: 0 0.5px 0 #6D28D9, 0 1px 3px rgba(0, 0, 0, 0.08) !important;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08) !important;
     }
   
     /* ==================== 文章详情页 · 栏目亮色整窗底座 + 纯白浮卡体系 (v48) ==================== */
@@ -799,19 +798,19 @@
     .af1-reader-white-btn {
       background-color: #FFFFFF !important;
       border: 1.5px solid rgba(29, 29, 31, 0.14) !important;
-      box-shadow: 0 3px 0 rgba(29, 29, 31, 0.16), 0 4px 10px rgba(0, 0, 0, 0.06) !important;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.06) !important;
       color: #1D1D1F !important;
     }
     .af1-reader-white-btn:hover {
       background-color: #FFFFFF !important;
       border-color: rgba(29, 29, 31, 0.28) !important;
-      box-shadow: 0 4.5px 0 rgba(29, 29, 31, 0.2), 0 8px 16px rgba(0, 0, 0, 0.1) !important;
+      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.1) !important;
       color: #1D1D1F !important;
     }
     .af1-reader-white-btn:active {
       background-color: #F8FAFC !important;
       border-color: rgba(29, 29, 31, 0.28) !important;
-      box-shadow: 0 0.5px 0 rgba(29, 29, 31, 0.2), 0 1px 3px rgba(0, 0, 0, 0.08) !important;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08) !important;
       color: #1D1D1F !important;
     }
     .af1-reader-surface-card {
@@ -827,14 +826,14 @@
     #mainSiteHeader .module-tab-btn {
       background-color: #FFFFFF !important;
       border: 1.5px solid #CBD5E1 !important;
-      box-shadow: 0 3.5px 0 #94A3B8, 0 5px 10px rgba(15, 23, 42, 0.05) !important;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05) !important;
       color: #1D1D1F !important;
     }
     #mainSiteHeader .module-tab-btn.is-active,
     #mainSiteHeader .module-tab-btn.bg-\[\#E5E7EB\] {
       background-color: #E5E7EB !important;
       border: 1.5px solid #94A3B8 !important;
-      box-shadow: 0 3.5px 0 #64748B, 0 5px 10px rgba(15, 23, 42, 0.07) !important;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.07) !important;
       color: #1D1D1F !important;
       font-weight: 700 !important;
     }
@@ -842,10 +841,10 @@
     #mainSiteHeader .arcade-btn-cream:hover,
     #mainSiteHeader .arcade-btn-yellow:hover,
     #mainSiteHeader .module-tab-btn:hover {
-      transform: translateY(-1.5px) !important;
+      transform: translateY(-2px) !important;
       background-color: #F3F4F6 !important;
       border-color: #94A3B8 !important;
-      box-shadow: 0 5px 0 #64748B, 0 8px 14px rgba(15, 23, 42, 0.08) !important;
+      box-shadow: 0 10px 22px rgba(15, 23, 42, 0.08) !important;
       color: #1D1D1F !important;
     }
     #mainSiteHeader .module-tab-btn.is-active:hover,
@@ -856,10 +855,10 @@
     #mainSiteHeader .arcade-btn-cream:active,
     #mainSiteHeader .arcade-btn-yellow:active,
     #mainSiteHeader .module-tab-btn:active {
-      transform: translateY(3px) !important;
+      transform: translateY(0px) scale(0.985) !important;
       background-color: #E5E7EB !important;
       border-color: #64748B !important;
-      box-shadow: 0 0.5px 0 #64748B, 0 1px 3px rgba(0, 0, 0, 0.08) !important;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08) !important;
       color: #1D1D1F !important;
     }
     #mainSiteHeader .global-search-tab-active {
@@ -873,15 +872,15 @@
     #portalContactModal .arcade-btn {
       background-color: #FFFFFF !important;
       border: 1.5px solid #CBD5E1 !important;
-      box-shadow: 0 3.5px 0 #94A3B8, 0 5px 10px rgba(15, 23, 42, 0.05) !important;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05) !important;
       color: #1D1D1F !important;
     }
     #siteFooter .arcade-btn:hover,
     #portalContactModal .arcade-btn:hover {
-      transform: translateY(-1.5px) !important;
+      transform: translateY(-2px) !important;
       background-color: #F3F4F6 !important;
       border-color: #94A3B8 !important;
-      box-shadow: 0 5px 0 #64748B, 0 8px 14px rgba(15, 23, 42, 0.08) !important;
+      box-shadow: 0 10px 22px rgba(15, 23, 42, 0.08) !important;
       color: #1D1D1F !important;
     }
     #siteFooter .arcade-btn:active,
@@ -894,7 +893,7 @@
     }
     #portalContactModal .contact-tab-btn.is-active {
       transform: none !important;
-      box-shadow: 0 3.5px 0 #64748B, 0 5px 10px rgba(15, 23, 42, 0.07) !important;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.07) !important;
     }
 
     /* ==================== 空中商城静态与高亮统一为低空信息站同款纯白 + 浅灰风格 ==================== */
@@ -909,7 +908,7 @@
     #mallProductModal .arcade-btn:not(#mallFooterBuyBtn):not([data-select-mall-pkg]) {
       background-color: #FFFFFF !important;
       border: 1.5px solid #CBD5E1 !important;
-      box-shadow: 0 3.5px 0 #94A3B8, 0 5px 10px rgba(15, 23, 42, 0.05) !important;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05) !important;
       color: #1D1D1F !important;
     }
     #viewSkyMall .mall-filter-btn.is-active,
@@ -917,7 +916,7 @@
     #mallProductModal .arcade-btn-selected:not(#mallFooterBuyBtn):not([data-select-mall-pkg]) {
       background-color: #E5E7EB !important;
       border: 1.5px solid #94A3B8 !important;
-      box-shadow: 0 3.5px 0 #64748B, 0 5px 10px rgba(15, 23, 42, 0.07) !important;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.07) !important;
       color: #1D1D1F !important;
       font-weight: 700 !important;
     }
@@ -930,10 +929,10 @@
     #mallCompareModal .arcade-btn:hover,
     #mallCompareModal .arcade-btn-yellow:hover,
     #mallProductModal .arcade-btn:not(#mallFooterBuyBtn):not([data-select-mall-pkg]):hover {
-      transform: translateY(-1.5px) !important;
+      transform: translateY(-2px) !important;
       background-color: #F3F4F6 !important;
       border-color: #94A3B8 !important;
-      box-shadow: 0 5px 0 #64748B, 0 8px 14px rgba(15, 23, 42, 0.08) !important;
+      box-shadow: 0 10px 22px rgba(15, 23, 42, 0.08) !important;
       color: #1D1D1F !important;
     }
     #viewSkyMall .mall-filter-btn.is-active:hover,
@@ -950,26 +949,26 @@
     #mallCompareModal .arcade-btn:active,
     #mallCompareModal .arcade-btn-yellow:active,
     #mallProductModal .arcade-btn:not(#mallFooterBuyBtn):not([data-select-mall-pkg]):active {
-      transform: translateY(3px) !important;
+      transform: translateY(0px) scale(0.985) !important;
       background-color: #E5E7EB !important;
       border-color: #64748B !important;
-      box-shadow: 0 0.5px 0 #64748B, 0 1px 3px rgba(0, 0, 0, 0.08) !important;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08) !important;
       color: #1D1D1F !important;
     }
 
     /* 未选中的套装卡片：悬停与按压统一浅灰高亮，彻底去除黄色 */
     #mallProductModal button[data-select-mall-pkg]:not([data-pkg-selected="true"]):hover {
-      transform: translateY(-1.5px) !important;
+      transform: translateY(-2px) !important;
       background-color: #F8FAFC !important;
       border-color: #94A3B8 !important;
-      box-shadow: 0 5px 0 #64748B, 0 8px 14px rgba(15, 23, 42, 0.08) !important;
+      box-shadow: 0 10px 22px rgba(15, 23, 42, 0.08) !important;
       color: #1D1D1F !important;
     }
     #mallProductModal button[data-select-mall-pkg]:not([data-pkg-selected="true"]):active {
-      transform: translateY(3px) !important;
+      transform: translateY(0px) scale(0.985) !important;
       background-color: #E5E7EB !important;
       border-color: #64748B !important;
-      box-shadow: 0 0.5px 0 #64748B, 0 1px 3px rgba(0, 0, 0, 0.08) !important;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08) !important;
       color: #1D1D1F !important;
     }
 
@@ -1075,31 +1074,31 @@
 
     /* 详情弹窗内已选套装卡 & 官网购买按钮：悬停/按压保持品牌主题色，不触发全局黄色 */
     #mallModalContainer[data-brand-theme] button[data-select-mall-pkg][data-pkg-selected="true"]:hover {
-      transform: translateY(-1.5px) !important;
+      transform: translateY(-2px) !important;
       background-color: var(--brand-pkg-bg) !important;
       border-color: var(--brand-hover-border) !important;
-      box-shadow: 0 5px 0 var(--brand-hover-lip), 0 8px 16px var(--brand-hover-glow) !important;
+      box-shadow: 0 10px 22px var(--brand-hover-glow) !important;
       color: #1D1D1F !important;
     }
     #mallModalContainer[data-brand-theme] button[data-select-mall-pkg][data-pkg-selected="true"]:active {
-      transform: translateY(3px) !important;
+      transform: translateY(0px) scale(0.985) !important;
       background-color: var(--brand-pkg-bg) !important;
       border-color: var(--brand-hover-lip) !important;
-      box-shadow: 0 0.5px 0 var(--brand-hover-lip), 0 1px 3px rgba(0, 0, 0, 0.08) !important;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08) !important;
       color: #1D1D1F !important;
     }
     #mallModalContainer[data-brand-theme] #mallFooterBuyBtn:hover {
-      transform: translateY(-1.5px) !important;
+      transform: translateY(-2px) !important;
       background-color: var(--brand-btn-hover) !important;
       border-color: var(--brand-hover-border) !important;
-      box-shadow: 0 5px 0 var(--brand-hover-lip), 0 8px 16px var(--brand-hover-glow) !important;
+      box-shadow: 0 10px 22px var(--brand-hover-glow) !important;
       color: var(--brand-btn-text) !important;
     }
     #mallModalContainer[data-brand-theme] #mallFooterBuyBtn:active {
-      transform: translateY(3px) !important;
+      transform: translateY(0px) scale(0.985) !important;
       background-color: var(--brand-btn-hover) !important;
       border-color: var(--brand-hover-lip) !important;
-      box-shadow: 0 0.5px 0 var(--brand-hover-lip), 0 1px 3px rgba(0, 0, 0, 0.08) !important;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08) !important;
       color: var(--brand-btn-text) !important;
     }
   </style>
@@ -2356,25 +2355,22 @@
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2.5 shrink-0">
-        <button id="openFeedbackBtn" type="button" class="arcade-btn px-4 py-2 text-xs sm:text-sm whitespace-nowrap">
-          意见反馈 / 纠错
-        </button>
-        <button id="openPartnerBtn" type="button" class="arcade-btn px-4 py-2 text-xs sm:text-sm whitespace-nowrap">
-          商务与厂商合作
-        </button>
-      </div>
+
     </div>
   </footer>
+
+  <!-- 右侧悬浮反馈与合作统一入口 -->
+  <div class="fixed right-3 sm:right-5 bottom-24 sm:top-1/2 sm:bottom-auto sm:-translate-y-1/2 z-[55]">
+    <button id="floatingContactBtn" type="button" class="arcade-btn bg-white/95 backdrop-blur-md px-3 py-2 sm:px-2.5 sm:py-3.5 rounded-2xl text-xs font-bold text-[#1D1D1F] shadow-[0_6px_20px_rgba(15,23,42,0.10)] flex items-center justify-center whitespace-nowrap" title="反馈与合作通道">
+      <span class="sm:[writing-mode:vertical-rl] sm:tracking-[0.22em]">反馈 · 合作</span>
+    </button>
+  </div>
 
   <!-- ==================== 反馈与商务合作弹窗（零后端开箱可用） ==================== -->
   <div id="portalContactModal" class="central-modal-backdrop fixed inset-0 z-[72] hidden justify-center bg-black/45 backdrop-blur-sm p-3 sm:p-5 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="portalContactTitle">
     <div class="central-modal-window w-full max-w-xl bg-white rounded-[24px] border border-black/[0.1] shadow-[0_24px_64px_rgba(15,23,42,0.22)] flex flex-col overflow-hidden my-auto">
       <div class="px-5 py-4 border-b border-black/[0.08] bg-[#FBFBFD] flex items-center justify-between gap-3">
-        <div>
-          <h2 id="portalContactTitle" class="text-base sm:text-lg font-extrabold text-[#1D1D1F]">反馈与合作通道</h2>
-          <p class="text-xs text-[#6E6E73] mt-0.5">纯静态零后端直连通道，支持在线表单提交或一键复制发送</p>
-        </div>
+        <h2 id="portalContactTitle" class="text-base sm:text-lg font-extrabold text-[#1D1D1F]">反馈与合作通道</h2>
         <button id="closePortalContactBtn" type="button" class="arcade-btn w-9 h-9 rounded-full text-sm font-bold shrink-0" title="关闭窗口" aria-label="关闭窗口">✕</button>
       </div>
 
@@ -2383,8 +2379,6 @@
           <button id="contactTabFeedback" type="button" data-contact-tab="feedback" class="contact-tab-btn arcade-btn is-active h-10 text-xs sm:text-sm">意见反馈 / 内容纠错</button>
           <button id="contactTabPartner" type="button" data-contact-tab="partner" class="contact-tab-btn arcade-btn h-10 text-xs sm:text-sm">商务合作 / 厂商入驻</button>
         </div>
-
-        <div id="contactChannelHint" class="rounded-2xl bg-[#F8FAFC] border border-black/[0.07] px-3.5 py-2.5 text-xs text-[#424245] leading-relaxed"></div>
 
         <div class="space-y-3">
           <div>
@@ -2403,10 +2397,10 @@
           </div>
         </div>
 
-        <div class="flex flex-wrap items-center justify-end gap-2.5 pt-1">
-          <button id="copyContactPayloadBtn" type="button" class="arcade-btn px-4 py-2 text-xs sm:text-sm">一键复制内容</button>
-          <a id="mailtoContactBtn" href="#" class="hidden arcade-btn px-4 py-2 text-xs sm:text-sm no-underline">通过邮件发送</a>
-          <a id="openContactFormLinkBtn" href="https://github.com/zhaiwengfc/a1-1/issues/new" target="_blank" rel="noopener noreferrer" class="arcade-btn px-4 py-2 text-xs sm:text-sm no-underline">前往在线表单提交</a>
+        <div id="contactSubmitStatus" class="hidden rounded-xl px-3.5 py-2 text-xs font-semibold border"></div>
+
+        <div class="flex items-center justify-end pt-1">
+          <button id="submitPortalContactBtn" type="button" class="arcade-btn px-7 py-2.5 text-xs sm:text-sm font-bold bg-[#1D1D1F] text-white border-[#1D1D1F]">提交</button>
         </div>
       </div>
     </div>
@@ -2543,13 +2537,10 @@
     };
 
     function renderPortalContactModal() {
-      const cfg = (AF1_PORTAL_CONFIG && AF1_PORTAL_CONFIG.contact) || {};
       const tabFb = document.getElementById('contactTabFeedback');
       const tabPt = document.getElementById('contactTabPartner');
-      const hintEl = document.getElementById('contactChannelHint');
       const selectEl = document.getElementById('contactTopicSelect');
-      const mailBtn = document.getElementById('mailtoContactBtn');
-      const formBtn = document.getElementById('openContactFormLinkBtn');
+      const statusEl = document.getElementById('contactSubmitStatus');
       if (!selectEl) return;
 
       if (tabFb) tabFb.classList.toggle('is-active', activeContactTab === 'feedback');
@@ -2557,45 +2548,26 @@
 
       const topics = CONTACT_TOPICS[activeContactTab] || CONTACT_TOPICS.feedback;
       selectEl.innerHTML = topics.map(t => `<option value="${t}">${t}</option>`).join('');
-
-      const extraContact = [
-        cfg.contactEmail ? `联系邮箱：${cfg.contactEmail}` : '',
-        cfg.wechatOrOfficial ? `官方微信/公众号：${cfg.wechatOrOfficial}` : ''
-      ].filter(Boolean).join(' ｜ ');
-
-      if (hintEl) {
-        const baseDesc = activeContactTab === 'partner'
-          ? '欢迎低空整机厂商、供应链企业、赛事主办方与行业机构联系入驻或共建内容。'
-          : '发现资讯信源更新、机型参数勘误或交互体验问题，欢迎随时提交给我们改进。';
-        hintEl.textContent = extraContact ? `${baseDesc}（${extraContact}）` : baseDesc;
-      }
-
-      if (mailBtn) {
-        if (cfg.contactEmail) {
-          mailBtn.classList.remove('hidden');
-        } else {
-          mailBtn.classList.add('hidden');
-        }
-      }
-      if (formBtn) {
-        formBtn.href = activeContactTab === 'partner'
-          ? (cfg.partnerFormUrl || 'https://github.com/zhaiwengfc/a1-1/issues/new?labels=cooperation')
-          : (cfg.feedbackFormUrl || 'https://github.com/zhaiwengfc/a1-1/issues/new?labels=feedback');
+      if (statusEl) {
+        statusEl.classList.add('hidden');
+        statusEl.textContent = '';
       }
     }
 
-    function buildContactPayloadText() {
-      const topic = (document.getElementById('contactTopicSelect') || {}).value || '';
-      const msg = ((document.getElementById('contactMessageInput') || {}).value || '').trim();
-      const info = ((document.getElementById('contactInfoInput') || {}).value || '').trim();
-      const kind = activeContactTab === 'partner' ? '商务与厂商合作' : '意见反馈/纠错';
-      return [
-        `【AF1 门户 · ${kind}】`,
-        `主题：${topic}`,
-        `当前板块：${state.activeModule || 'low-altitude'}`,
-        `内容说明：${msg || '（未填写）'}`,
-        `联系方式：${info || '（未填写）'}`
-      ].join('\n');
+    function setContactSubmitStatus(msg, tone) {
+      const el = document.getElementById('contactSubmitStatus');
+      if (!el) return;
+      if (!msg) {
+        el.classList.add('hidden');
+        el.textContent = '';
+        return;
+      }
+      el.textContent = msg;
+      el.className = 'rounded-xl px-3.5 py-2 text-xs font-semibold border ' + (
+        tone === 'success'
+          ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
+          : 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]'
+      );
     }
 
     function openPortalContactModal(tab = 'feedback') {
@@ -2617,17 +2589,76 @@
       }
     }
 
+    async function handleSubmitPortalContact() {
+      const topic = (document.getElementById('contactTopicSelect') || {}).value || '';
+      const msgEl = document.getElementById('contactMessageInput');
+      const infoEl = document.getElementById('contactInfoInput');
+      const submitBtn = document.getElementById('submitPortalContactBtn');
+      const msg = ((msgEl && msgEl.value) || '').trim();
+      const info = ((infoEl && infoEl.value) || '').trim();
+
+      if (msg.length < 4) {
+        setContactSubmitStatus('请先填写至少 4 个字的具体说明再提交', 'error');
+        if (msgEl) msgEl.focus();
+        return;
+      }
+
+      const authCfg = window.AF1_AUTH_CONFIG || {};
+      const sbUrl = authCfg.supabaseUrl || 'https://zgozeelpzkmirhmutmrp.supabase.co';
+      const sbKey = authCfg.supabasePublishableKey || 'sb_publishable_0vqDKkmbCHc3A5GsQR7BPQ_rClCrHse';
+      const curUser = (window.AF1Auth && typeof window.AF1Auth.getCurrentUser === 'function')
+        ? window.AF1Auth.getCurrentUser()
+        : null;
+
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = '提交中...';
+      }
+      setContactSubmitStatus('', 'success');
+
+      try {
+        const res = await fetch(`${sbUrl}/rest/v1/af1_feedback_submissions`, {
+          method: 'POST',
+          headers: {
+            apikey: sbKey,
+            'Content-Type': 'application/json',
+            Prefer: 'return=minimal'
+          },
+          body: JSON.stringify({
+            kind: activeContactTab === 'partner' ? 'partner' : 'feedback',
+            topic,
+            message: msg,
+            contact_info: info,
+            active_module: (typeof state !== 'undefined' && state.activeModule) ? state.activeModule : 'low-altitude',
+            user_email: (curUser && curUser.type === 'email') ? curUser.account : ''
+          })
+        });
+        if (!res.ok) {
+          throw new Error('HTTP ' + res.status);
+        }
+        if (msgEl) msgEl.value = '';
+        if (infoEl) infoEl.value = '';
+        setContactSubmitStatus('提交成功，我们已收到您的信息！', 'success');
+        showToast('提交成功，感谢您的反馈与支持');
+        trackPortalEvent('contact_submit', activeContactTab);
+        setTimeout(() => closePortalContactModal(), 1200);
+      } catch (err) {
+        setContactSubmitStatus('提交失败，请检查网络或确认 Supabase 反馈表已创建后重试', 'error');
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = '提交';
+        }
+      }
+    }
+
     function initPortalContactHandlers() {
-      const openFb = document.getElementById('openFeedbackBtn');
-      const openPt = document.getElementById('openPartnerBtn');
+      const floatBtn = document.getElementById('floatingContactBtn');
       const closeBtn = document.getElementById('closePortalContactBtn');
       const modal = document.getElementById('portalContactModal');
-      const copyBtn = document.getElementById('copyContactPayloadBtn');
-      const mailBtn = document.getElementById('mailtoContactBtn');
-      const formBtn = document.getElementById('openContactFormLinkBtn');
+      const submitBtn = document.getElementById('submitPortalContactBtn');
 
-      if (openFb) openFb.addEventListener('click', () => openPortalContactModal('feedback'));
-      if (openPt) openPt.addEventListener('click', () => openPortalContactModal('partner'));
+      if (floatBtn) floatBtn.addEventListener('click', () => openPortalContactModal('feedback'));
       if (closeBtn) closeBtn.addEventListener('click', closePortalContactModal);
       if (modal) {
         modal.addEventListener('click', (e) => {
@@ -2640,50 +2671,10 @@
           renderPortalContactModal();
         });
       });
-      if (copyBtn) {
-        copyBtn.addEventListener('click', () => {
-          const text = buildContactPayloadText();
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(text).then(() => showToast('已复制提交内容，可直接粘贴发送')).catch(() => showToast('请手动复制内容'));
-          } else {
-            showToast('已整理内容，请点击在线表单提交');
-          }
-          trackPortalEvent('contact_copy', activeContactTab);
-        });
-      }
-      if (mailBtn) {
-        mailBtn.addEventListener('click', () => {
-          const cfg = (AF1_PORTAL_CONFIG && AF1_PORTAL_CONFIG.contact) || {};
-          if (!cfg.contactEmail) return;
-          const topic = (document.getElementById('contactTopicSelect') || {}).value || 'AF1 门户联系';
-          const body = buildContactPayloadText();
-          mailBtn.href = `mailto:${encodeURIComponent(cfg.contactEmail)}?subject=${encodeURIComponent('[AF1] ' + topic)}&body=${encodeURIComponent(body)}`;
-          trackPortalEvent('contact_mailto', activeContactTab);
-        });
-      }
-      if (formBtn) {
-        formBtn.addEventListener('click', () => {
-          const cfg = (AF1_PORTAL_CONFIG && AF1_PORTAL_CONFIG.contact) || {};
-          const baseUrl = activeContactTab === 'partner'
-            ? (cfg.partnerFormUrl || 'https://github.com/zhaiwengfc/a1-1/issues/new?labels=cooperation')
-            : (cfg.feedbackFormUrl || 'https://github.com/zhaiwengfc/a1-1/issues/new?labels=feedback');
-          if (baseUrl.includes('github.com/') && baseUrl.includes('/issues/new')) {
-            const topic = (document.getElementById('contactTopicSelect') || {}).value || '';
-            const sep = baseUrl.includes('?') ? '&' : '?';
-            formBtn.href = `${baseUrl}${sep}title=${encodeURIComponent('[AF1] ' + topic)}&body=${encodeURIComponent(buildContactPayloadText())}`;
-          } else {
-            formBtn.href = baseUrl;
-          }
-          trackPortalEvent('contact_form_open', activeContactTab);
-        });
+      if (submitBtn) {
+        submitBtn.addEventListener('click', handleSubmitPortalContact);
       }
     }
-
-    // 0. 交互音效引擎（支持一键静音切换，与 AF1 游戏板块全局同步）
-    let soundEnabled = true;
-    window.soundEnabled = soundEnabled;
-    let audioCtx = null;
-    let heroShowcase = null;
 
     function playArcadeSound(type = 'press') {
       if (!soundEnabled) return;
@@ -2810,8 +2801,8 @@
     "accentBadge": "bg-[#18181B] text-white border border-[#09090B] font-semibold",
     "priceText": "text-[#18181B]",
     "mutedText": "text-[#6E6E73]",
-    "buyBtnClass": "arcade-btn bg-[#18181B] hover:bg-[#27272A] text-white !border-[#18181B] !shadow-[0_3.5px_0_#09090B,0_5px_12px_rgba(24,24,27,0.22)] active:!shadow-[0_0.5px_0_#09090B]",
-    "pkgActive": "bg-[#F4F4F5] !border-[#18181B] !shadow-[0_4px_0_#09090B,0_6px_14px_rgba(24,24,27,0.16)] text-[#09090B]"
+    "buyBtnClass": "arcade-btn bg-[#18181B] hover:bg-[#27272A] text-white !border-[#18181B] !shadow-[0_5px_12px_rgba(24,24,27,0.22)] active:!shadow-[0_2px_6px_rgba(15,23,42,0.08)]",
+    "pkgActive": "bg-[#F4F4F5] !border-[#18181B] !shadow-[0_6px_14px_rgba(24,24,27,0.16)] text-[#09090B]"
   },
   "autel": {
     "brandTitle": "Autel 道通炽焰橙与纯白风",
@@ -2822,8 +2813,8 @@
     "accentBadge": "bg-[#FFEDD5] text-[#9A3412] border border-[#FED7AA] font-semibold",
     "priceText": "text-[#C2410C]",
     "mutedText": "text-[#6E6E73]",
-    "buyBtnClass": "arcade-btn bg-[#FFEDD5] hover:bg-[#FED7AA] text-[#9A3412] !border-[#F97316] !shadow-[0_3.5px_0_#EA580C,0_5px_12px_rgba(234,88,12,0.16)] active:!shadow-[0_0.5px_0_#EA580C]",
-    "pkgActive": "bg-[#FFF7ED] !border-[#F97316] !shadow-[0_4px_0_#EA580C,0_6px_14px_rgba(249,115,22,0.16)] text-[#1D1D1F]"
+    "buyBtnClass": "arcade-btn bg-[#FFEDD5] hover:bg-[#FED7AA] text-[#9A3412] !border-[#F97316] !shadow-[0_5px_12px_rgba(234,88,12,0.16)] active:!shadow-[0_2px_6px_rgba(15,23,42,0.08)]",
+    "pkgActive": "bg-[#FFF7ED] !border-[#F97316] !shadow-[0_6px_14px_rgba(249,115,22,0.16)] text-[#1D1D1F]"
   },
   "xag": {
     "brandTitle": "XAG 极飞朱砂红与纯白风",
@@ -2834,8 +2825,8 @@
     "accentBadge": "bg-[#FEE2E2] text-[#991B1B] border border-[#FECACA] font-semibold",
     "priceText": "text-[#B91C1C]",
     "mutedText": "text-[#6E6E73]",
-    "buyBtnClass": "arcade-btn bg-[#FEE2E2] hover:bg-[#FECACA] text-[#991B1B] !border-[#EF4444] !shadow-[0_3.5px_0_#DC2626,0_5px_12px_rgba(220,38,38,0.16)] active:!shadow-[0_0.5px_0_#DC2626]",
-    "pkgActive": "bg-[#FEF2F2] !border-[#EF4444] !shadow-[0_4px_0_#DC2626,0_6px_14px_rgba(239,68,68,0.16)] text-[#1D1D1F]"
+    "buyBtnClass": "arcade-btn bg-[#FEE2E2] hover:bg-[#FECACA] text-[#991B1B] !border-[#EF4444] !shadow-[0_5px_12px_rgba(220,38,38,0.16)] active:!shadow-[0_2px_6px_rgba(15,23,42,0.08)]",
+    "pkgActive": "bg-[#FEF2F2] !border-[#EF4444] !shadow-[0_6px_14px_rgba(239,68,68,0.16)] text-[#1D1D1F]"
   },
   "jouav": {
     "brandTitle": "JOUAV 纵横航空赤铜与纯白风",
@@ -2846,8 +2837,8 @@
     "accentBadge": "bg-[#F5E6D3] text-[#6B3410] border border-[#DFBE99] font-semibold",
     "priceText": "text-[#8C4A19]",
     "mutedText": "text-[#6E6E73]",
-    "buyBtnClass": "arcade-btn bg-[#F5E6D3] hover:bg-[#EAD2B5] text-[#6B3410] !border-[#B87333] !shadow-[0_3.5px_0_#8C4A19,0_5px_12px_rgba(140,74,25,0.16)] active:!shadow-[0_0.5px_0_#8C4A19]",
-    "pkgActive": "bg-[#FBF6F0] !border-[#B87333] !shadow-[0_4px_0_#8C4A19,0_6px_14px_rgba(184,115,51,0.16)] text-[#1D1D1F]"
+    "buyBtnClass": "arcade-btn bg-[#F5E6D3] hover:bg-[#EAD2B5] text-[#6B3410] !border-[#B87333] !shadow-[0_5px_12px_rgba(140,74,25,0.16)] active:!shadow-[0_2px_6px_rgba(15,23,42,0.08)]",
+    "pkgActive": "bg-[#FBF6F0] !border-[#B87333] !shadow-[0_6px_14px_rgba(184,115,51,0.16)] text-[#1D1D1F]"
   },
   "ehang": {
     "brandTitle": "EHang 亿航冰川青与纯白风",
@@ -2858,8 +2849,8 @@
     "accentBadge": "bg-[#CFFAFE] text-[#155E75] border border-[#A5F3FC] font-semibold",
     "priceText": "text-[#0E7490]",
     "mutedText": "text-[#6E6E73]",
-    "buyBtnClass": "arcade-btn bg-[#CFFAFE] hover:bg-[#A5F3FC] text-[#155E75] !border-[#06B6D4] !shadow-[0_3.5px_0_#0891B2,0_5px_12px_rgba(8,145,178,0.16)] active:!shadow-[0_0.5px_0_#0891B2]",
-    "pkgActive": "bg-[#ECFEFF] !border-[#06B6D4] !shadow-[0_4px_0_#0891B2,0_6px_14px_rgba(6,182,212,0.16)] text-[#1D1D1F]"
+    "buyBtnClass": "arcade-btn bg-[#CFFAFE] hover:bg-[#A5F3FC] text-[#155E75] !border-[#06B6D4] !shadow-[0_5px_12px_rgba(8,145,178,0.16)] active:!shadow-[0_2px_6px_rgba(15,23,42,0.08)]",
+    "pkgActive": "bg-[#ECFEFF] !border-[#06B6D4] !shadow-[0_6px_14px_rgba(6,182,212,0.16)] text-[#1D1D1F]"
   },
   "xpeng": {
     "brandTitle": "AeroHT 小鹏汇天青柠鲜绿与纯白风",
@@ -2870,8 +2861,8 @@
     "accentBadge": "bg-[#ECFCCB] text-[#3F6212] border border-[#BEF264] font-semibold",
     "priceText": "text-[#4D7C0F]",
     "mutedText": "text-[#6E6E73]",
-    "buyBtnClass": "arcade-btn bg-[#ECFCCB] hover:bg-[#D9F99D] text-[#3F6212] !border-[#84CC16] !shadow-[0_3.5px_0_#65A30D,0_5px_12px_rgba(101,163,13,0.16)] active:!shadow-[0_0.5px_0_#65A30D]",
-    "pkgActive": "bg-[#F7FEE7] !border-[#84CC16] !shadow-[0_4px_0_#65A30D,0_6px_14px_rgba(132,204,22,0.16)] text-[#1D1D1F]"
+    "buyBtnClass": "arcade-btn bg-[#ECFCCB] hover:bg-[#D9F99D] text-[#3F6212] !border-[#84CC16] !shadow-[0_5px_12px_rgba(101,163,13,0.16)] active:!shadow-[0_2px_6px_rgba(15,23,42,0.08)]",
+    "pkgActive": "bg-[#F7FEE7] !border-[#84CC16] !shadow-[0_6px_14px_rgba(132,204,22,0.16)] text-[#1D1D1F]"
   },
   "autoflight": {
     "brandTitle": "AutoFlight 峰飞航空深翡翠绿与纯白风",
@@ -2882,8 +2873,8 @@
     "accentBadge": "bg-[#D1FAE5] text-[#065F46] border border-[#A7F3D0] font-semibold",
     "priceText": "text-[#047857]",
     "mutedText": "text-[#6E6E73]",
-    "buyBtnClass": "arcade-btn bg-[#D1FAE5] hover:bg-[#A7F3D0] text-[#065F46] !border-[#059669] !shadow-[0_3.5px_0_#047857,0_5px_12px_rgba(4,120,87,0.16)] active:!shadow-[0_0.5px_0_#047857]",
-    "pkgActive": "bg-[#ECFDF5] !border-[#059669] !shadow-[0_4px_0_#047857,0_6px_14px_rgba(5,150,105,0.16)] text-[#1D1D1F]"
+    "buyBtnClass": "arcade-btn bg-[#D1FAE5] hover:bg-[#A7F3D0] text-[#065F46] !border-[#059669] !shadow-[0_5px_12px_rgba(4,120,87,0.16)] active:!shadow-[0_2px_6px_rgba(15,23,42,0.08)]",
+    "pkgActive": "bg-[#ECFDF5] !border-[#059669] !shadow-[0_6px_14px_rgba(5,150,105,0.16)] text-[#1D1D1F]"
   },
   "aerofugia": {
     "brandTitle": "Aerofugia 沃飞长空玫瑰洋红与纯白风",
@@ -2894,8 +2885,8 @@
     "accentBadge": "bg-[#FCE7F3] text-[#9D174D] border border-[#FBCFE8] font-semibold",
     "priceText": "text-[#BE185D]",
     "mutedText": "text-[#6E6E73]",
-    "buyBtnClass": "arcade-btn bg-[#FCE7F3] hover:bg-[#FBCFE8] text-[#9D174D] !border-[#EC4899] !shadow-[0_3.5px_0_#DB2777,0_5px_12px_rgba(219,39,119,0.16)] active:!shadow-[0_0.5px_0_#DB2777]",
-    "pkgActive": "bg-[#FDF2F8] !border-[#EC4899] !shadow-[0_4px_0_#DB2777,0_6px_14px_rgba(236,72,153,0.16)] text-[#1D1D1F]"
+    "buyBtnClass": "arcade-btn bg-[#FCE7F3] hover:bg-[#FBCFE8] text-[#9D174D] !border-[#EC4899] !shadow-[0_5px_12px_rgba(219,39,119,0.16)] active:!shadow-[0_2px_6px_rgba(15,23,42,0.08)]",
+    "pkgActive": "bg-[#FDF2F8] !border-[#EC4899] !shadow-[0_6px_14px_rgba(236,72,153,0.16)] text-[#1D1D1F]"
   },
   "antigravity": {
     "brandTitle": "Antigravity 影翎暮光蓝与纯白风",
@@ -2906,8 +2897,8 @@
     "accentBadge": "bg-[#E0E7FF] text-[#312E81] border border-[#C7D2FE] font-semibold",
     "priceText": "text-[#4338CA]",
     "mutedText": "text-[#6E6E73]",
-    "buyBtnClass": "arcade-btn bg-[#E0E7FF] hover:bg-[#C7D2FE] text-[#312E81] !border-[#6366F1] !shadow-[0_3.5px_0_#4338CA,0_5px_12px_rgba(67,56,202,0.16)] active:!shadow-[0_0.5px_0_#4338CA]",
-    "pkgActive": "bg-[#EEF2FF] !border-[#6366F1] !shadow-[0_4px_0_#4338CA,0_6px_14px_rgba(99,102,241,0.16)] text-[#1D1D1F]"
+    "buyBtnClass": "arcade-btn bg-[#E0E7FF] hover:bg-[#C7D2FE] text-[#312E81] !border-[#6366F1] !shadow-[0_5px_12px_rgba(67,56,202,0.16)] active:!shadow-[0_2px_6px_rgba(15,23,42,0.08)]",
+    "pkgActive": "bg-[#EEF2FF] !border-[#6366F1] !shadow-[0_6px_14px_rgba(99,102,241,0.16)] text-[#1D1D1F]"
   }
 };
 
