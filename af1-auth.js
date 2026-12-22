@@ -453,6 +453,17 @@
   async function handleAuthCallbackHashIfPresent() {
     if (!CLOUD_ENABLED) return false;
     const rawHash = window.location.hash || '';
+    if (rawHash.includes('error_code=') || rawHash.includes('error=')) {
+      const errParams = new URLSearchParams(rawHash.replace(/^#/, ''));
+      const errCode = errParams.get('error_code') || errParams.get('error') || '';
+      const errDesc = errParams.get('error_description') || '';
+      try {
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      } catch (e) {}
+      openAuthModal();
+      showInlineMessage('auth', translateSupabaseError(errCode + ' ' + errDesc) + '（如使用 Outlook 等邮箱，链接可能被安全扫描提前消费，可重新发送或配置自定义 SMTP 改用 6 位验证码）', 'error');
+      return false;
+    }
     if (!rawHash.includes('access_token=')) return false;
     const params = new URLSearchParams(rawHash.replace(/^#/, ''));
     const accessToken = params.get('access_token');
@@ -1057,12 +1068,12 @@
         sendBtn.textContent = '发送中...';
       }
       try {
-        await sbAuthFetch('/auth/v1/otp', {
+        const otpRedirect = encodeURIComponent(CFG.siteUrl);
+        await sbAuthFetch(`/auth/v1/otp?redirect_to=${otpRedirect}`, {
           method: 'POST',
           body: JSON.stringify({
             email,
-            create_user: true,
-            email_redirect_to: CFG.siteUrl
+            create_user: true
           })
         });
         showInlineMessage('auth', '登录邮件已发送！请前往邮箱点击登录链接（或输入邮件中的 6 位验证码），点击链接后会自动跳回本站并登录。', 'success');
@@ -1148,12 +1159,12 @@
         }
         setBusy(true);
         try {
-          const data = await sbAuthFetch('/auth/v1/signup', {
+          const signupRedirect = encodeURIComponent(CFG.siteUrl);
+          const data = await sbAuthFetch(`/auth/v1/signup?redirect_to=${signupRedirect}`, {
             method: 'POST',
             body: JSON.stringify({
               email,
-              password: pwd,
-              options: { emailRedirectTo: CFG.siteUrl }
+              password: pwd
             })
           });
           if (data && data.access_token && data.user) {

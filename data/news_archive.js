@@ -1,18 +1,252 @@
-window.AF1_NEWS_ARCHIVE = {
+window.A1_NEWS_ARCHIVE = {
   "meta": {
-    "lastUpdatedDate": "2026-12-21",
-    "lastCrawlSlot": "2026-12-21 07:00 CST",
-    "lastNewsroomSlot": "2026-12-21 09:00 CST",
-    "topCategoryToday": "policy",
+    "lastUpdatedDate": "2026-12-22",
+    "lastCrawlSlot": "2026-12-22 07:00 CST",
+    "lastNewsroomSlot": "2026-12-22 09:00 CST",
+    "topCategoryToday": "product",
     "categoryImportanceScores": {
-      "policy": 94,
-      "product": 92,
-      "supply": 91,
-      "competition": 88
+      "product": 95,
+      "supply": 93,
+      "policy": 91,
+      "competition": 89
     },
-    "totalArticles": 203
+    "totalArticles": 208
   },
   "articles": [
+    {
+      "id": "a1-newsroom-20261222-0900",
+      "title": "意航同时押注Archer与Vertical、宁德时代350Wh/kg凝聚态电池上机：全球低空告别“概念单恋”，进入“多线下注与真收入大考”",
+      "category": "product",
+      "date": "2026-12-22",
+      "publishTime": "09:00",
+      "source": "AF1新闻部",
+      "isOfficial": true,
+      "isNewsroomDaily": true,
+      "importance": 95,
+      "readTime": "4分钟",
+      "tags": [
+        "AF1新闻部",
+        "Vertical Aerospace",
+        "ITA Airways",
+        "凝聚态电池"
+      ],
+      "summary": "今日【产品发布】以95分居四大栏目之首：意大利航空（ITA Airways）继今年牵手Archer Midnight后再签英国Vertical Aerospace Valo，展示传统航司“不押单宝”的冷峻策略；同日峰飞V5000 Matrix搭载宁德时代350Wh/kg凝聚态电池的细节引海外关注，而国内9天5板的峨眉山A自曝无人机转运收入仅15.5万元，给资本市场泼下清醒冷水。",
+      "body": [
+        "当传统国家航空公司开始像对冲基金一样同时签下两家eVTOL整机厂时，说明低空赛场真正的残酷阶段已经到了：没有谁再为PPT里的“唯一救世主”买单，航司只认准时取证、载重达标和算得平的票价。",
+        "据Aerospace Global News于12月21日报道，隶属汉莎航空集团的意大利航空（ITA Airways）与英国Vertical Aerospace签署谅解备忘录，联合评估Valo机型在意大利的机场接驳与区域航线商业化。值得注意的是，就在今年早些时候，意航才刚刚和美国Archer Aviation签下类似协议（主打Midnight机型罗马菲乌米奇诺机场至市区10分钟接驳）。Valo采用1飞手+4座（可扩展至6座）设计，纯电目标航程160公里、巡航240公里/小时，同时也在推进混动增程版，并瞄准英国CAA与欧盟EASA最高安全等级SC-VTOL Category Enhanced同步取证，目前在手意向订单约1500架。",
+        "航司两头下注，供应链端则在拼命突破物理极限。澳洲新能源媒体The Driven于12月21日聚焦中国峰飞航空刚在珠海航展亮相的5吨级载人eVTOL V5000 Matrix：最大起飞重量5700公斤、可载1飞手+9名乘客，纯电版航程250公里、混动版达1500公里，垂直起飞瞬时电池功率超过1500千瓦——相当于两台F1赛车全速输出。支撑这头“空中巨兽”起降的核心，正是宁德时代提供的航空级凝聚态电池系统，单体能量密度达350Wh/kg，兼顾高功率爆发与热管理安全。",
+        "把目光拉回A股与监管端，冰火两重天同样醒目。12月21日，此前9天5板的峨眉山A发布股票交易异动公告，坦白公司低空经济业务仍处初步实践阶段，今年前三季度无人机转运货物管理服务收入仅约15.5万元；而在香港，《文汇报》12月22日报道Esri中国（香港）CEO徐开源直言，香港高楼密集且限高300呎，超视距飞行（BVLOS）单靠机载避障远远不够，必须依托政府三维数码地图与GIS构建动态无人机交通管理系统，并尽快补齐超150公斤重型无人机的法规边界。",
+        "AF1新闻部认为，过去二十四小时的四条线索拼出了一张极清晰的2027年行业底图：在欧洲，传统航司用“多线联姻”倒逼eVTOL加快适航；在供应链，高能量密度电池正在重塑大型机型的航程天花板；在资本市场，15.5万元的真实财报数字正在挤干纯概念泡沫。低空经济不需要更多热搜涨停板，需要的是能飞过高楼、扛住审定、且真正收进真金白银的商业闭环。"
+      ],
+      "sources": [
+        {
+          "title": "Aerospace Global News：ITA Airways partners with Vertical on Italian air taxis",
+          "url": "https://aerospaceglobalnews.com/news/ita-airways-vertical-air-taxis-evtol/"
+        },
+        {
+          "title": "The Driven：AutoFlight V5000 Matrix debuts with 250km range and condensed CATL batteries",
+          "url": "https://thedriven.io/2026/12/21/chinese-electric-vertical-take-off-and-landing-aircraft-debuts-with-250km-range-and-condensed-catl-batteries/"
+        },
+        {
+          "title": "每日经济新闻：9天5板峨眉山A披露前三季度无人机转运管理服务收入约15.5万元",
+          "url": "https://www.mrjjxw.com/articles/2026-12-21/4683733.html"
+        },
+        {
+          "title": "香港文匯報：發展低空經濟關鍵：安全永遠第一",
+          "url": "https://www.wenweipo.com/a/202612/22/AP6b2992b1e4b028ec0198f8fa.html"
+        }
+      ],
+      "creativeWidget": {
+        "type": "A1_SANDTABLE",
+        "badge": "AF1新闻部专题图解",
+        "title": "航司双押eVTOL × 350Wh/kg电池 × 15.5万真收入大考",
+        "tabs": [
+          {
+            "id": "arena",
+            "label": "三维战力积分擂台",
+            "items": [
+              {
+                "name": "ITA Airways 继 Archer 后再签 Vertical Valo（纯电+混动双评估）",
+                "score": 95,
+                "tag": "航司双押",
+                "detail": "传统国家航司拒绝把赌注押在单一机型上，Valo手握约1500架意向订单并冲刺SC-VTOL增强级双证。"
+              },
+              {
+                "name": "峰飞 V5000 Matrix 搭载宁德时代 350Wh/kg 凝聚态电池系统",
+                "score": 93,
+                "tag": "硬核能源",
+                "detail": "5700kg起飞重量、1500kW瞬时垂直起飞功率，纯电250km/混动1500km直指主流轻中型直升机市场。"
+              },
+              {
+                "name": "香港三维GIS空域治理建言 & 2026无人机竞速世界杯澳门站闭幕",
+                "score": 90,
+                "tag": "空域与赛事",
+                "detail": "超视距运行急需动态UTM与150kg以上重型法规补位；F9U国际赛事在大湾区持续孵化高水平飞手。"
+              }
+            ]
+          },
+          {
+            "id": "debate",
+            "label": "正反方锋芒辩论台",
+            "proTitle": "多线结盟派：航司同时绑定美欧eVTOL是在为低空商用买“双保险”",
+            "proDesc": "机场接驳与区域短途需求已获验证，航司借MOU低成本测试纯电与混动两种路径，谁先拿EASA/CAA认证谁就先吃下意大利核心航网。",
+            "conTitle": "冷峻审视派：意向订单≠真实交付，资本市场必须挤干“15.5万收入”式的概念泡沫",
+            "conDesc": "无论是海外千架级MOU还是国内景区转运试点，现阶段营收体量依然极小，只有跨过适航与保险理赔关卡，规模化现金流才会真正到来。",
+            "a1Verdict": "AF1 研判：航司“多线签MOU”恰恰证明了适航落地前谁也没有绝对把握——对整机厂而言，真正能锁定排他性订单的筹码只有取证时间表和每座公里运维成本。"
+          },
+          {
+            "id": "guide",
+            "label": "四步实操通关推演",
+            "steps": [
+              {
+                "code": "01 · 评估航司与B端客户双轨采购逻辑",
+                "status": "破除幻想",
+                "tip": "认清MOU不等于锁定现金，整机厂需提前针对机场接驳（纯电）与区域长航（混动）准备差异化经济性模型。"
+              },
+              {
+                "code": "02 · 把电池热管理与瞬时放电冗余做透",
+                "status": "能源攻坚",
+                "tip": "对标V5000 Matrix超1500kW垂直起飞功率门槛，提前对接350Wh/kg级航空电池供应商做联合适航测试。"
+              },
+              {
+                "code": "03 · 用三维GIS空域数据打底再谈城市BVLOS",
+                "status": "空域合规",
+                "tip": "在深圳、香港等高密度城区试点前，优先接入政府三维数码地图与动态UTM航路评估工具。"
+              },
+              {
+                "code": "04 · 拒绝纯题材叙事，盯紧季度真营收指标",
+                "status": "价值甄别",
+                "tip": "投资与合作方应以无人机作业单价、有效飞行小时与真实回款额替代“概念公告”作为核心评估尺。"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "crawl-20261222-product",
+      "title": "意大利航空（ITA Airways）联手 Vertical Aerospace 评估 Valo 空中出租车网络，继牵手 Archer 后再落一子",
+      "category": "product",
+      "date": "2026-12-22",
+      "publishTime": "07:00",
+      "source": "Aerospace Global News",
+      "isOfficial": false,
+      "isNewsroomDaily": false,
+      "importance": 95,
+      "readTime": "2分钟",
+      "tags": [
+        "ITA Airways",
+        "Vertical Aerospace",
+        "Valo",
+        "eVTOL"
+      ],
+      "summary": "隶属汉莎航空集团的意大利航空与英国Vertical Aerospace签署备忘录，评估纯电与混动版Valo在机场接驳及区域航线的商用潜力，系其继Archer之后年内第二份eVTOL合作。",
+      "body": [
+        "据 Aerospace Global News 12月21日报道，意大利国家航空公司 ITA Airways 与英国 Vertical Aerospace 签署谅解备忘录，共同研究在意大利市场部署电动及混动版 Valo 空中出租车服务。",
+        "双方将评估机场接驳与更长距离区域航线的商业可行性、客舱需求及潜在试点项目。Valo 设计为 1 名飞行员搭载 4 名乘客（可拓展至 6 座），纯电版目标航程 160 公里、巡航速度 240 公里/小时，行李舱可容纳 6 个登机箱与 6 个托运行李箱，并同步推进混动版本。",
+        "Vertical 计划在英国 CAA 与欧盟 EASA 的 SC-VTOL Category Enhanced 最高安全标准下完成同步适航认证，目前拥有约 1,500 架意向订单（包括美国航空、日本航空等）。"
+      ],
+      "sources": [
+        {
+          "title": "Aerospace Global News：ITA Airways partners with Vertical on Italian air taxis",
+          "url": "https://aerospaceglobalnews.com/news/ita-airways-vertical-air-taxis-evtol/"
+        }
+      ]
+    },
+    {
+      "id": "crawl-20261222-supply",
+      "title": "峰飞 5 吨级 V5000 Matrix 搭载宁德时代 350Wh/kg 凝聚态电池引海外关注；峨眉山A公告低空业务前三季度收入约 15.5 万元",
+      "category": "supply",
+      "date": "2026-12-22",
+      "publishTime": "07:00",
+      "source": "The Driven / 每日经济新闻",
+      "isOfficial": false,
+      "isNewsroomDaily": false,
+      "importance": 93,
+      "readTime": "2分钟",
+      "tags": [
+        "峰飞航空",
+        "宁德时代",
+        "凝聚态电池",
+        "供应链"
+      ],
+      "summary": "外媒详解峰飞V5000 Matrix动力系统：采用宁德时代350Wh/kg航空级凝聚态电池，支撑1500kW瞬时起飞功率；同日国内峨眉山A公告低空转运管理服务收入约15.5万元，提示概念风险。",
+      "body": [
+        "据 The Driven 12月21日报道，峰飞航空 5 吨级载人 eVTOL V5000 Matrix（最大起飞重量 5,700 公斤，1 飞手+9 乘客）提供 250 公里纯电版与 1,500 公里混动版，最高时速 280 公里/小时。",
+        "该机型垂直起飞阶段需超过 1,500 千瓦的瞬时电池功率，动力系统由宁德时代提供的航空级凝聚态电池支撑，单体能量密度达 350Wh/kg，具备高功率输出与专门热管理设计。",
+        "另据《每日经济新闻》12月21日报道，近期9天5板的峨眉山A（000888.SZ）发布异动公告称，公司低空经济业务尚处初步实践应用阶段，今年前三季度无人机转运货物管理服务收入约 15.5 万元，短期内不对业绩产生实质影响。"
+      ],
+      "sources": [
+        {
+          "title": "The Driven：AutoFlight V5000 Matrix debuts with 250km range and condensed CATL batteries",
+          "url": "https://thedriven.io/2026/12/21/chinese-electric-vertical-take-off-and-landing-aircraft-debuts-with-250km-range-and-condensed-catl-batteries/"
+        },
+        {
+          "title": "每日经济新闻：9天5板峨眉山A披露低空业务收入约15.5万元",
+          "url": "https://www.mrjjxw.com/articles/2026-12-21/4683733.html"
+        }
+      ]
+    },
+    {
+      "id": "crawl-20261222-policy",
+      "title": "香港低空经济热议高密度城区治理：需结合三维数码地图与 GIS 破题，补齐 150kg 以上重型无人机法规边界",
+      "category": "policy",
+      "date": "2026-12-22",
+      "publishTime": "07:00",
+      "source": "香港文匯報",
+      "isOfficial": false,
+      "isNewsroomDaily": false,
+      "importance": 91,
+      "readTime": "2分钟",
+      "tags": [
+        "香港低空经济",
+        "BVLOS",
+        "GIS空域管理",
+        "政策法规"
+      ],
+      "summary": "香港文汇报22日刊文指出，香港现行法规限高300呎且高楼密集，超视距飞行须借助政府三维数码地图与GIS构建动态UTM，并尽快明确超150公斤重型无人机法规边界。",
+      "body": [
+        "据《香港文汇报》12月22日报道，Esri中国（香港）CEO徐开源强调，发展低空经济安全永远第一。香港高楼林立、山多平地少，且现行法规限制无人机飞行高度不得高于 300 呎，涉及超视距操作（BVLOS）时单靠机载避障远远不够。",
+        "他建议将特区政府开放的三维数码地图与 GIS 空间分析深度融合，建立精准动态的无人机交通管理系统（UTM），在高楼夹缝中划出安全飞行走廊。",
+        "同时他指出，香港针对超过 150 公斤重型无人机的法规仍待完善，建议在规划北部都会区等新发展区时提前预留“低空经济走廊”、建筑物退缩空间及策略性升降点。"
+      ],
+      "sources": [
+        {
+          "title": "香港文匯報：發展低空經濟關鍵：安全永遠第一",
+          "url": "https://www.wenweipo.com/a/202612/22/AP6b2992b1e4b028ec0198f8fa.html"
+        }
+      ]
+    },
+    {
+      "id": "crawl-20261222-competition",
+      "title": "2026 无人机竞速世界杯（中国澳门站）暨澳门无人机科技创新精英赛圆满闭幕，中国小将林泳昊斩获双牌",
+      "category": "competition",
+      "date": "2026-12-22",
+      "publishTime": "07:00",
+      "source": "凤凰网海南",
+      "isOfficial": false,
+      "isNewsroomDaily": false,
+      "importance": 89,
+      "readTime": "2分钟",
+      "tags": [
+        "无人机竞速世界杯",
+        "F9U",
+        "澳门站",
+        "赛事"
+      ],
+      "summary": "为期五天的2026无人机竞速世界杯（中国澳门站）在澳门东亚运动会体育馆收官，法国Rousseau Kilian获公开组冠军，中国林泳昊获公开组亚军及青少年组冠军，中国选手包揽女子组前三。",
+      "body": [
+        "据凤凰网海南 12月21日报道，为期五天的 2026 无人机竞速世界杯（中国澳门站）暨澳门无人机科技创新精英赛在澳门东亚运动会体育馆落下帷幕。",
+        "比赛结果方面：公开组冠、亚、季军分别为 Rousseau Kilian（法国）、林泳昊（中国）、Platon Cheremnykh（俄罗斯）；青少年组冠、亚、季军分别为林泳昊（中国）、Platon Cheremnykh（俄罗斯）、Artem Manapov（俄罗斯）；女子组前三则由中国选手包揽（虞恩宁、孙瑶、魏爅冉）。",
+        "国家体育总局航管中心相关负责人表示，赛事有效推动了无人机竞速（F9U）项目在澳门的普及，为粤港澳大湾区航空体育文化交流注入新动能。"
+      ],
+      "sources": [
+        {
+          "title": "凤凰网海南：2026无人机竞速世界杯（中国澳门站）圆满闭幕",
+          "url": "https://hainan.ifeng.com/c/8z2Rs7xCznj"
+        }
+      ]
+    },
     {
       "id": "a1-newsroom-20261221-0900",
       "title": "民航局五项标准征求意见、湖南首台500公斤“空中皮卡”送审、Horizon扩招适航师：低空赛场开始“拼规矩与硬工时”",
