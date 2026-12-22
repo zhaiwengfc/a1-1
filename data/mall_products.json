@@ -1,7 +1,7 @@
 {
   "meta": {
     "moduleName": "A1 · 02 空中商城",
-    "lastUpdatedDate": "2026-12-21",
+    "lastUpdatedDate": "2026-12-22",
     "totalProducts": 21,
     "partnerBrands": [
       "DJI 大疆",
@@ -13,7 +13,8 @@
       "峰飞航空 AutoFlight",
       "沃飞长空 Aerofugia",
       "影翎 Antigravity"
-    ]
+    ],
+    "latestMarketSignal": "25秒极速换电开启低空新基建 大疆机场4正式发布 - 紫牛新闻"
   },
   "products": [
     {
@@ -91,7 +92,7 @@
           "url": "https://se-cdn.djiits.com/tpc/uploads/spu/cover/be56c49e74ff1f62dd403ee3a4986586@ultra.png"
         }
       ],
-      "lastVerifiedDate": "2026-12-21"
+      "lastVerifiedDate": "2026-12-22"
     },
     {
       "id": "antigravity-a1",
@@ -173,7 +174,7 @@
           "url": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20640%20400%22%3E%0A%20%20%3Crect%20width%3D%22640%22%20height%3D%22400%22%20rx%3D%2224%22%20fill%3D%22%23F8FAFC%22/%3E%0A%20%20%3Ccircle%20cx%3D%22320%22%20cy%3D%22185%22%20r%3D%2295%22%20fill%3D%22%237C3AED%22%20fill-opacity%3D%220.10%22/%3E%0A%20%20%3Cpath%20d%3D%22M190%20190%20L320%20140%20L450%20190%20L320%20218%20Z%22%20fill%3D%22%237C3AED%22%20fill-opacity%3D%220.22%22%20stroke%3D%22%237C3AED%22%20stroke-width%3D%225%22%20stroke-linejoin%3D%22round%22/%3E%0A%20%20%3Ccircle%20cx%3D%22215%22%20cy%3D%22160%22%20r%3D%2224%22%20fill%3D%22none%22%20stroke%3D%22%237C3AED%22%20stroke-width%3D%225%22/%3E%0A%20%20%3Ccircle%20cx%3D%22425%22%20cy%3D%22160%22%20r%3D%2224%22%20fill%3D%22none%22%20stroke%3D%22%237C3AED%22%20stroke-width%3D%225%22/%3E%0A%20%20%3Ccircle%20cx%3D%22235%22%20cy%3D%22222%22%20r%3D%2220%22%20fill%3D%22none%22%20stroke%3D%22%237C3AED%22%20stroke-width%3D%225%22/%3E%0A%20%20%3Ccircle%20cx%3D%22405%22%20cy%3D%22222%22%20r%3D%2220%22%20fill%3D%22none%22%20stroke%3D%22%237C3AED%22%20stroke-width%3D%225%22/%3E%0A%20%20%3Ctext%20x%3D%22320%22%20y%3D%22305%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%20font-size%3D%2222%22%20font-weight%3D%22700%22%20fill%3D%22%231D1D1F%22%3EAntigravity%20A1%3C/text%3E%0A%20%20%3Ctext%20x%3D%22320%22%20y%3D%22338%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%20font-size%3D%2215%22%20font-weight%3D%22600%22%20fill%3D%22%236E6E73%22%3E%E5%BD%B1%E7%BF%8E%20Antigravity%3C/text%3E%0A%3C/svg%3E"
         }
       ],
-      "lastVerifiedDate": "2026-12-21"
+      "lastVerifiedDate": "2026-12-22"
     },
     {
       "id": "dji-matrice-5t",
@@ -236,7 +237,7 @@
           "url": "https://www-cdn.djiits.com/cms/uploads/e2f81a8788ed614eed5f77cd06fec299@374*374.png"
         }
       ],
-      "lastVerifiedDate": "2026-12-21"
+      "lastVerifiedDate": "2026-12-22"
     },
     {
       "id": "dji-dock-4",
@@ -299,7 +300,7 @@
           "url": "https://www-cdn.djiits.com/cms/uploads/62acad1f3c66ee6b79dd4b1f37d1ab08.png"
         }
       ],
-      "lastVerifiedDate": "2026-12-21"
+      "lastVerifiedDate": "2026-12-22"
     },
     {
       "id": "xag-p200-2026",
@@ -367,7 +368,7 @@
           "url": "https://static.xag.cn/img/products2024/p150/phone/p150-header.png?imageMogr2/format/webp"
         }
       ],
-      "lastVerifiedDate": "2026-12-21"
+      "lastVerifiedDate": "2026-12-22"
     },
     {
       "id": "autoflight-v5000-tianjilong",
@@ -435,7 +436,7 @@
           "url": "https://evtol.news/__media/Aircraft%20Directory%20Images%20Lift%20plus%20Cruise/Autoflight%20V1500M/Autoflight-V1500M-flying.jpg"
         }
       ],
-      "lastVerifiedDate": "2026-12-21"
+      "lastVerifiedDate": "2026-12-22"
     },
     {
       "id": "xpeng-a868",
@@ -498,7 +499,7 @@
           "url": "https://images.cdn.autocar.co.uk/sites/autocar.co.uk/files/images/car-reviews/first-drives/legacy/xpeng-aeroht-land-aircraft-carrier-wide-front.jpg"
         }
       ],
-      "lastVerifiedDate": "2026-12-21"
+      "lastVerifiedDate": "2026-12-22"
     },
     {
       "id": "dji-mavic-4-pro",
@@ -603,7 +604,7 @@
           "caption": "标准展开机身构型"
         }
       ],
-      "lastVerifiedDate": "2026-12-21"
+      "lastVerifiedDate": "2026-12-22"
     },
     {
       "id": "dji-air-3s",
@@ -708,7 +709,7 @@
           "caption": "全向避障外业飞行姿态"
         }
       ],
-      "lastVerifiedDate": "2026-12-21"
+      "lastVerifiedDate": "2026-12-22"
     },
     {
       "id": "dji-mini-4-pro",
@@ -813,7 +814,7 @@
           "caption": "无损竖拍云台结构"
         }
       ],
-      "lastVerifiedDate": "2026-12-21"
+      "lastVerifiedDate": "2026-12-22"
     },
     {
       "id": "dji-avata-2",
@@ -909,7 +910,7 @@
           "caption": "超广角 155° 沉浸式飞行姿态"
         }
       ],
-      "lastVerifiedDate": "2026-12-21"
+      "lastVerifiedDate": "2026-12-22"
     },
     {
       "id": "dji-matrice-350-rtk",
@@ -1014,7 +1015,7 @@
           "caption": "行业级激光雷达与巡检套件"
         }
       ],
-      "lastVerifiedDate": "2026-12-21"
+      "lastVerifiedDate": "2026-12-22"
     },
     {
       "id": "dji-mavic-3-enterprise",
@@ -1119,7 +1120,7 @@
           "caption": "精准农林航测与巡检作业"
         }
       ],
-      "lastVerifiedDate": "2026-12-21"
+      "lastVerifiedDate": "2026-12-22"
     },
     {
       "id": "dji-agras-t60",
@@ -1220,7 +1221,7 @@
           "caption": "重载动力与工业三防结构"
         }
       ],
-      "lastVerifiedDate": "2026-12-21"
+      "lastVerifiedDate": "2026-12-22"
     },
     {
       "id": "autel-evo-max-4t",
@@ -1325,7 +1326,7 @@
           "caption": "折叠便携机身与毫米波雷达"
         }
       ],
-      "lastVerifiedDate": "2026-12-21"
+      "lastVerifiedDate": "2026-12-22"
     },
     {
       "id": "xag-p150-pro",
@@ -1426,7 +1427,7 @@
           "caption": "4D 成像雷达与农田航测"
         }
       ],
-      "lastVerifiedDate": "2026-12-21"
+      "lastVerifiedDate": "2026-12-22"
     },
     {
       "id": "jouav-cw-15",
@@ -1527,7 +1528,7 @@
           "caption": "模块化快拆航测与巡检任务舱"
         }
       ],
-      "lastVerifiedDate": "2026-12-21"
+      "lastVerifiedDate": "2026-12-22"
     },
     {
       "id": "ehang-eh216-s",
@@ -1632,7 +1633,7 @@
           "caption": "双座全无人自动驾驶全景座舱"
         }
       ],
-      "lastVerifiedDate": "2026-12-21"
+      "lastVerifiedDate": "2026-12-22"
     },
     {
       "id": "xpeng-land-aircraft-carrier",
@@ -1733,7 +1734,7 @@
           "caption": "270° 全景双人座舱与折叠机臂"
         }
       ],
-      "lastVerifiedDate": "2026-12-21"
+      "lastVerifiedDate": "2026-12-22"
     },
     {
       "id": "autoflight-prosperity",
@@ -1834,7 +1835,7 @@
           "caption": "2 吨级起降平台与宁德时代航空电池组"
         }
       ],
-      "lastVerifiedDate": "2026-12-21"
+      "lastVerifiedDate": "2026-12-22"
     },
     {
       "id": "aerofugia-ae200",
@@ -1935,7 +1936,7 @@
           "caption": "城际百公里空中快线运行场景"
         }
       ],
-      "lastVerifiedDate": "2026-12-21"
+      "lastVerifiedDate": "2026-12-22"
     }
   ]
 }
