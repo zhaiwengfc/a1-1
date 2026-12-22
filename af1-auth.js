@@ -461,7 +461,7 @@
         window.history.replaceState(null, '', window.location.pathname + window.location.search);
       } catch (e) {}
       openAuthModal();
-      showInlineMessage('auth', translateSupabaseError(errCode + ' ' + errDesc) + '（如使用 Outlook 等邮箱，链接可能被安全扫描提前消费，可重新发送或配置自定义 SMTP 改用 6 位验证码）', 'error');
+      showInlineMessage('auth', translateSupabaseError(errCode + ' ' + errDesc) + '（如使用 Outlook 等邮箱，链接可能被安全扫描提前消费，可重新发送或配置自定义 SMTP 改用数字验证码）', 'error');
       return false;
     }
     if (!rawHash.includes('access_token=')) return false;
@@ -753,7 +753,7 @@
               <div id="af1AuthCodeGroup" class="hidden">
                 <label id="af1AuthCodeLabel" for="af1AuthCodeInput" class="block text-xs font-bold text-[#1D1D1F] mb-1.5">验证码</label>
                 <div class="flex items-center gap-2">
-                  <input id="af1AuthCodeInput" type="text" inputmode="numeric" maxlength="6" placeholder="请输入 6 位验证码" class="af1-auth-input flex-1 h-11 px-3.5 rounded-xl bg-[#FBFBFD] border border-[#E5E7EB] text-sm font-medium text-[#1D1D1F] tracking-widest" />
+                  <input id="af1AuthCodeInput" type="text" inputmode="numeric" maxlength="10" placeholder="请输入邮件中的数字验证码" class="af1-auth-input flex-1 h-11 px-3.5 rounded-xl bg-[#FBFBFD] border border-[#E5E7EB] text-sm font-medium text-[#1D1D1F] tracking-widest" />
                   <button id="af1SendCodeBtn" type="button" class="h-11 px-3.5 rounded-xl bg-[#F3F4F6] hover:bg-[#E5E7EB] border border-[#E5E7EB] text-xs font-bold text-[#1D1D1F] whitespace-nowrap transition-colors shrink-0">发送验证邮件</button>
                 </div>
                 <p id="af1DemoCodeHint" class="hidden mt-1.5 px-2.5 py-1.5 rounded-lg bg-[#FEF9C3] border border-[#FDE68A] text-[11px] font-semibold text-[#1D1D1F] leading-relaxed"></p>
@@ -1076,7 +1076,7 @@
             create_user: true
           })
         });
-        showInlineMessage('auth', '登录邮件已发送！请前往邮箱点击登录链接（或输入邮件中的 6 位验证码），点击链接后会自动跳回本站并登录。', 'success');
+        showInlineMessage('auth', '登录邮件已发送！请前往邮箱点击登录链接（或输入邮件中的数字验证码），点击链接后会自动跳回本站并登录。', 'success');
         startCountdown('重新发送邮件');
       } catch (e) {
         if (sendBtn) {
@@ -1183,7 +1183,7 @@
       // 邮箱 OTP 验证码校验
       const token = ((document.getElementById('af1AuthCodeInput') || {}).value || '').trim();
       if (!token) {
-        showInlineMessage('auth', '请先点击「发送登录邮件」，可填写邮件内 6 位验证码或直接点击邮件中的登录链接', 'info');
+        showInlineMessage('auth', '请先点击「发送登录邮件」，可填写邮件内数字验证码或直接点击邮件中的登录链接', 'info');
         return;
       }
       setBusy(true);
