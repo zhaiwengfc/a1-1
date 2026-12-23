@@ -1,18 +1,251 @@
 {
   "meta": {
-    "lastUpdatedDate": "2026-12-22",
-    "lastCrawlSlot": "2026-12-22 07:00 CST",
-    "lastNewsroomSlot": "2026-12-22 09:00 CST",
-    "topCategoryToday": "product",
+    "lastUpdatedDate": "2026-12-23",
+    "lastCrawlSlot": "2026-12-23 07:00 CST",
+    "lastNewsroomSlot": "2026-12-23 09:00 CST",
+    "topCategoryToday": "supply",
     "categoryImportanceScores": {
-      "product": 95,
-      "supply": 93,
-      "policy": 91,
-      "competition": 89
+      "supply": 96,
+      "product": 94,
+      "policy": 92,
+      "competition": 86
     },
-    "totalArticles": 208
+    "totalArticles": 213
   },
   "articles": [
+    {
+      "id": "a1-newsroom-20261223-0900",
+      "title": "宁德时代把安全体系搬进峰飞昆山年产2000架智造基地、Eve完成纯翼载转换：低空竞赛从“画图纸”杀进“拼产线与硬安全”",
+      "category": "supply",
+      "date": "2026-12-23",
+      "publishTime": "09:00",
+      "source": "AF1新闻部",
+      "isOfficial": true,
+      "isNewsroomDaily": true,
+      "importance": 96,
+      "readTime": "4分钟",
+      "tags": [
+        "AF1新闻部",
+        "峰飞航空",
+        "宁德时代",
+        "Eve Air Mobility"
+      ],
+      "summary": "今日【创新与供应链信息】以96分居四大栏目之首：峰飞绿色航空产业园在昆山淀山湖镇正式动工，规划年产2000架大型eVTOL，宁德时代董事长曾毓群现身并确认合作超越电池本身、导入安全可靠性管理机制；同日巴西Eve完成85节纯翼载全转换飞行，沈阳则颁布《低空经济促进条例》将安全保障独立成章。",
+      "body": [
+        "当一家全球动力电池霸主不只是卖电芯，而是把自己的安全可靠性管理体系直接搬进eVTOL主机厂的昆山工厂时，低空经济的竞争维度就已经彻底变了。",
+        "12月21日动工、22日引发中外媒体密集报道的峰飞绿色航空产业园，占地约154亩、建筑面积10.4万平方米，采用“一核两区”布局，覆盖复合材料加工、部件装配、涂装与整机总装，全部建成后规划年产2000架大型eVTOL。宁德时代董事长曾毓群亲自出席奠基并点出关键信息——双方的合作已经超越电池供给，将把电池以外的安全可靠性部门管理机制引入峰飞。考虑到宁德时代目前持有峰飞30.40%股权，这本质上是“新能源汽车级规模制造纪律”对传统航空手工作坊的一次降维重构。",
+        "大洋彼岸的传统航空阵营也在年底交卷。12月22日，巴西航空工业（Embraer）旗下的Eve Air Mobility宣布，其全尺寸无人工程样机在Gavião Peixoto试飞场完成了首次从垂直起飞到纯翼载平飞的全转换飞行：达到85节巡航速度后，8个升力旋翼全部关停，随后自动重启并平稳垂直降落。Eve手握超2500架全球意向订单（含Revo、AirX、FlyBIS三家运营商至多112架约束性协议），计划2027年在巴航工业工厂总装6架符合性原型机，目标2028年底取证。",
+        "法规与赛事端同样紧扣“规范化”与“大众化”两条主线。新华社12月22日消息，沈阳市人大常委会颁布《沈阳市低空经济促进条例》（共七章四十六条），将于2027年1月1日起施行。条例最大亮点是将“安全保障”独立成章，明确事前、事中、事后全链条场景安全管理——沈阳目前集聚200余家低空企业、产业规模约45亿元，立法正为重资产投入吃下定心丸。同日南方财经报道，2026粤港澳大湾区（惠州）无人机大赛暨第八届iDRC无人机大赛、广东省无人机足球联赛总决赛等三大赛事在仲恺高新区收官。",
+        "AF1新闻部认为，过去24小时的信号极其一致：低空经济正在告别“单点炫技”。在供应链端，年产2000架的智造产能与车规级安全体系正在重新定义成本底线；在产品端，全尺寸转换飞行只是入场券，谁能把2027—2028年的符合性原型机真正推过审定才是生死线；在地方端，没有独立“安全专章”的产业扶持口号将越来越难吸引真正的长期资本。"
+      ],
+      "sources": [
+        {
+          "title": "新浪财经/IT之家：峰飞航空 eVTOL 智造基地动工，建成后将具备年产 2000 架航空器的能力",
+          "url": "https://finance.sina.com.cn/tech/digi/2026-12-22/doc-inkezefx4990923.shtml"
+        },
+        {
+          "title": "CnEVPost：CATL-backed AutoFlight breaks ground on eVTOL production base with annual capacity of 2,000 aircraft",
+          "url": "https://cnevpost.com/2026/12/22/autoflight-breaks-ground-evtol-production-base/"
+        },
+        {
+          "title": "Air Data News：Eve eVTOL completes first full transition to wing-borne flight",
+          "url": "https://www.airdatanews.com/eve-e-vtol-completes-first-full-transition-to-wing-borne-flight/"
+        },
+        {
+          "title": "新华网：沈阳立法促进低空经济发展",
+          "url": "http://www.xinhuanet.com/fortune/20261222/1b0f2109817b48f28326f3e0e69acd8e/c.html"
+        }
+      ],
+      "creativeWidget": {
+        "type": "A1_SANDTABLE",
+        "badge": "AF1新闻部专题图解",
+        "title": "年产2000架智造基地 × Eve全转换飞行 × 沈阳安全立法",
+        "tabs": [
+          {
+            "id": "arena",
+            "label": "三维战力积分擂台",
+            "items": [
+              {
+                "name": "峰飞昆山绿色航空产业园动工（年产2000架 + 宁德时代安全机制导入）",
+                "score": 96,
+                "tag": "制造跃迁",
+                "detail": "154亩/10.4万㎡基地打通复材加工、部件装配与整机总装，车规级供应链与安全体系深度赋能吨级eVTOL。"
+              },
+              {
+                "name": "Eve Air Mobility 全尺寸eVTOL完成首次纯翼载全转换飞行",
+                "score": 94,
+                "tag": "飞行里程碑",
+                "detail": "85节巡航关停全部8个升力旋翼并顺利垂直降落，手握2500+订单，2027年总装6架符合性原型机。"
+              },
+              {
+                "name": "《沈阳市低空经济促进条例》颁布（2027年1月1日施行）",
+                "score": 92,
+                "tag": "制度筑底",
+                "detail": "七章四十六条将“安全保障”独立成章，事前事中事后全链条监管护航200余家本地低空企业与45亿产业规模。"
+              }
+            ]
+          },
+          {
+            "id": "debate",
+            "label": "正反方锋芒辩论台",
+            "proTitle": "规模先行派：用“车规制造+2000架年产能”提前锁定全球低空成本霸权",
+            "proDesc": "大型eVTOL只有跨越千架级制造门槛才能压低单机售价与复材成本，宁德时代深度介入将极大加速良率与安全性爬坡。",
+            "conTitle": "审慎务实派：取证前大建工厂存在产能闲置风险，应紧盯符合性原型机节点",
+            "conDesc": "参照全球eVTOL取证周期普遍延后至2028年左右的现实，过早背负重资产折旧会放大现金流压力，商业交付仍需等待适航闭环。",
+            "a1Verdict": "AF1 研判：重资产建厂不是盲目赌博，前提是背后站着产业巨头——宁德时代提供的不只是钱，更是能扛过适航长周期的供应链纵深与制造纪律。"
+          },
+          {
+            "id": "guide",
+            "label": "四步实操通关推演",
+            "steps": [
+              {
+                "code": "01 · 评估“电池+安全体系”双绑定门槛",
+                "status": "供应链筛选",
+                "tip": "中小整机厂在引入动力电池巨头时，需同步导入其质量可靠性、热失控测试与溯源体系，而非单纯采购电芯。"
+              },
+              {
+                "code": "02 · 把全转换飞行拆解为可验证适航包",
+                "status": "试飞冲刺",
+                "tip": "对标Eve在85节完成升力旋翼停转与自动重启的做法，优先沉淀过渡阶段气动与冗余飞控数据以缩短审定周期。"
+              },
+              {
+                "code": "03 · 对照地方法规“安全专章”做合规自查",
+                "status": "政策落地",
+                "tip": "以沈阳新条例为样本，提前补齐事前申报、事中监控与事后应急处置三段式台账，抢占地方首批示范航线。"
+              },
+              {
+                "code": "04 · 借科技体育赛事打通大众心智与飞手梯队",
+                "status": "生态孵化",
+                "tip": "联合大湾区iDRC与无人机足球联赛等高频赛事，把青少年科普、职业飞手选拔与城市文旅流量结合起来。"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "crawl-20261223-supply",
+      "title": "峰飞绿色航空产业园在昆山动工：年产能规划 2000 架，宁德时代导入安全可靠性管理机制",
+      "category": "supply",
+      "date": "2026-12-23",
+      "publishTime": "07:00",
+      "source": "新浪财经 / CnEVPost",
+      "isOfficial": false,
+      "isNewsroomDaily": false,
+      "importance": 96,
+      "readTime": "2分钟",
+      "tags": [
+        "峰飞航空",
+        "宁德时代",
+        "智造基地"
+      ],
+      "summary": "峰飞绿色航空产业园在昆山市淀山湖镇正式开工，占地约154亩、建筑面积10.4万平方米，建成后具备年产2000架大型eVTOL能力；宁德时代董事长曾毓群出席并强调合作将超越电池本身。",
+      "body": [
+        "峰飞绿色航空产业园于12月21日在江苏昆山淀山湖镇正式开工，聚焦大型eVTOL的研发制造、适航取证与规模化生产。",
+        "园区占地约154亩、建筑面积约10.4万平方米，规划实验室、整机测试设施以及复材加工、部件装配、涂装与总装产线，全部建成后年产能可达2000架。",
+        "持股30.40%的宁德时代董事长曾毓群出席仪式，表示双方合作已超越电池供给，将把电池以外的安全可靠性部门管理机制引入峰飞。"
+      ],
+      "sources": [
+        {
+          "title": "新浪财经/IT之家：峰飞航空 eVTOL 智造基地动工，建成后将具备年产 2000 架航空器的能力",
+          "url": "https://finance.sina.com.cn/tech/digi/2026-12-22/doc-inkezefx4990923.shtml"
+        },
+        {
+          "title": "CnEVPost：CATL-backed AutoFlight breaks ground on eVTOL production base",
+          "url": "https://cnevpost.com/2026/12/22/autoflight-breaks-ground-evtol-production-base/"
+        }
+      ]
+    },
+    {
+      "id": "crawl-20261223-product",
+      "title": "巴西航空工业旗下 Eve eVTOL 全尺寸工程样机首次完成纯翼载全转换飞行",
+      "category": "product",
+      "date": "2026-12-23",
+      "publishTime": "07:00",
+      "source": "Air Data News / PR Newswire",
+      "isOfficial": false,
+      "isNewsroomDaily": false,
+      "importance": 94,
+      "readTime": "2分钟",
+      "tags": [
+        "Eve Air Mobility",
+        "全转换飞行",
+        "eVTOL"
+      ],
+      "summary": "Eve Air Mobility于12月22日宣布，其eVTOL无人工程样机以85节速度完成全部8个升力旋翼停转的纯翼载平飞及垂直降落闭环，目标2028年底取证。",
+      "body": [
+        "当地时间12月22日，巴西航空工业（Embraer）旗下Eve Air Mobility宣布在Gavião Peixoto试飞场完成首次全转换飞行。",
+        "工程样机从垂直起飞加速至85节巡航速度后关停全部8个升力旋翼进入纯翼载平飞，着陆前自动重启旋翼并垂直落地，完成完整飞行循环。",
+        "Eve目前全球意向订单超2500架（含112架约束性协议），计划2027年总装6架符合性原型机，瞄准2028年底取证并启动首批交付。"
+      ],
+      "sources": [
+        {
+          "title": "Air Data News：Eve eVTOL completes first full transition to wing-borne flight",
+          "url": "https://www.airdatanews.com/eve-e-vtol-completes-first-full-transition-to-wing-borne-flight/"
+        },
+        {
+          "title": "PR Newswire：Eve Air Mobility completes full eVTOL transition to wing-borne flight",
+          "url": "https://www.prnewswire.com/news-releases/eve-air-mobility-completes-full-evtol-transition-to-wing-borne-flight-302973633.html"
+        }
+      ]
+    },
+    {
+      "id": "crawl-20261223-policy",
+      "title": "沈阳颁布《沈阳市低空经济促进条例》，将“安全保障”独立成章并于2027年元旦施行",
+      "category": "policy",
+      "date": "2026-12-23",
+      "publishTime": "07:00",
+      "source": "新华网",
+      "isOfficial": true,
+      "isNewsroomDaily": false,
+      "importance": 92,
+      "readTime": "2分钟",
+      "tags": [
+        "沈阳",
+        "地方立法",
+        "安全监管"
+      ],
+      "summary": "沈阳市人大常委会12月22日发布《沈阳市低空经济促进条例》，共七章四十六条，明确事前、事中、事后全链条应用场景安全管理，护航200余家本地低空企业。",
+      "body": [
+        "12月22日，沈阳市人大常委会召开新闻发布会，宣布颁布实施《沈阳市低空经济促进条例》，2027年1月1日起正式施行。",
+        "作为沈阳低空经济领域首部基础性、综合性地方性法规，条例共七章四十六条，专门将“安全保障”独立成章，细化空域安全、航空器监管、应急管理与禁止性行为。",
+        "目前沈阳低空经济相关企业达200余家、产业规模约45亿元，立法旨在破解多头管理与监管真空，稳定企业长期投入预期。"
+      ],
+      "sources": [
+        {
+          "title": "新华网：沈阳立法促进低空经济发展",
+          "url": "http://www.xinhuanet.com/fortune/20261222/1b0f2109817b48f28326f3e0e69acd8e/c.html"
+        }
+      ]
+    },
+    {
+      "id": "crawl-20261223-competition",
+      "title": "2026粤港澳大湾区（惠州）无人机大赛暨第八届iDRC无人机大赛、广东省无人机足球联赛总决赛收官",
+      "category": "competition",
+      "date": "2026-12-23",
+      "publishTime": "07:00",
+      "source": "粤TV / 南方财经",
+      "isOfficial": false,
+      "isNewsroomDaily": false,
+      "importance": 86,
+      "readTime": "1分钟",
+      "tags": [
+        "iDRC",
+        "无人机足球",
+        "大湾区赛事"
+      ],
+      "summary": "三大低空科技体育赛事近日在惠州仲恺高新区圆满落幕，持续推动青少年航空科普与无人机竞速赛事大众化。",
+      "body": [
+        "据南方财经12月22日消息，2026粤港澳大湾区（惠州）无人机大赛暨第八届iDRC无人机大赛、广东省无人机足球联赛总决赛及惠州市第五届航空航海车辆模型竞赛在仲恺高新区落幕。",
+        "三赛联动进一步打通了大湾区无人机科技体育竞技、科普教育与低空文旅消费场景。"
+      ],
+      "sources": [
+        {
+          "title": "粤TV/南方财经：三大赛事收官，仲恺低空科技体育盛会“飞”出圈",
+          "url": "https://m.itouchtv.cn/article/f422f487ca0a50cb9ae142164674583c"
+        }
+      ]
+    },
     {
       "id": "a1-newsroom-20261222-0900",
       "title": "意航同时押注Archer与Vertical、宁德时代350Wh/kg凝聚态电池上机：全球低空告别“概念单恋”，进入“多线下注与真收入大考”",

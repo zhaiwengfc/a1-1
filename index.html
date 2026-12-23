@@ -1153,6 +1153,123 @@
       box-shadow: 0 0 0 1.5px var(--brand-hover-lip), 0 2px 6px var(--brand-hover-glow) !important;
       color: #1D1D1F !important;
     }
+
+    /* 详情弹窗原生交互式 3D 展台（无 iframe，全平台流畅旋转/缩放/按键控制） */
+    #mall3dStage {
+      position: relative;
+      isolation: isolate;
+      background: radial-gradient(ellipse at 45% 41%, #ffffff 5%, #f6f8fa 57%, #e8edf2 100%);
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    #mall3dViewport {
+      position: relative;
+      width: 100%;
+      height: clamp(280px, calc(88vh - 250px), 410px);
+    }
+    #mall3dViewport::before {
+      content: '';
+      position: absolute;
+      inset: 72% 18% 12%;
+      background: radial-gradient(ellipse, rgba(85, 98, 118, 0.20), transparent 66%);
+      transform: rotate(-3deg);
+      pointer-events: none;
+      z-index: 1;
+    }
+    #mall3dCanvas {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+      touch-action: none;
+    }
+    #mall3dCanvas:active {
+      cursor: grabbing;
+    }
+    #mall3dFallback {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      padding: 20px 20px 76px;
+      pointer-events: none;
+    }
+    #mall3dTools {
+      position: absolute;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%);
+      z-index: 20;
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 5px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid #e2e6eb;
+      box-shadow: 0 4px 16px rgba(24, 42, 64, 0.08);
+      backdrop-filter: blur(8px);
+    }
+    #mall3dTools button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 36px;
+      padding: 0 11px;
+      border: 0;
+      border-radius: 9px;
+      background: transparent;
+      color: #1D1D1F;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
+    }
+    #mall3dTools button:hover {
+      background: #F3F4F6;
+    }
+    #mall3dTools button:active {
+      transform: scale(0.96);
+    }
+    #mall3dTools button.is-on {
+      background: var(--brand-pkg-bg, #EFF6FF);
+      color: var(--brand-btn-text, #1E40AF);
+    }
+    #mall3dTools button svg {
+      width: 17px;
+      height: 17px;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+    #mall3dTools .mall3d-sep {
+      width: 1px;
+      height: 20px;
+      background: #e0e4e9;
+      margin: 0 4px;
+    }
+    #mall3dCaption {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 5px;
+      z-index: 15;
+      text-align: center;
+      font-size: 10px;
+      color: #6a7581;
+      letter-spacing: 0.3px;
+      pointer-events: none;
+    }
   </style>
   <link rel="stylesheet" href="./af1-game.css">
   <style id="af1-game-host-layout">
@@ -2227,7 +2344,7 @@
   <div id="mallProductModal" class="central-modal-backdrop fixed inset-0 z-50 hidden justify-center bg-black/50 px-3 sm:px-6">
     <div id="mallModalContainer" class="central-modal-window arcade-window rounded-[24px] max-w-5xl w-full max-h-[88vh] mt-10 flex flex-col overflow-hidden transition-colors duration-200">
       <!-- 顶部品牌栏（左侧品牌标识，右侧隐藏与关闭按钮） -->
-      <div id="mallModalHeader" class="flex items-center justify-between gap-3 px-6 py-4">
+      <div id="mallModalHeader" class="flex items-center justify-between gap-3 px-6 py-2.5">
         <div class="flex flex-wrap items-center gap-2.5">
           <span id="mallModalBrandBadge" class="px-3.5 py-1 rounded-full text-sm font-bold">DJI 大疆</span>
         </div>
@@ -2260,7 +2377,7 @@
       </div>
 
       <!-- 详情页主体：四大卡片式分类展示区 -->
-      <div id="mallModalBody" class="p-6 sm:p-8 overflow-y-auto custom-scrollbar space-y-6 flex-1">
+      <div id="mallModalBody" class="px-5 sm:px-6 pt-3 pb-6 overflow-y-auto custom-scrollbar space-y-5 flex-1">
         <!-- 由 JS 按品牌专属浅色风格动态渲染 -->
       </div>
 
@@ -2270,7 +2387,7 @@
       </div>
 
       <!-- 底部固定游戏机式购买行动栏 -->
-      <div id="mallModalFooter" class="px-6 py-4 border-t border-black/[0.08] bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div id="mallModalFooter" class="px-6 py-3 border-t border-black/[0.08] bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div class="flex flex-wrap items-center gap-2.5">
           <span class="text-sm font-bold text-black">已选配置：</span>
           <span id="mallFooterPkgName" class="px-3.5 py-1 rounded-full bg-[#E5E7EB] border border-black/[0.08] text-sm font-semibold text-[#1D1D1F]">标准套装</span>
@@ -3848,6 +3965,526 @@
       }).join('');
     }
 
+
+    // ==================== 原生 3D 商品模型展台控制器（Three.js r128 + 独立画布软件兜底 + 全事件兼容） ====================
+    let activeMall3DCleanup = null;
+    const mall3DBufCache = new Map();
+
+    function destroyMall3DViewer() {
+      if (typeof activeMall3DCleanup === 'function') {
+        try { activeMall3DCleanup(); } catch (_) {}
+        activeMall3DCleanup = null;
+      }
+    }
+
+    function getMall3DDefaultAngle(productId) {
+      if (productId === 'xpeng-land-aircraft-carrier') return [-0.55, 0.35];
+      if (productId === 'ehang-eh216-s') return [0.71, 0.35];
+      if (productId === 'dji-dock-4') return [0.51, 0.463];
+      if (productId === 'dji-avata-2') return [0.486, 0.535];
+      if (['xag-p200-2026', 'dji-matrice-350-rtk', 'dji-agras-t60', 'xag-p150-pro'].includes(productId)) return [0.60, 0.305];
+      if (['autoflight-v5000-tianjilong', 'xpeng-a868', 'jouav-cw-15', 'autoflight-prosperity', 'aerofugia-ae200'].includes(productId)) return [0.583, 0.38];
+      return [0.57, 0.357];
+    }
+
+    function mountMall3DViewer(productId) {
+      destroyMall3DViewer();
+      const viewport = document.getElementById('mall3dViewport');
+      let canvas = document.getElementById('mall3dCanvas');
+      const fallback = document.getElementById('mall3dFallback');
+      const caption = document.getElementById('mall3dCaption');
+      const spinBtn = document.getElementById('mall3dSpinBtn');
+      const rotorBtn = document.getElementById('mall3dRotorBtn');
+      const zoomOutBtn = document.getElementById('mall3dZoomOutBtn');
+      const zoomInBtn = document.getElementById('mall3dZoomInBtn');
+      const resetBtn = document.getElementById('mall3dResetBtn');
+      const tools = document.getElementById('mall3dTools');
+      const T = window.THREE;
+      if (!viewport || !canvas || !T) {
+        if (fallback) fallback.style.display = 'block';
+        if (canvas) canvas.style.display = 'none';
+        if (tools) tools.style.display = 'none';
+        if (caption) caption.textContent = '静态预览模式 · 外形示意模型';
+        return;
+      }
+
+      let destroyed = false;
+      let rafId = 0;
+      let renderer = null;
+      let isWebGL = false;
+      let ship = null;
+      let rotors = [];
+      const V = (x, y, z) => new T.Vector3(x || 0, y || 0, z || 0);
+      const scene = new T.Scene();
+      const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.01, 100);
+      const rig = new T.Group();
+      scene.add(rig);
+      camera.position.z = 10;
+
+      const defaultAngle = getMall3DDefaultAngle(productId);
+      let ya = defaultAngle[0];
+      let pitch = defaultAngle[1];
+      let zoom = 1;
+      let shiftX = 0;
+      let shiftY = 0;
+      let spin = false;
+      let run = false;
+      let dirty = true;
+      let prevTime = 0;
+
+      function replaceWithFreshCanvas() {
+        const fresh = document.createElement('canvas');
+        fresh.id = 'mall3dCanvas';
+        fresh.setAttribute('aria-label', canvas.getAttribute('aria-label') || '交互式三维模型');
+        if (canvas.parentNode) canvas.parentNode.replaceChild(fresh, canvas);
+        canvas = fresh;
+        return canvas;
+      }
+
+      function createSoftwareRenderer(targetCanvas) {
+        const ctx = targetCanvas.getContext('2d');
+        if (!ctx) return null;
+        let w = 1, h = 1, im = null, zbuf = null;
+        function setSize(x, y) {
+          const q = Math.min(1.1, 840 / Math.max(1, x), 540 / Math.max(1, y));
+          targetCanvas.width = w = Math.max(1, Math.round(x * q));
+          targetCanvas.height = h = Math.max(1, Math.round(y * q));
+          im = ctx.createImageData(w, h);
+          zbuf = new Float32Array(w * h);
+        }
+        function render(sc, cam) {
+          if (!im || !zbuf) return;
+          const data = im.data;
+          data.fill(0);
+          zbuf.fill(-Infinity);
+          sc.updateMatrixWorld(true);
+          const v = V(), n = V();
+          sc.traverse((obj) => {
+            if (!obj.isMesh) return;
+            const g = obj.geometry, m = obj.material;
+            if (!g || !g.index || !g.attributes.position || !g.attributes.normal) return;
+            const idx = g.index.array, P = g.attributes.position, N = g.attributes.normal;
+            const mat = obj.matrixWorld;
+            const normal = new T.Matrix3().getNormalMatrix(mat);
+            const cr = m.color.r, cg = m.color.g, cb = m.color.b;
+            const gloss = Math.pow(1 - (m.roughness || 0.5), 3);
+            const pts = g.userData.points || (g.userData.points = new Float32Array(P.count * 6));
+            for (let j = 0; j < P.count; j++) {
+              v.fromBufferAttribute(P, j).applyMatrix4(mat);
+              n.fromBufferAttribute(N, j).applyNormalMatrix(normal);
+              const k = j * 6;
+              pts[k] = (v.x / cam.right + 1) * w * 0.5;
+              pts[k + 1] = (1 - v.y) * h * 0.5;
+              pts[k + 2] = v.z;
+              const diff = 0.38 + 0.13 * n.y + 0.57 * Math.max(0, -n.x * 0.64 + n.y * 0.63 + n.z * 0.456) + 0.25 * Math.max(0, 0.7 * n.x + 0.56 * n.y + 0.44 * n.z);
+              const refl = gloss * (0.48 * Math.pow(Math.max(0, n.y * 0.405 - n.x * 0.386 + n.z * 0.829), 26) + 0.24 * Math.pow(1 - Math.abs(n.z), 3));
+              pts[k + 3] = Math.min(255, 245 * Math.sqrt(Math.max(0, diff * cr + refl)));
+              pts[k + 4] = Math.min(255, 246 * Math.sqrt(Math.max(0, diff * cg + refl * 1.06)));
+              pts[k + 5] = Math.min(255, 249 * Math.sqrt(Math.max(0, diff * cb + refl * 1.16)));
+            }
+            for (let t = 0; t < idx.length; t += 3) {
+              const a = idx[t] * 6, b = idx[t + 1] * 6, c = idx[t + 2] * 6;
+              const x = pts[a], y = pts[a + 1];
+              let ux = pts[b] - x, uy = pts[b + 1] - y, vx = pts[c] - x, vy = pts[c + 1] - y;
+              const det = ux * vy - uy * vx;
+              if (Math.abs(det) < 0.0001) continue;
+              const l = Math.max(0, Math.ceil(x + Math.min(0, ux, vx)));
+              const r = Math.min(w - 1, Math.floor(x + Math.max(0, ux, vx)));
+              const top = Math.max(0, Math.ceil(y + Math.min(0, uy, vy)));
+              const bot = Math.min(h - 1, Math.floor(y + Math.max(0, uy, vy)));
+              ux /= det; uy /= det; vx /= det; vy /= det;
+              for (let iy = top; iy <= bot; iy++) {
+                for (let ix = l; ix <= r; ix++) {
+                  const u = (ix - x) * vy - (iy - y) * vx;
+                  const f = (iy - y) * ux - (ix - x) * uy;
+                  const d = 1 - f - u;
+                  if (u < -0.00001 || f < -0.00001 || d < -0.00001) continue;
+                  const z = pts[a + 2] * d + pts[b + 2] * u + pts[c + 2] * f;
+                  const j = iy * w + ix;
+                  if (z <= zbuf[j]) continue;
+                  zbuf[j] = z;
+                  data[4 * j] = d * pts[a + 3] + u * pts[b + 3] + f * pts[c + 3];
+                  data[4 * j + 1] = d * pts[a + 4] + u * pts[b + 4] + f * pts[c + 4];
+                  data[4 * j + 2] = d * pts[a + 5] + u * pts[b + 5] + f * pts[c + 5];
+                  data[4 * j + 3] = 255;
+                }
+              }
+            }
+          });
+          ctx.putImageData(im, 0, 0);
+        }
+        return { setSize, render, dispose: () => {} };
+      }
+
+      function addDirLight(c, i, x, y, z) {
+        const l = new T.DirectionalLight(c, i);
+        l.position.set(x, y, z);
+        scene.add(l);
+      }
+
+      // 优先使用与主站 AF1Craft3D 一致的标准 WebGLRenderer 初始化，失败时自动替换为全新 2D 画布软渲染
+      try {
+        renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'default' });
+        renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+        renderer.outputEncoding = T.sRGBEncoding;
+        renderer.toneMapping = T.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 0.96;
+        scene.add(new T.AmbientLight(0xffffff, 0.55));
+        scene.add(new T.HemisphereLight(0xf4f8ff, 0xc8ced6, 0.65));
+        addDirLight(0xfff7eb, 1.25, -5, 6, 4.5);
+        addDirLight(0xdbeafe, 0.55, 4, 2.5, 3);
+        addDirLight(0xf8fbff, 0.90, 1, 2.5, -5.5);
+        isWebGL = true;
+      } catch (err) {
+        console.warn('[AF1Mall3D] WebGL 初始化失败，切换至 2D 软件渲染：', err);
+        replaceWithFreshCanvas();
+        renderer = createSoftwareRenderer(canvas);
+      }
+
+      if (!renderer) {
+        if (fallback) fallback.style.display = 'block';
+        canvas.style.display = 'none';
+        if (tools) tools.style.display = 'none';
+        if (caption) caption.textContent = '当前环境仅支持静态预览 · 外形示意模型';
+        return;
+      }
+
+      function parseGlb(buf) {
+        const n = new DataView(buf).getUint32(12, true);
+        const g = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, n)));
+        const off = 28 + n;
+        const readAttr = (k) => {
+          const a = g.accessors[k], v = g.bufferViews[a.bufferView];
+          const F = { 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }[a.componentType];
+          const comp = a.type === 'VEC3' ? 3 : 1;
+          return new T.BufferAttribute(new F(buf, off + (v.byteOffset || 0), a.count * comp), comp);
+        };
+        const mats = g.materials.map((m) => {
+          const p = m.pbrMetallicRoughness || {};
+          const bc = p.baseColorFactor || [0.8, 0.8, 0.8, 1];
+          const em = m.emissiveFactor || [0, 0, 0];
+          return new T.MeshStandardMaterial({
+            color: new T.Color(bc[0], bc[1], bc[2]),
+            metalness: typeof p.metallicFactor === 'number' ? Math.min(0.65, p.metallicFactor) : 0.2,
+            roughness: typeof p.roughnessFactor === 'number' ? Math.max(0.22, p.roughnessFactor) : 0.45,
+            side: T.DoubleSide,
+            emissive: new T.Color(em[0], em[1], em[2])
+          });
+        });
+        const grp = new T.Group();
+        rotors = [];
+        for (const node of g.nodes) {
+          const part = new T.Group();
+          if (node.translation) part.position.fromArray(node.translation);
+          part.name = node.name || '';
+          if (node.extras && node.extras.axis) {
+            rotors.push([part, V(node.extras.axis[0], node.extras.axis[1], node.extras.axis[2]), node.extras.dir || 1]);
+          }
+          for (const pr of g.meshes[node.mesh].primitives) {
+            const geo = new T.BufferGeometry();
+            geo.setAttribute('position', readAttr(pr.attributes.POSITION));
+            geo.setAttribute('normal', readAttr(pr.attributes.NORMAL));
+            geo.setIndex(readAttr(pr.indices));
+            part.add(new T.Mesh(geo, mats[pr.material]));
+          }
+          grp.add(part);
+        }
+        const box = new T.Box3().setFromObject(grp);
+        const mid = box.getCenter(V());
+        grp.position.copy(mid).multiplyScalar(-1);
+        let maxLen = 0.001;
+        grp.traverse((c) => {
+          if (c.isMesh) {
+            const a = c.geometry.attributes.position;
+            for (let j = 0; j < a.count; j += 2) {
+              const p = V().fromBufferAttribute(a, j).add(c.parent.position).sub(mid);
+              const l = p.length();
+              if (l > maxLen) maxLen = l;
+            }
+          }
+        });
+        const s = 1 / maxLen;
+        grp.position.multiplyScalar(s);
+        grp.scale.setScalar(s);
+        return grp;
+      }
+
+      function syncButtons() {
+        if (spinBtn) {
+          spinBtn.classList.toggle('is-on', spin);
+          spinBtn.setAttribute('aria-pressed', String(spin));
+        }
+        if (rotorBtn) {
+          rotorBtn.classList.toggle('is-on', run);
+          rotorBtn.setAttribute('aria-pressed', String(run));
+        }
+      }
+
+      function draw() {
+        if (destroyed || !renderer || !ship) return;
+        const w = Math.max(1, viewport.clientWidth || 800);
+        const h = Math.max(1, viewport.clientHeight || 420);
+        const ratio = w / h;
+        const fill = Math.min(1.42, ratio * 0.84, 0.90 / (0.43 + 0.57 * Math.abs(Math.sin(pitch)))) * zoom;
+        camera.top = 1;
+        camera.bottom = -1;
+        camera.left = -ratio;
+        camera.right = ratio;
+        camera.updateProjectionMatrix();
+        rig.scale.setScalar(fill);
+        rig.rotation.set(pitch, -ya, 0, 'XYZ');
+        rig.position.set(2 * shiftX / h, -2 * shiftY / h + 0.04, 0);
+        renderer.render(scene, camera);
+        dirty = false;
+      }
+
+      function applyScale(factor) {
+        zoom = Math.max(0.55, Math.min(3.4, zoom * factor));
+        dirty = true;
+        draw();
+      }
+
+      function resetView() {
+        ya = defaultAngle[0];
+        pitch = defaultAngle[1];
+        zoom = 1;
+        shiftX = 0;
+        shiftY = 0;
+        spin = false;
+        run = false;
+        for (const [r] of rotors) r.quaternion.identity();
+        dirty = true;
+        syncButtons();
+        draw();
+      }
+
+      function resize() {
+        if (destroyed || !renderer) return;
+        const w = Math.max(1, viewport.clientWidth || 800);
+        const h = Math.max(1, viewport.clientHeight || 420);
+        renderer.setSize(w, h, false);
+        dirty = true;
+        draw();
+      }
+
+      function tick(t) {
+        if (destroyed) return;
+        rafId = requestAnimationFrame(tick);
+        try {
+          const elapsed = prevTime ? Math.min(0.05, Math.max(0, (t - prevTime) / 1000)) : 0.016;
+          prevTime = t;
+          if (spin) { ya += 0.305 * elapsed; dirty = true; }
+          if (run && rotors.length) {
+            for (const [r, a, d] of rotors) r.rotateOnAxis(a, d * elapsed * 4.6);
+            dirty = true;
+          }
+          if (dirty) draw();
+        } catch (err) {
+          console.warn('[AF1Mall3D] 帧渲染异常：', err);
+        }
+      }
+
+      // 绑定 5 个控制按钮
+      const onSpinClick = (e) => { e.preventDefault(); e.stopPropagation(); spin = !spin; dirty = true; syncButtons(); draw(); };
+      const onRotorClick = (e) => { e.preventDefault(); e.stopPropagation(); run = !run; dirty = true; syncButtons(); draw(); };
+      const onZoomInClick = (e) => { e.preventDefault(); e.stopPropagation(); applyScale(1.16); };
+      const onZoomOutClick = (e) => { e.preventDefault(); e.stopPropagation(); applyScale(0.86); };
+      const onResetClick = (e) => { e.preventDefault(); e.stopPropagation(); resetView(); };
+      if (spinBtn) spinBtn.addEventListener('click', onSpinClick);
+      if (rotorBtn) rotorBtn.addEventListener('click', onRotorClick);
+      if (zoomInBtn) zoomInBtn.addEventListener('click', onZoomInClick);
+      if (zoomOutBtn) zoomOutBtn.addEventListener('click', onZoomOutClick);
+      if (resetBtn) resetBtn.addEventListener('click', onResetClick);
+
+      // 桌面端鼠标拖拽（使用 mousedown/window.mousemove，彻底避免触屏本上的 pointercancel 中断）
+      let mouseDragging = false;
+      let mousePanning = false;
+      let lastMX = 0, lastMY = 0;
+      const onMouseDown = (e) => {
+        if (e.button !== 0 && e.button !== 2) return;
+        e.preventDefault();
+        mouseDragging = true;
+        mousePanning = (e.button === 2 || e.shiftKey);
+        lastMX = e.clientX;
+        lastMY = e.clientY;
+        if (spin) { spin = false; syncButtons(); }
+      };
+      const onMouseMove = (e) => {
+        if (!mouseDragging) return;
+        const dx = e.clientX - lastMX;
+        const dy = e.clientY - lastMY;
+        lastMX = e.clientX;
+        lastMY = e.clientY;
+        if (mousePanning || e.shiftKey) {
+          shiftX += dx;
+          shiftY += dy;
+        } else {
+          ya -= dx * 0.009;
+          pitch = Math.max(-1.57, Math.min(1.57, pitch + dy * 0.009));
+        }
+        dirty = true;
+        draw();
+      };
+      const onMouseUp = () => { mouseDragging = false; mousePanning = false; };
+
+      // 移动端单指触摸拖拽旋转（缩放统一仅通过工具栏加减键控制，滚轮完全保留给详情页整体滚动）
+      let touchLastX = 0, touchLastY = 0;
+      const onTouchStart = (e) => {
+        if (e.touches.length !== 1) return;
+        e.preventDefault();
+        if (spin) { spin = false; syncButtons(); }
+        touchLastX = e.touches[0].clientX;
+        touchLastY = e.touches[0].clientY;
+      };
+      const onTouchMove = (e) => {
+        if (e.touches.length !== 1) return;
+        e.preventDefault();
+        const dx = e.touches[0].clientX - touchLastX;
+        const dy = e.touches[0].clientY - touchLastY;
+        touchLastX = e.touches[0].clientX;
+        touchLastY = e.touches[0].clientY;
+        ya -= dx * 0.009;
+        pitch = Math.max(-1.57, Math.min(1.57, pitch + dy * 0.009));
+        dirty = true;
+        draw();
+      };
+      const onTouchEnd = () => {};
+      const onDblClick = () => { resetView(); };
+      const onContextMenu = (e) => { e.preventDefault(); };
+
+      canvas.addEventListener('mousedown', onMouseDown);
+      window.addEventListener('mousemove', onMouseMove);
+      window.addEventListener('mouseup', onMouseUp);
+      canvas.addEventListener('touchstart', onTouchStart, { passive: false });
+      canvas.addEventListener('touchmove', onTouchMove, { passive: false });
+      canvas.addEventListener('touchend', onTouchEnd);
+      canvas.addEventListener('dblclick', onDblClick);
+      canvas.addEventListener('contextmenu', onContextMenu);
+
+      let ro = null;
+      if (typeof ResizeObserver !== 'undefined') {
+        ro = new ResizeObserver(resize);
+        ro.observe(viewport);
+      }
+      resize();
+      rafId = requestAnimationFrame(tick);
+
+      // 异步加载 GLB 模型：http(s) 优先走 fetch 二进制，file:// 本地双击或 fetch 失败时自动回退到按需 <script> 加载
+      const glbUrl = `./aircraft/models/${encodeURIComponent(productId)}.glb`;
+      const glbJsUrl = `./aircraft/models-js/${encodeURIComponent(productId)}.js`;
+      const decodeB64ToBuf = (b64) => {
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return bytes.buffer;
+      };
+      const loadViaScript = () => new Promise((resolve, reject) => {
+        const store = window.__AF1_GLB_B64__;
+        if (store && typeof store[productId] === 'string') {
+          try {
+            const buf = decodeB64ToBuf(store[productId]);
+            delete store[productId];
+            mall3DBufCache.set(productId, buf);
+            resolve(buf);
+            return;
+          } catch (e) {
+            reject(e);
+            return;
+          }
+        }
+        const script = document.createElement('script');
+        script.src = glbJsUrl;
+        script.async = true;
+        script.onload = () => {
+          script.remove();
+          const loaded = window.__AF1_GLB_B64__ && window.__AF1_GLB_B64__[productId];
+          if (typeof loaded !== 'string') {
+            reject(new Error('模型脚本数据缺失'));
+            return;
+          }
+          try {
+            const buf = decodeB64ToBuf(loaded);
+            delete window.__AF1_GLB_B64__[productId];
+            mall3DBufCache.set(productId, buf);
+            resolve(buf);
+          } catch (e) {
+            reject(e);
+          }
+        };
+        script.onerror = () => {
+          script.remove();
+          reject(new Error('未找到本地模型文件（请确保完整解压 aircraft 文件夹）'));
+        };
+        (document.head || document.body || document.documentElement).appendChild(script);
+      });
+
+      const isFileProto = typeof window !== 'undefined' && window.location && window.location.protocol === 'file:';
+      const loadPromise = mall3DBufCache.has(productId)
+        ? Promise.resolve(mall3DBufCache.get(productId))
+        : isFileProto
+          ? loadViaScript()
+          : fetch(glbUrl).then((r) => {
+              if (!r.ok) throw new Error(`HTTP ${r.status}`);
+              return r.arrayBuffer();
+            }).then((buf) => {
+              mall3DBufCache.set(productId, buf);
+              return buf;
+            }).catch(() => loadViaScript());
+
+      loadPromise.then((buf) => {
+        if (destroyed) return;
+        ship = parseGlb(buf);
+        rig.add(ship);
+        if (fallback) fallback.style.display = 'none';
+        canvas.style.display = 'block';
+        resize();
+        dirty = true;
+        draw();
+      }).catch((err) => {
+        if (destroyed) return;
+        console.warn('[AF1Mall3D] 模型加载失败：', glbUrl, err);
+        if (fallback) fallback.style.display = 'block';
+        canvas.style.display = 'none';
+        if (tools) tools.style.display = 'none';
+        if (caption) caption.textContent = `静态预览模式（3D 模型暂未加载：${err && err.message ? err.message : '网络或本地协议限制'}）`;
+      });
+
+      activeMall3DCleanup = () => {
+        destroyed = true;
+        if (rafId) cancelAnimationFrame(rafId);
+        if (ro) ro.disconnect();
+        if (spinBtn) spinBtn.removeEventListener('click', onSpinClick);
+        if (rotorBtn) rotorBtn.removeEventListener('click', onRotorClick);
+        if (zoomInBtn) zoomInBtn.removeEventListener('click', onZoomInClick);
+        if (zoomOutBtn) zoomOutBtn.removeEventListener('click', onZoomOutClick);
+        if (resetBtn) resetBtn.removeEventListener('click', onResetClick);
+        canvas.removeEventListener('mousedown', onMouseDown);
+        window.removeEventListener('mousemove', onMouseMove);
+        window.removeEventListener('mouseup', onMouseUp);
+        canvas.removeEventListener('touchstart', onTouchStart);
+        canvas.removeEventListener('touchmove', onTouchMove);
+        canvas.removeEventListener('touchend', onTouchEnd);
+        canvas.removeEventListener('dblclick', onDblClick);
+        canvas.removeEventListener('contextmenu', onContextMenu);
+        if (ship) {
+          rig.remove(ship);
+          const mats = new Set();
+          ship.traverse((c) => {
+            if (c.isMesh) {
+              if (c.geometry) c.geometry.dispose();
+              if (c.material) mats.add(c.material);
+            }
+          });
+          mats.forEach((m) => m.dispose());
+          ship = null;
+        }
+        if (renderer) {
+          try { if (isWebGL && typeof renderer.dispose === 'function') renderer.dispose(); } catch (_) {}
+          renderer = null;
+        }
+      };
+    }
+
     function openMallProductModal(productId, pkgIdx = 0, opts = {}) {
       const item = MALL_PRODUCTS.find(p => p.id === productId);
       if (!item) return;
@@ -3887,62 +4524,76 @@
         footerBuyBtn.innerHTML = `<span>前往 ${item.brand} 官网购买 ↗</span>`;
       }
 
+      // 切换同一商品的不同套装时，仅原地更新套装选中态，避免重建 3D 画布导致模型重载与视角丢失
+      const existingCanvas = document.getElementById('mall3dCanvas');
+      if (isSameProduct && opts.pkgOnly && existingCanvas && !modal.classList.contains('hidden')) {
+        body.querySelectorAll('button[data-select-mall-pkg]').forEach((btn) => {
+          const i = parseInt(btn.getAttribute('data-select-mall-pkg'), 10) || 0;
+          const isSel = i === pkgIdx;
+          if (isSel) {
+            btn.setAttribute('data-pkg-selected', 'true');
+            btn.className = `arcade-btn text-left rounded-2xl p-4 flex flex-col justify-between space-y-3 ${theme.pkgActive}`;
+          } else {
+            btn.removeAttribute('data-pkg-selected');
+            btn.className = 'arcade-btn text-left rounded-2xl p-4 flex flex-col justify-between space-y-3 bg-white text-black';
+          }
+          const badgeRow = btn.querySelector('[data-pkg-badge-row]');
+          if (badgeRow) {
+            badgeRow.innerHTML = `
+              <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full border border-black/10 ${isSel ? theme.accentBadge : 'bg-[#F5F5F7] text-[#1D1D1F]'}">
+                套装 0${i + 1}
+              </span>
+              ${isSel ? `<span class="text-xs font-semibold px-2.5 py-0.5 rounded-full ${theme.accentBadge}">✓ 已选中</span>` : ''}
+            `;
+          }
+        });
+        return;
+      }
+
       body.innerHTML = `
-        <!-- 卡片 1：仅保留产品名称、三类分类标签与多图横向滚动展示画廊 -->
-        <div class="rounded-2xl p-6 ${theme.cardBg} space-y-5">
-          <!-- 顶部：产品名称 + 分类标签 -->
-          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-black/[0.08]">
-            <h2 class="text-2xl sm:text-3xl font-bold text-black tracking-tight">${item.name}</h2>
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="px-3 py-1 rounded-full text-xs sm:text-sm ${theme.accentBadge}">品牌：${item.brand}</span>
-              <span class="px-3 py-1 rounded-full text-xs sm:text-sm font-semibold ${theme.subCardBg}">行业用途：${item.usage}</span>
-              <span class="px-3 py-1 rounded-full text-xs sm:text-sm font-semibold ${theme.subCardBg}">机型分类：${item.tier} · ${item.weightClass}</span>
+        <!-- 卡片 1：产品名称、三类分类标签与交互式 3D 模型展示窗 -->
+        <div class="rounded-2xl px-4 sm:px-5 py-3.5 ${theme.cardBg} space-y-3">
+          <!-- 顶部：紧凑单行产品名称 + 分类标签 -->
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2 pb-2.5 border-b border-black/[0.08]">
+            <h2 class="text-xl sm:text-2xl font-bold text-black tracking-tight leading-snug shrink-0">${item.name}</h2>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="px-2.5 py-0.5 rounded-full text-xs ${theme.accentBadge}">品牌：${item.brand}</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${theme.subCardBg}">行业用途：${item.usage}</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${theme.subCardBg}">机型分类：${item.tier} · ${item.weightClass}</span>
             </div>
           </div>
 
-          <!-- 下方：多张产品官方图片横向滚动观看区（支持鼠标/触控左右滑动 + 左右游戏机翻页键） -->
-          <div class="space-y-2.5">
-            <div class="relative group">
-              <div class="absolute left-2 top-1/2 -translate-y-1/2 z-10">
-                <button
-                  type="button"
-                  data-gallery-scroll="prev"
-                  aria-label="上一张图片"
-                  title="上一张图片"
-                  class="arcade-btn arcade-btn-cream gallery-arrow-btn w-10 h-10 rounded-full flex items-center justify-center"
-                >
-                  <svg class="w-5 h-5 text-[#1D1D1F]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+          <!-- 下方：原生交互式 3D 外形展示区（拖拽旋转 / 按键缩放 / 自动旋转 / 桨叶转动 / 复位） -->
+          <div id="mall3dStage" class="rounded-[18px] border border-black/[0.08] shadow-[0_2px_10px_rgba(0,0,0,0.03)]">
+            <div id="mall3dViewport">
+              <img
+                id="mall3dFallback"
+                src="./aircraft/previews/${encodeURIComponent(item.id)}.webp"
+                alt="${item.name} 静态预览"
+                onerror="this.onerror=null;this.src='${item.fallbackImage}';"
+              />
+              <canvas id="mall3dCanvas" aria-label="${item.name} 交互式三维模型"></canvas>
+              <div id="mall3dTools" role="toolbar" aria-label="3D 模型控制栏">
+                <button type="button" id="mall3dSpinBtn" aria-pressed="false" title="自动旋转">
+                  <svg viewBox="0 0 24 24"><path d="M16 14l4-3 3 4M20 11c1 9-18 9-18 1 0-6 12-7 16-4M12 2v20"/></svg>
+                  <span>自动旋转</span>
+                </button>
+                <button type="button" id="mall3dRotorBtn" aria-pressed="false" title="桨叶转动">
+                  <svg viewBox="0 0 24 24"><path d="M10 11C2 4 11 0 14 4c2 2-1 5-1 6M14 11c9-5 11 6 5 6-3 0-4-3-5-4M12 14c1 10-9 8-8 3 0-3 5-4 6-4M14 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0"/></svg>
+                  <span>桨叶</span>
+                </button>
+                <span class="mall3d-sep" aria-hidden="true"></span>
+                <button type="button" id="mall3dZoomOutBtn" aria-label="缩小" title="缩小">
+                  <svg viewBox="0 0 24 24"><path d="M4 12h16"/></svg>
+                </button>
+                <button type="button" id="mall3dZoomInBtn" aria-label="放大" title="放大">
+                  <svg viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></svg>
+                </button>
+                <button type="button" id="mall3dResetBtn" aria-label="复位视角" title="复位视角">
+                  <svg viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8"/></svg>
                 </button>
               </div>
-              <div class="absolute right-2 top-1/2 -translate-y-1/2 z-10">
-                <button
-                  type="button"
-                  data-gallery-scroll="next"
-                  aria-label="下一张图片"
-                  title="下一张图片"
-                  class="arcade-btn arcade-btn-cream gallery-arrow-btn w-10 h-10 rounded-full flex items-center justify-center"
-                >
-                  <svg class="w-5 h-5 text-[#1D1D1F]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
-                </button>
-              </div>
-              <div id="mallGalleryTrack" class="flex items-stretch gap-4 overflow-hidden pb-1 snap-x snap-mandatory scroll-smooth px-1">
-              ${(item.gallery || [{ url: item.image, caption: item.name }]).map((imgObj, gIdx) => `
-                <div class="snap-start shrink-0 w-72 sm:w-96 bg-white rounded-[18px] border border-black/[0.08] shadow-[0_2px_10px_rgba(0,0,0,0.03)] overflow-hidden flex flex-col justify-between">
-                  <div class="h-52 sm:h-60 w-full bg-neutral-50 flex items-center justify-center p-3 overflow-hidden">
-                    <img
-                      src="${imgObj.url}"
-                      alt="${item.name} - ${imgObj.caption || item.name}"
-                      onerror="this.onerror=null;this.src='${item.fallbackImage}';"
-                      class="w-full h-full object-contain hover:scale-105 transition-transform duration-300"
-                    />
-                  </div>
-                  <div class="px-3.5 py-2 ${theme.accentBadge} border-0 border-t flex items-center justify-between text-xs">
-                    <span class="truncate">${imgObj.caption || item.name}</span>
-                    <span class="px-2.5 py-0.5 rounded-full bg-white/95 text-[#1D1D1F] border border-black/10 shrink-0">0${gIdx + 1} / 0${(item.gallery || []).length}</span>
-                  </div>
-                </div>
-              `).join('')}
-              </div>
+              <div id="mall3dCaption">外形示意模型　·　非官方建模</div>
             </div>
           </div>
         </div>
@@ -3964,7 +4615,7 @@
                 class="arcade-btn text-left rounded-2xl p-4 flex flex-col justify-between space-y-3 ${idx === pkgIdx ? theme.pkgActive : 'bg-white text-black'}"
               >
                 <div class="space-y-1.5 w-full">
-                  <div class="flex items-center justify-between gap-2">
+                  <div data-pkg-badge-row class="flex items-center justify-between gap-2">
                     <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full border border-black/10 ${idx === pkgIdx ? theme.accentBadge : 'bg-[#F5F5F7] text-[#1D1D1F]'}">
                       套装 0${idx + 1}
                     </span>
@@ -4082,6 +4733,7 @@
       const wasHidden = modal.classList.contains('hidden');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
+      mountMall3DViewer(item.id);
       saveMallPkgChoice(item.id, pkgIdx || 0);
       renderMallQuickSwitchBar(item.id);
       updateMallModalCompareBtn(productId);
@@ -5111,7 +5763,7 @@
         const pkgCardTrigger = e.target.closest('[data-select-mall-pkg]');
         if (pkgCardTrigger && mallState.activeProductId) {
           const idx = parseInt(pkgCardTrigger.getAttribute('data-select-mall-pkg'), 10) || 0;
-          openMallProductModal(mallState.activeProductId, idx);
+          openMallProductModal(mallState.activeProductId, idx, { pkgOnly: true });
           return;
         }
 
@@ -5279,8 +5931,12 @@
 
       // 商城商品详情大窗口关闭（留在 02 空中商城主页）
       const closeMallModalBtn = document.getElementById('closeMallModalBtn');
+      const releaseMall3DViewer = () => {
+        destroyMall3DViewer();
+      };
       if (closeMallModalBtn) {
         closeMallModalBtn.addEventListener('click', () => {
+          releaseMall3DViewer();
           mallModal.classList.add('hidden');
           mallModal.classList.remove('flex');
           syncHomeHashForCurrentModule('push');
@@ -5289,6 +5945,7 @@
       if (mallModal) {
         mallModal.addEventListener('click', (e) => {
           if (e.target === mallModal) {
+            releaseMall3DViewer();
             mallModal.classList.add('hidden');
             mallModal.classList.remove('flex');
             syncHomeHashForCurrentModule('push');
@@ -5453,6 +6110,7 @@
 
       // 移动端触控防穿透：当中央大弹窗打开时阻止背景 touchmove 滚动，且不隐藏滚动条以避免页面左右跳动
       window.addEventListener('touchmove', (e) => {
+        if (e.target && e.target.closest && e.target.closest('#mall3dStage')) return;
         const activeModal = isAnyModalOpen();
         if (!activeModal) return;
         const scrollEl = e.target.closest('.overflow-y-auto, .overflow-x-auto');
