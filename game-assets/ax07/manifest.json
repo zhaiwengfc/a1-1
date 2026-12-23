@@ -1,0 +1,439 @@
+[
+  {
+    "id": "ax_fuselage",
+    "cat": "fuselage",
+    "name": "单体壳与座舱",
+    "brandCode": "AX",
+    "speedAdd": 0,
+    "bodyHex": 16199944,
+    "accentHex": 16054012,
+    "triangles": 68535,
+    "size": [
+      5.32,
+      1.103,
+      1.392
+    ]
+  },
+  {
+    "id": "ax_rotors",
+    "cat": "rotors",
+    "name": "涵道旋翼",
+    "brandCode": "AX",
+    "speedAdd": 0,
+    "bodyHex": 16199944,
+    "accentHex": 16054012,
+    "triangles": 11834,
+    "size": [
+      1.9439,
+      0.3325,
+      1.94
+    ]
+  },
+  {
+    "id": "ax_battery",
+    "cat": "battery",
+    "name": "电池盒",
+    "brandCode": "AX",
+    "speedAdd": 0,
+    "bodyHex": 16199944,
+    "accentHex": 16054012,
+    "triangles": 7124,
+    "size": [
+      2.331,
+      0.347,
+      0.813
+    ]
+  },
+  {
+    "id": "ax_aero",
+    "cat": "aero",
+    "name": "尾翼总成",
+    "brandCode": "AX",
+    "speedAdd": 0,
+    "bodyHex": 16199944,
+    "accentHex": 16054012,
+    "triangles": 2118,
+    "size": [
+      2.012,
+      0.831,
+      1.562
+    ]
+  },
+  {
+    "id": "ax_power",
+    "cat": "power",
+    "name": "升力电机",
+    "brandCode": "AX",
+    "speedAdd": 0,
+    "bodyHex": 16199944,
+    "accentHex": 16054012,
+    "triangles": 10930,
+    "size": [
+      0.314,
+      0.251,
+      0.314
+    ]
+  },
+  {
+    "id": "ax_frame",
+    "cat": "frame",
+    "name": "支臂与滑橇",
+    "brandCode": "AX",
+    "speedAdd": 0,
+    "bodyHex": 16199944,
+    "accentHex": 16054012,
+    "triangles": 11648,
+    "size": [
+      3.932,
+      0.7162,
+      1.528
+    ]
+  },
+  {
+    "id": "f_std",
+    "cat": "fuselage",
+    "name": "AF1 标准亮黄单体壳",
+    "brand": "AF1 厂队",
+    "brandCode": "AF1",
+    "pattern": "stripe",
+    "bodyHex": 16436245,
+    "accentHex": 14427686,
+    "speedAdd": 0,
+    "price": 800,
+    "obtain": "buy",
+    "desc": "均衡轻量化碳纤机身",
+    "triangles": 68535,
+    "size": [
+      5.32,
+      1.103,
+      1.392
+    ]
+  },
+  {
+    "id": "f_sky",
+    "cat": "fuselage",
+    "name": "苍穹天际蓝竞赛壳",
+    "brand": "AF1 厂队",
+    "brandCode": "AF1",
+    "pattern": "chevron",
+    "bodyHex": 959977,
+    "accentHex": 16436245,
+    "speedAdd": 2,
+    "price": 1100,
+    "obtain": "buy",
+    "desc": "高刚性蓝涂装机身",
+    "triangles": 68535,
+    "size": [
+      5.32,
+      1.103,
+      1.392
+    ]
+  },
+  {
+    "id": "f_dji",
+    "cat": "fuselage",
+    "name": "大疆黑金碳纤联名壳",
+    "brand": "大疆联名",
+    "brandCode": "DJI",
+    "pattern": "carbon",
+    "bodyHex": 1976635,
+    "accentHex": 16096779,
+    "speedAdd": 8,
+    "price": 2400,
+    "obtain": "buy",
+    "desc": "品牌特供 · 极速 +8 km/h",
+    "triangles": 68535,
+    "size": [
+      5.32,
+      1.103,
+      1.392
+    ]
+  },
+  {
+    "id": "f_xpeng",
+    "cat": "fuselage",
+    "name": "汇天熔岩橙冠军壳",
+    "brand": "汇天限定",
+    "brandCode": "XP",
+    "pattern": "bolt",
+    "bodyHex": 15357964,
+    "accentHex": 16317180,
+    "speedAdd": 12,
+    "price": 0,
+    "obtain": "quest",
+    "reqRaces": 1,
+    "desc": "完赛 1 站免费领取 · 极速 +12",
+    "triangles": 68535,
+    "size": [
+      5.32,
+      1.103,
+      1.392
+    ]
+  },
+  {
+    "id": "r_std",
+    "cat": "rotors",
+    "name": "标准静音碳纤旋翼组",
+    "brand": "AF1 常规",
+    "brandCode": "AF1",
+    "pattern": "ring",
+    "bodyHex": 3359061,
+    "accentHex": 9741240,
+    "vfxHex": 6583435,
+    "speedAdd": 0,
+    "price": 700,
+    "obtain": "buy",
+    "desc": "四水平静态气动桨盘",
+    "triangles": 11834,
+    "size": [
+      1.9439,
+      0.3325,
+      1.94
+    ]
+  },
+  {
+    "id": "r_gold",
+    "cat": "rotors",
+    "name": "金焰流光全息旋翼环",
+    "brand": "特效限定",
+    "brandCode": "FX",
+    "pattern": "halo",
+    "bodyHex": 1976635,
+    "accentHex": 16436245,
+    "vfxHex": 15381256,
+    "speedAdd": 0,
+    "price": 1800,
+    "obtain": "buy",
+    "desc": "明黄流光特效 · 零数值加成",
+    "triangles": 14234,
+    "size": [
+      1.944,
+      0.3325,
+      1.944
+    ]
+  },
+  {
+    "id": "r_dji",
+    "cat": "rotors",
+    "name": "大疆低噪高升力碳桨",
+    "brand": "大疆联名",
+    "brandCode": "DJI",
+    "pattern": "aero",
+    "bodyHex": 988970,
+    "accentHex": 959977,
+    "vfxHex": 959977,
+    "speedAdd": 6,
+    "price": 2200,
+    "obtain": "buy",
+    "desc": "过弯稳定 · 极速 +6 km/h",
+    "triangles": 14234,
+    "size": [
+      1.944,
+      0.3325,
+      1.944
+    ]
+  },
+  {
+    "id": "r_plasma",
+    "cat": "rotors",
+    "name": "深空紫电脉冲旋翼环",
+    "brand": "特效限定",
+    "brandCode": "FX",
+    "pattern": "plasma",
+    "bodyHex": 1973067,
+    "accentHex": 11032055,
+    "vfxHex": 9647082,
+    "speedAdd": 0,
+    "price": 0,
+    "obtain": "quest",
+    "reqWins": 1,
+    "desc": "夺冠 1 次领取 · 紫电光环",
+    "triangles": 15098,
+    "size": [
+      1.944,
+      0.3325,
+      1.944
+    ]
+  },
+  {
+    "id": "b_std",
+    "cat": "battery",
+    "name": "赛用均衡固态电芯包",
+    "brand": "AF1 常规",
+    "brandCode": "AF1",
+    "pattern": "cells",
+    "bodyHex": 3359061,
+    "accentHex": 15381256,
+    "speedAdd": 0,
+    "price": 900,
+    "obtain": "buy",
+    "desc": "稳定放电 · 衰减均衡",
+    "triangles": 7124,
+    "size": [
+      2.331,
+      0.347,
+      0.813
+    ]
+  },
+  {
+    "id": "b_ehang",
+    "cat": "battery",
+    "name": "亿航高密度长航电芯",
+    "brand": "亿航联名",
+    "brandCode": "EH",
+    "pattern": "grid",
+    "bodyHex": 223649,
+    "accentHex": 3718648,
+    "speedAdd": 5,
+    "price": 2000,
+    "obtain": "buy",
+    "desc": "品牌特供 · 低发热 +5 km/h",
+    "triangles": 7388,
+    "size": [
+      2.331,
+      0.347,
+      0.813
+    ]
+  },
+  {
+    "id": "b_pro",
+    "cat": "battery",
+    "name": "S级 厂队高倍率电芯",
+    "brand": "AF1 厂队",
+    "brandCode": "S+",
+    "pattern": "bolt",
+    "bodyHex": 10033947,
+    "accentHex": 16436245,
+    "speedAdd": 11,
+    "price": 3200,
+    "obtain": "buy",
+    "desc": "极致爆发放电 · +11 km/h",
+    "triangles": 7388,
+    "size": [
+      2.331,
+      0.347,
+      0.813
+    ]
+  },
+  {
+    "id": "a_std",
+    "cat": "aero",
+    "name": "标准鲨鱼鳍导流套件",
+    "brand": "AF1 常规",
+    "brandCode": "AF1",
+    "pattern": "stripe",
+    "bodyHex": 16436245,
+    "accentHex": 1976635,
+    "speedAdd": 0,
+    "price": 750,
+    "obtain": "buy",
+    "desc": "标配双侧碳纤减速板",
+    "triangles": 2118,
+    "size": [
+      2.012,
+      0.831,
+      1.562
+    ]
+  },
+  {
+    "id": "a_xpeng",
+    "cat": "aero",
+    "name": "汇天低阻风洞导流罩",
+    "brand": "汇天联名",
+    "brandCode": "XP",
+    "pattern": "chevron",
+    "bodyHex": 15357964,
+    "accentHex": 988970,
+    "speedAdd": 9,
+    "price": 2300,
+    "obtain": "buy",
+    "desc": "尾流减阻优化 · +9 km/h",
+    "triangles": 2166,
+    "size": [
+      2.012,
+      0.831,
+      1.602
+    ]
+  },
+  {
+    "id": "a_apex",
+    "cat": "aero",
+    "name": "AF1 冠军低风阻尾翼",
+    "brand": "赛事限定",
+    "brandCode": "PRO",
+    "pattern": "gold",
+    "bodyHex": 988970,
+    "accentHex": 16436245,
+    "speedAdd": 10,
+    "price": 0,
+    "obtain": "quest",
+    "reqRaces": 2,
+    "desc": "完赛 2 站免费领取 · +10",
+    "triangles": 2190,
+    "size": [
+      2.012,
+      0.831,
+      1.602
+    ]
+  },
+  {
+    "id": "p_std",
+    "cat": "power",
+    "name": "标准变距反推尾桨毂",
+    "brand": "AF1 常规",
+    "brandCode": "AF1",
+    "pattern": "ring",
+    "bodyHex": 3359061,
+    "accentHex": 13358561,
+    "speedAdd": 0,
+    "price": 1000,
+    "obtain": "buy",
+    "desc": "+28°正推 / -18°反推制动",
+    "triangles": 22392,
+    "size": [
+      0.712,
+      0.495,
+      0.486
+    ]
+  },
+  {
+    "id": "p_race",
+    "cat": "power",
+    "name": "A级 竞赛高速尾推总成",
+    "brand": "AF1 竞赛",
+    "brandCode": "A+",
+    "pattern": "stripe",
+    "bodyHex": 1976635,
+    "accentHex": 15680580,
+    "speedAdd": 10,
+    "price": 2600,
+    "obtain": "buy",
+    "desc": "极速响应 · +10 km/h",
+    "triangles": 24156,
+    "size": [
+      0.721,
+      0.504,
+      0.504
+    ]
+  },
+  {
+    "id": "p_fact",
+    "cat": "power",
+    "name": "S级 厂队超导变距总成",
+    "brand": "大疆联名",
+    "brandCode": "DJI",
+    "pattern": "gold",
+    "bodyHex": 988970,
+    "accentHex": 16436245,
+    "speedAdd": 18,
+    "price": 4200,
+    "obtain": "buy",
+    "desc": "巅峰推重比 · +18 km/h",
+    "triangles": 27712,
+    "size": [
+      0.721,
+      0.495,
+      0.486
+    ]
+  }
+]

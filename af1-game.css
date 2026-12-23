@@ -53,33 +53,34 @@ body.af1-game-modal-lock {
 #viewAf1Game .arcade-btn:disabled { opacity: 0.48; cursor: not-allowed; }
 
 #viewAf1Game .arcade-btn-yellow {
-  background-color: #FFFFFF;
-  border-color: #1D1D1F;
-  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.10);
-  color: #1D1D1F;
+  background-color: #FFFFFF !important;
+  border-color: #CBD5E1 !important;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.06) !important;
+  color: #1D1D1F !important;
   font-weight: 700;
 }
 #viewAf1Game .arcade-btn-cream {
-  background-color: #FFFFFF;
-  border-color: #E2E8F0;
-  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
-  color: var(--af1-game-text-secondary);
+  background-color: #FFFFFF !important;
+  border-color: #E2E8F0 !important;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04) !important;
+  color: var(--af1-game-text-secondary) !important;
 }
 #viewAf1Game .arcade-btn:hover:not(:disabled) {
   transform: translateY(-2px);
-  background-color: #FFFFFF;
-  border-color: #1D1D1F;
-  box-shadow: 0 10px 22px rgba(15, 23, 42, 0.09);
-  color: #1D1D1F;
+  background-color: #F3F4F6 !important;
+  border-color: #94A3B8 !important;
+  box-shadow: 0 10px 22px rgba(15, 23, 42, 0.09) !important;
+  color: #1D1D1F !important;
 }
 #viewAf1Game .arcade-btn-yellow:hover:not(:disabled) {
-  background-color: #FFFFFF;
+  background-color: #E5E7EB !important;
+  border-color: #94A3B8 !important;
 }
 #viewAf1Game .arcade-btn:active:not(:disabled) {
   transform: translateY(0px) scale(0.985);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
-  background-color: #FFFFFF;
-  border-color: #1D1D1F;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08) !important;
+  background-color: #E5E7EB !important;
+  border-color: #94A3B8 !important;
 }
 
 #viewAf1Game .arcade-window {
@@ -181,4 +182,125 @@ body.af1-game-modal-lock {
 /* 游戏态下可选避让主站右下角悬浮组件（防止遮挡右侧进站换电按钮） */
 body.af1-game-active #af1GameRightRace {
   padding-bottom: 12px;
+}
+
+/* ============================================================================
+   比赛态双层横屏布局（桌面端 >=1024px）
+   第 1 层：全宽横屏 3D 比赛地图画布（覆盖整块绿框区域）
+   第 2 层：左侧排位竖窗与右侧控制台竖窗（半透明毛玻璃悬浮在地图之上）
+            中间黄框区域完全留白透出，作为比赛重点聚焦区
+   ============================================================================ */
+#viewAf1Game .af1-game-arena-grid {
+  position: relative;
+}
+
+@media (min-width: 1024px) {
+  #viewAf1Game.af1-game-race-mode #af1GameCenterCol,
+  #viewAf1Game.af1-game-race-mode #af1GameCenterCol:hover {
+    position: static !important;
+    transform: none !important;
+    transition: none !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    gap: 0 !important;
+    overflow: visible !important;
+    pointer-events: none;
+  }
+
+  #viewAf1Game.af1-game-race-mode #af1GameCanvasWrap {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: 22px;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.065), 0 2px 8px rgba(15, 23, 42, 0.03);
+    pointer-events: auto;
+  }
+
+  /* 将比赛悬浮 HUD 胶囊精确收束在中间黄框重点聚焦区内，避免被两侧毛玻璃遮挡 */
+  #viewAf1Game.af1-game-race-mode #af1GameCanvasLapPill {
+    left: calc(25% + 14px);
+    top: 14px;
+    z-index: 15;
+  }
+  #viewAf1Game.af1-game-race-mode #af1GameLightsBox {
+    left: 45.833%;
+    top: 14px;
+    z-index: 15;
+  }
+  #viewAf1Game.af1-game-race-mode #af1GameWeatherIconBox {
+    right: calc(33.333% + 14px);
+    top: 14px;
+    z-index: 15;
+  }
+  #viewAf1Game.af1-game-race-mode #af1GameLapBanner {
+    left: 45.833%;
+    top: 52px;
+    z-index: 15;
+  }
+
+  /* 两侧毛玻璃竖窗悬浮于 3D 地图之上 */
+  #viewAf1Game.af1-game-race-mode #af1GameLeftAside {
+    position: relative;
+    z-index: 20;
+    margin: 12px 0 12px 12px;
+    height: calc(100% - 24px);
+    pointer-events: auto;
+  }
+  #viewAf1Game.af1-game-race-mode #af1GameRightCol {
+    position: relative;
+    z-index: 20;
+    padding: 12px 12px 12px 0;
+    pointer-events: auto;
+  }
+}
+
+/* 比赛态左右双竖窗：半透明毛玻璃效果（透出后方上海滨江 3D 地图，不影响大厅态纯白卡片） */
+#viewAf1Game.af1-game-race-mode .af1-game-left-panel,
+#viewAf1Game .af1-game-race-glass {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.58) 0%, rgba(241, 245, 249, 0.44) 100%) !important;
+  backdrop-filter: blur(16px) saturate(165%);
+  -webkit-backdrop-filter: blur(16px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.78) !important;
+  box-shadow:
+    0 12px 32px rgba(15, 23, 42, 0.10),
+    0 2px 8px rgba(15, 23, 42, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 0 0 1px rgba(148, 163, 184, 0.16) !important;
+}
+
+#viewAf1Game .af1-game-race-glass .arcade-btn-cream,
+#viewAf1Game .af1-game-race-glass .arcade-btn-yellow {
+  background-color: rgba(255, 255, 255, 0.64) !important;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-color: rgba(148, 163, 184, 0.34) !important;
+}
+
+#viewAf1Game .af1-game-race-glass .arcade-btn-cream:hover:not(:disabled),
+#viewAf1Game .af1-game-race-glass .arcade-btn-yellow:hover:not(:disabled) {
+  background-color: rgba(243, 244, 246, 0.86) !important;
+  border-color: rgba(100, 116, 139, 0.45) !important;
+}
+
+#viewAf1Game .af1-game-race-glass .af1-game-pace-eco-idle {
+  background-color: rgba(240, 253, 244, 0.68);
+}
+#viewAf1Game .af1-game-race-glass .af1-game-pace-std-idle {
+  background-color: rgba(239, 246, 255, 0.68);
+}
+#viewAf1Game .af1-game-race-glass .af1-game-pace-atk-idle {
+  background-color: rgba(254, 242, 242, 0.68);
+}
+
+/* 防止右侧毛玻璃卡片底部内边距覆盖默认间距 */
+body.af1-game-active #af1GameRightRace {
+  padding-bottom: 0;
+}
+
+/* 禁用游戏板块内三竖窗的悬浮位移，防止触发 transform 包含块导致全幅地图缩窄抖动 */
+#viewAf1Game .arcade-card:hover {
+  transform: none !important;
 }

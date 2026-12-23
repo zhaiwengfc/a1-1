@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AF1 · Aerial Formula 1 | 低空信息站 · 空中商城 · 赛事TV · AF1 游戏</title>
+  <title>AF1 · Aerial Formula 1 | 低空信息站 · 空中商城 · AF1 游戏</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script>
     if (typeof tailwind !== 'undefined') tailwind.config = {
@@ -464,6 +464,64 @@
       padding: 0 !important;
     }
 
+
+    
+    /* ==================== 信息站 · 比赛信息内嵌赛事中枢（四色浅调半透明毛玻璃 · 无悬浮动态） ==================== */
+    .comp-hub-blue-pill {
+      background: rgba(224, 242, 254, 0.62);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1.5px solid rgba(56, 189, 248, 0.28);
+      color: #0C4A6E;
+      transition: none;
+    }
+    .comp-hub-blue-pill.is-active {
+      background: rgba(186, 230, 253, 0.90);
+      border-color: rgba(2, 132, 199, 0.52);
+      color: #082F49;
+      font-weight: 800;
+    }
+    .comp-hub-orange-pill {
+      background: rgba(255, 237, 213, 0.64);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1.5px solid rgba(251, 146, 60, 0.28);
+      color: #7C2D12;
+      transition: none;
+    }
+    .comp-hub-orange-pill.is-active {
+      background: rgba(254, 215, 170, 0.92);
+      border-color: rgba(234, 88, 12, 0.52);
+      color: #431407;
+      font-weight: 800;
+    }
+    .comp-hub-green-link {
+      background-color: rgba(236, 253, 245, 0.95);
+      border: 1.5px solid rgba(22, 163, 74, 0.34);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+      color: #15803D;
+    }
+    .comp-hub-green-link:hover {
+      background-color: #FFFFFF;
+      border-color: rgba(21, 128, 61, 0.55);
+      color: #166534;
+    }
+    .comp-hub-pink-card {
+      background: rgba(252, 231, 243, 0.54);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1.5px solid rgba(244, 114, 182, 0.24);
+      box-shadow: 0 6px 24px rgba(15, 23, 42, 0.04);
+      transition: none;
+    }
+    .comp-hub-purple-card {
+      background: rgba(237, 233, 254, 0.56);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1.5px solid rgba(167, 139, 250, 0.26);
+      box-shadow: 0 6px 24px rgba(15, 23, 42, 0.04);
+      transition: none;
+    }
 
     /* ==================== 03 赛事TV（Apple TV 布局）与通知中心样式 ==================== */
     .tv-cat-btn {
@@ -1298,7 +1356,9 @@
     }
   </style>
   <script src="./three.min.js" defer></script>
+  <script src="./af1-asset-engine.js" defer></script>
   <script src="./af1-craft-3d.js" defer></script>
+  <script src="./ax07-viewer.js" defer></script>
   <script src="./af1-game.js" defer></script>
   <script src="./af1-auth.js" defer></script>
 </head>
@@ -1335,11 +1395,7 @@
             </button>
           </div>
 
-          <div class="relative flex flex-col items-center">
-            <button type="button" data-module="events-tv" class="module-tab-btn h-9 xl:h-10 lg:w-[98px] xl:w-[132px] px-2.5 xl:px-3.5 rounded-full text-xs xl:text-sm flex items-center justify-center bg-white text-[#1D1D1F] whitespace-nowrap">
-              <span>赛事TV</span>
-            </button>
-          </div>
+
 
           <div class="relative flex flex-col items-center">
             <button type="button" data-module="af1-game" class="module-tab-btn h-9 xl:h-10 lg:w-[98px] xl:w-[132px] px-2.5 xl:px-3.5 rounded-full text-xs xl:text-sm flex items-center justify-center bg-white text-[#1D1D1F] whitespace-nowrap">
@@ -1352,7 +1408,7 @@
         <div class="flex items-center gap-2 shrink-0 relative">
           <div id="globalSearchWrapper" class="relative">
             <div class="relative flex items-center">
-              <input id="globalSearchInput" type="text" autocomplete="off" spellcheck="false" aria-label="全站搜索" placeholder="" class="h-9 w-32 sm:w-48 md:w-56 lg:w-36 xl:w-48 2xl:w-56 pl-3.5 pr-14 rounded-full bg-white border border-black/[0.15] shadow-[inset_0_1px_2px_rgba(0,0,0,0.04)] text-xs sm:text-sm font-medium text-[#1D1D1F] focus:outline-none focus:border-[#94A3B8] focus:ring-2 focus:ring-[#E5E7EB] transition-all cursor-text" />
+              <input id="globalSearchInput" type="text" autocomplete="off" spellcheck="false" aria-label="全站搜索" placeholder="搜索资讯、机型..." class="h-9 w-32 sm:w-48 md:w-56 lg:w-36 xl:w-48 2xl:w-56 pl-3.5 pr-14 rounded-full bg-white border border-black/[0.15] shadow-[inset_0_1px_2px_rgba(0,0,0,0.04)] text-xs sm:text-sm font-medium text-[#1D1D1F] placeholder:text-[#86868B] focus:outline-none focus:border-[#94A3B8] focus:ring-2 focus:ring-[#E5E7EB] transition-all cursor-text" />
               <button id="clearGlobalSearchBtn" type="button" title="清空搜索" class="hidden absolute right-8 w-5 h-5 rounded-full bg-[#F5F5F7] hover:bg-[#E5E5EA] text-[10px] font-bold text-[#424245] flex items-center justify-center transition-colors">✕</button>
               <button id="openGlobalSearchBtn" type="button" aria-label="展开全站搜索" title="全站搜索" class="absolute right-1.5 w-6 h-6 rounded-full flex items-center justify-center text-[#424245] hover:text-[#1D1D1F] transition-colors">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1425,7 +1481,7 @@
       </div>
 
       <!-- 窄屏/分屏端板块切换栏（窄屏纯文字等宽胶囊导航） -->
-      <div id="mobileModuleBar" class="lg:hidden grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center md:justify-center gap-2 py-2.5 border-t border-black/[0.08] overflow-visible">
+      <div id="mobileModuleBar" class="lg:hidden grid grid-cols-3 sm:flex sm:flex-wrap sm:items-center md:justify-center gap-2 py-2.5 border-t border-black/[0.08] overflow-visible">
         <div class="relative flex flex-col items-center">
           <button type="button" data-module="low-altitude" class="module-tab-btn shrink-0 h-9 w-full sm:w-[120px] md:w-[140px] px-3 rounded-full text-xs sm:text-sm is-active bg-[#E5E7EB] text-[#1D1D1F] flex items-center justify-center whitespace-nowrap">
             <span>低空信息站</span>
@@ -1438,11 +1494,7 @@
           </button>
         </div>
 
-        <div class="relative flex flex-col items-center">
-          <button type="button" data-module="events-tv" class="module-tab-btn shrink-0 h-9 w-full sm:w-[120px] md:w-[140px] px-3 rounded-full text-xs sm:text-sm bg-white text-[#1D1D1F] flex items-center justify-center whitespace-nowrap">
-            <span>赛事TV</span>
-          </button>
-        </div>
+
 
         <div class="relative flex flex-col items-center">
           <button type="button" data-module="af1-game" class="module-tab-btn shrink-0 h-9 w-full sm:w-[120px] md:w-[140px] px-3 rounded-full text-xs sm:text-sm bg-white text-[#1D1D1F] flex items-center justify-center whitespace-nowrap">
@@ -1601,6 +1653,21 @@
             </div>
           </div>
         </div>
+
+        <!-- 比赛信息专属：内嵌四色毛玻璃赛事中枢（仅在「比赛信息」标签下展开，无悬浮动态） -->
+        <section id="competitionHubPanel" aria-label="低空赛事中枢" class="hidden space-y-3.5">
+          <!-- 第一行：浅蓝毛玻璃 · 比赛类型 -->
+          <div id="compHubCatRow" class="flex flex-wrap items-center gap-2.5"></div>
+
+          <!-- 第二行：浅橙毛玻璃 · 具体比赛（右侧内置浅绿圆形访问官网按钮） -->
+          <div id="compHubEventRow" class="flex flex-wrap items-center gap-2.5"></div>
+
+          <!-- 第三行：左粉（苹果日历风格赛程） + 右紫（参赛战队排名） -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+            <div id="compHubCalendarCard" class="lg:col-span-7 comp-hub-pink-card rounded-[24px] p-5 sm:p-6 flex flex-col gap-3.5"></div>
+            <div id="compHubRankCard" class="lg:col-span-5 comp-hub-purple-card rounded-[24px] p-5 sm:p-6 flex flex-col gap-3.5"></div>
+          </div>
+        </section>
 
         <!-- 文章列表容器 -->
         <div class="arcade-window bg-white rounded-[24px] p-5 sm:p-7">
@@ -1857,14 +1924,13 @@
     <div class="af1-game-arena-grid grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch lg:overflow-hidden">
 
       <!-- ==================== 左竖向窗口（3 份） ==================== -->
-      <aside class="col-span-1 lg:col-span-3 arcade-card flex flex-col overflow-hidden lg:h-full min-h-0">
-        <!-- 非比赛态：个人中心 + 每日签到 + 唯一主力赛机总览 -->
+      <aside id="af1GameLeftAside" class="af1-game-left-panel col-span-1 lg:col-span-3 arcade-card flex flex-col overflow-hidden lg:h-full min-h-0">
+        <!-- 非比赛态：个人中心 + 每日签到 -->
         <div id="af1GameLeftLobby" class="flex-1 min-h-0 flex flex-col overflow-y-auto af1-game-scroll p-3.5 gap-3">
           <div class="af1-game-group p-3 space-y-2">
             <div class="flex items-center justify-between">
               <div>
                 <div id="af1GameTeamNameDisplay" class="text-xs font-extrabold text-[#1D1D1F]">zava</div>
-                <div class="text-[11px] text-[#6E6E73]">一队一机 · 12 队正赛</div>
               </div>
               <button id="af1GameProfileRank" type="button" class="arcade-btn arcade-btn-yellow px-2.5 py-0.5 text-[11px] font-extrabold" title="点击查看 12 队赛季积分总榜">第 1 名 · 总榜</button>
             </div>
@@ -1884,59 +1950,31 @@
             </div>
           </div>
 
-          <!-- 每日签到与赛季悬赏 -->
+          <!-- 每日签到 -->
           <div class="space-y-2">
             <div class="flex items-center justify-between">
-              <span class="text-xs font-extrabold text-[#1D1D1F]">每日签到与悬赏</span>
+              <span class="text-xs font-extrabold text-[#1D1D1F]">每日签到</span>
               <button id="af1GameDailyCheckIn" type="button" class="arcade-btn arcade-btn-yellow px-3 py-1 text-[11px]">每日签到</button>
-            </div>
-            <div class="af1-game-group p-3 space-y-1 text-xs">
-              <div class="flex items-center justify-between">
-                <span class="font-bold text-[#1D1D1F]">分站领奖台悬赏</span>
-                <span class="text-[11px] font-bold text-[#1D1D1F] af1-game-tabular">+2,000 币</span>
-              </div>
-              <p class="text-[11px] text-[#6E6E73] leading-snug">驾驶主力赛机登上领奖台 (前 3) 即可自动结算奖金并解锁限定品牌零件。</p>
-            </div>
-          </div>
-
-          <!-- 一队一机：主力旗舰赛机状态总览与快速分类定位 -->
-          <div class="space-y-2 flex-1 flex flex-col justify-start">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-extrabold text-[#1D1D1F]">主力赛机状态</span>
-              <span id="af1GameLeftSpeedPill" class="text-[11px] font-bold text-[#1D1D1F] af1-game-tabular">285 km/h</span>
-            </div>
-
-            <div class="rounded-[18px] bg-white border border-[#CBD5E1] p-3 space-y-2.5">
-              <div class="flex items-center justify-between">
-                <span id="af1GameLeftCraftName" class="text-sm font-extrabold text-[#1D1D1F]">★ zavaEV1</span>
-                <span id="af1GameCraftTotalDur" class="text-xs font-black text-[#15803D] af1-game-tabular">总耐久 100%</span>
-              </div>
-              <div class="h-2 w-full bg-white rounded-full overflow-hidden border border-[#E2E8F0]">
-                <div id="af1GameCraftDurBar" class="h-full bg-[#22C55E] transition-all duration-150" style="width:100%;"></div>
-              </div>
-              <div id="af1GameLeftPartPills" class="grid grid-cols-5 gap-1 pt-0.5 text-center af1-game-tabular"></div>
-              <div id="af1GameLowWearAlert" class="hidden rounded-[12px] px-2.5 py-1.5 text-[10px] font-bold leading-snug"></div>
-              <button id="af1GameBatchReplaceBtn" type="button" class="arcade-btn arcade-btn-cream w-full py-1.5 text-[11px] font-extrabold" disabled>
-                全机满血状态
-              </button>
             </div>
           </div>
         </div>
 
         <!-- 比赛态：12 机实时排位栏 -->
         <div id="af1GameLeftRace" class="hidden flex-1 flex-col overflow-hidden">
-          <div class="px-3.5 py-2.5 bg-white border-b border-[#E5E7EB] flex items-center justify-between shrink-0">
+          <div class="px-3.5 py-2.5 bg-white/40 border-b border-slate-900/[0.07] flex items-center justify-between shrink-0">
             <span class="text-xs font-extrabold text-[#1D1D1F]">实时排位 · 12 机</span>
             <span class="text-[11px] font-bold text-[#6E6E73]">12 队单机正赛</span>
           </div>
-          <div id="af1GameTimingList" class="flex-1 flex flex-col divide-y divide-[#F1F5F9] text-xs overflow-hidden"></div>
+          <div id="af1GameTimingList" class="flex-1 flex flex-col divide-y divide-slate-900/[0.06] text-xs overflow-hidden"></div>
         </div>
       </aside>
 
       <!-- ==================== 中竖向悬浮窗口（5 份 · 共享 Three.js 3D 视口） ==================== -->
-      <div class="col-span-5 arcade-card p-3 flex flex-col gap-2.5 h-full min-h-0 overflow-hidden">
+      <div id="af1GameCenterCol" class="col-span-5 arcade-card p-3 flex flex-col gap-2.5 h-full min-h-0 overflow-hidden">
         <div id="af1GameCanvasWrap" class="relative flex-1 min-h-0 w-full rounded-[16px] overflow-hidden border border-[#F1F5F9] bg-white cursor-grab active:cursor-grabbing">
           <canvas id="af1GameCanvas" class="w-full h-full block"></canvas>
+          <!-- 大厅态专属：AX-07 游隼实时模块化 3D 展台（右上角整机/拆解 + 底部控制栏） -->
+          <div id="af1GameLobbyAx07Layer" class="absolute inset-0 z-10"></div>
 
           <!-- 比赛态专属：3D 投影悬浮层（玩家指针标签 + 高空全景 12 机名次圆点 + 单圈最佳飘条） -->
           <div id="af1GameTagLayer" class="hidden absolute inset-0 pointer-events-none overflow-hidden">
@@ -1977,55 +2015,35 @@
       </div>
 
       <!-- ==================== 右竖向窗口（4 份） ==================== -->
-      <div class="col-span-4 flex flex-col h-full min-h-0 overflow-hidden">
+      <div id="af1GameRightCol" class="col-span-4 flex flex-col h-full min-h-0 overflow-hidden">
 
-        <!-- 大厅态：五大分类零件仓库（整合库存装备、品牌特殊装备、可购买与可获得装备、单部件寿命替换） -->
-        <div id="af1GameRightLobby" class="arcade-card flex-1 min-h-0 flex flex-col overflow-hidden p-3.5 gap-3">
-          <div class="shrink-0 space-y-2.5 pb-2.5 border-b border-[#F1F5F9]">
-            <div class="flex items-center justify-between gap-2">
-              <span id="af1GameWarehouseTitle" class="text-xs font-extrabold text-[#1D1D1F] truncate">零件仓库 · zavaEV1</span>
-              <div class="flex items-center gap-1.5 shrink-0 af1-game-tabular">
-                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white text-[#1D1D1F] border border-[#E2E8F0]">
-                  <strong id="af1GameCoinsDisplay">12,500</strong> 币
-                </span>
-                <span id="af1GameCraftSpeedStat" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white text-[#424245] border border-[#E2E8F0]">
-                  285 km/h
-                </span>
-              </div>
-            </div>
-            <div class="grid grid-cols-5 gap-1.5">
-              <button type="button" data-af1-cat="fuselage" class="af1-game-cat-btn arcade-btn arcade-btn-yellow py-1.5 px-1 flex-col !rounded-[14px] !gap-0.5 text-[10px]">
-                <svg class="w-6 h-5" viewBox="0 0 36 24" aria-hidden="true"><polygon points="4,15 16,6 32,12 18,20" fill="#FACC15" stroke="#78350F" stroke-width="1.3"/><polygon points="16,6 32,12 20,14 10,11" fill="#FEF08A"/><ellipse cx="18" cy="11.5" rx="4.5" ry="2.2" fill="#0F172A"/></svg>
-                <span>机身</span>
-              </button>
-              <button type="button" data-af1-cat="rotors" class="af1-game-cat-btn arcade-btn arcade-btn-cream py-1.5 px-1 flex-col !rounded-[14px] !gap-0.5 text-[10px]">
-                <svg class="w-6 h-5" viewBox="0 0 36 24" aria-hidden="true"><ellipse cx="18" cy="13" rx="13" ry="6.5" fill="#1E293B" stroke="#0F172A" stroke-width="1.2"/><ellipse cx="18" cy="11.5" rx="11.5" ry="5.4" fill="#E2E8F0" fill-opacity="0.65" stroke="#EAB308" stroke-width="1.6"/><line x1="8" y1="11.5" x2="28" y2="11.5" stroke="#64748B" stroke-width="1.3"/><circle cx="18" cy="11.5" r="2.6" fill="#DC2626"/></svg>
-                <span>旋翼</span>
-              </button>
-              <button type="button" data-af1-cat="battery" class="af1-game-cat-btn arcade-btn arcade-btn-cream py-1.5 px-1 flex-col !rounded-[14px] !gap-0.5 text-[10px]">
-                <svg class="w-6 h-5" viewBox="0 0 36 24" aria-hidden="true"><polygon points="6,9 18,4 30,9 18,14" fill="#FFFFFF" stroke="#1D1D1F" stroke-width="1.2"/><polygon points="6,9 18,14 18,21 6,16" fill="#1E293B"/><polygon points="18,14 30,9 30,16 18,21" fill="#334155"/><path d="M18 6 L15.5 10.5 H18.5 L16.8 13.5 L20.8 9 H17.8 Z" fill="#EAB308"/></svg>
-                <span>电池</span>
-              </button>
-              <button type="button" data-af1-cat="aero" class="af1-game-cat-btn arcade-btn arcade-btn-cream py-1.5 px-1 flex-col !rounded-[14px] !gap-0.5 text-[10px]">
-                <svg class="w-6 h-5" viewBox="0 0 36 24" aria-hidden="true"><polygon points="5,10 27,5 31,9 9,14" fill="#1E293B" stroke="#0F172A" stroke-width="1.1"/><polygon points="7,7 28,3 30,6 9,10" fill="#FACC15" stroke="#78350F" stroke-width="1"/><polygon points="5,9 9,13 9,20 5,16" fill="#DC2626"/><polygon points="28,4 32,8 32,15 28,11" fill="#DC2626"/></svg>
-                <span>气动</span>
-              </button>
-              <button type="button" data-af1-cat="power" class="af1-game-cat-btn arcade-btn arcade-btn-cream py-1.5 px-1 flex-col !rounded-[14px] !gap-0.5 text-[10px]">
-                <svg class="w-6 h-5" viewBox="0 0 36 24" aria-hidden="true"><ellipse cx="14" cy="12" rx="7.5" ry="8.5" fill="#1E293B" stroke="#0F172A" stroke-width="1.2"/><polygon points="14,3.5 26,6.5 26,17.5 14,20.5" fill="#334155"/><ellipse cx="26" cy="12" rx="4.5" ry="5.8" fill="#FACC15" stroke="#78350F" stroke-width="1.3"/><polygon points="26,9.5 33,12 26,14.5" fill="#CBD5E1"/></svg>
-                <span>动力</span>
-              </button>
+        <!-- 大厅态：零件总览卡片矩阵 + 完整零件库（点击总览分类自动置顶对应零件库） -->
+        <div id="af1GameRightLobby" class="arcade-card flex-1 min-h-0 flex flex-col overflow-hidden p-3.5 gap-2.5">
+          <div class="shrink-0 flex items-center justify-between gap-2 pb-2 border-b border-[#F1F5F9]">
+            <span id="af1GameWarehouseTitle" class="text-xs font-extrabold text-[#1D1D1F] truncate">零件仓库 · zavaEV1</span>
+            <div class="flex items-center gap-1.5 shrink-0 af1-game-tabular">
+              <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white text-[#1D1D1F] border border-[#E2E8F0]">
+                <strong id="af1GameCoinsDisplay">12,500</strong> 币
+              </span>
+              <span id="af1GameCraftSpeedStat" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white text-[#1D1D1F] border border-[#E2E8F0]">
+                综合评分 100
+              </span>
             </div>
           </div>
 
-          <div id="af1GamePartsCatalogBody" class="flex-1 overflow-y-auto af1-game-scroll space-y-3 pr-0.5"></div>
+          <!-- 上区：总览零部件（5 类已装配部件同时呈现，点击对应卡片即可置顶下方零件库） -->
+          <div id="af1GameOverviewGrid" class="shrink-0 pb-2.5 border-b border-[#F1F5F9]"></div>
+
+          <!-- 下区：所有零件库（含已获得可用零件与未获得零件，所选类别自动置顶） -->
+          <div id="af1GamePartsCatalogBody" class="flex-1 min-h-0 overflow-y-auto af1-game-scroll space-y-3 pr-0.5"></div>
         </div>
 
         <!-- 比赛态：极简右窗控制台（蓝区：电池+速度 | 绿区：双环形进度条 | 黄区：绿蓝红三节奏键 | 红区：三图标+进站换电） -->
         <div id="af1GameRightRace" class="hidden flex-1 min-h-0 flex-col h-full overflow-hidden">
-          <div class="arcade-card flex-1 min-h-0 p-5 flex flex-col justify-between gap-4 border-t-4 border-t-[#1D1D1F] overflow-y-auto af1-game-scroll">
+          <div class="arcade-card af1-game-race-glass flex-1 min-h-0 p-5 flex flex-col justify-between gap-4 overflow-y-auto af1-game-scroll">
 
             <!-- 1. 蓝区：仅留当前电池图标 + 实时速度 -->
-            <div class="flex items-center justify-between gap-3 pb-3 border-b border-[#F1F5F9]">
+            <div class="flex items-center justify-between gap-3 pb-3 border-b border-slate-900/[0.07]">
               <span id="af1GameP0Comp" class="af1-game-comp-ring af1-game-comp-soft !w-11 !h-11 !text-lg shadow-sm">S</span>
               <div class="flex items-baseline gap-1.5 af1-game-tabular">
                 <span id="af1GameP0Speed" class="text-5xl font-black text-[#1D1D1F] leading-none tracking-tight">0</span>
@@ -2038,7 +2056,7 @@
               <div class="flex items-center justify-center">
                 <div class="relative w-32 h-32">
                   <svg class="w-full h-full -rotate-90" viewBox="0 0 120 120" aria-label="电量">
-                    <circle cx="60" cy="60" r="50" fill="none" stroke="#F1F5F9" stroke-width="10"/>
+                    <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(15, 23, 42, 0.08)" stroke-width="10"/>
                     <circle id="af1GameBatRingArc" cx="60" cy="60" r="50" fill="none" stroke="#22C55E" stroke-width="10" stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="0" style="transition: stroke-dashoffset 0.16s ease, stroke 0.2s ease;"/>
                   </svg>
                   <div class="absolute inset-0 flex flex-col items-center justify-center leading-tight">
@@ -2051,7 +2069,7 @@
               <div class="flex items-center justify-center">
                 <div class="relative w-32 h-32">
                   <svg class="w-full h-full -rotate-90" viewBox="0 0 120 120" aria-label="动力单元">
-                    <circle cx="60" cy="60" r="50" fill="none" stroke="#F1F5F9" stroke-width="10"/>
+                    <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(15, 23, 42, 0.08)" stroke-width="10"/>
                     <circle id="af1GamePuRingArc" cx="60" cy="60" r="50" fill="none" stroke="#1D1D1F" stroke-width="10" stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="0" style="transition: stroke-dashoffset 0.16s ease;"/>
                   </svg>
                   <div class="absolute inset-0 flex flex-col items-center justify-center leading-tight">
@@ -2083,7 +2101,7 @@
                 </button>
               </div>
 
-              <div id="af1GamePitBlueprintBox" class="hidden rounded-[16px] bg-white border border-[#1D1D1F]/25 p-2.5 flex items-center gap-3">
+              <div id="af1GamePitBlueprintBox" class="hidden rounded-[16px] bg-white/60 backdrop-blur-sm border border-slate-900/15 p-2.5 flex items-center gap-3">
                 <svg class="w-16 h-12 shrink-0" viewBox="0 0 96 68" aria-hidden="true">
                   <ellipse cx="22" cy="16" rx="11" ry="11" fill="#F1F5F9" stroke="#64748B" stroke-width="2"/>
                   <ellipse cx="74" cy="16" rx="11" ry="11" fill="#F1F5F9" stroke="#64748B" stroke-width="2"/>
@@ -2139,7 +2157,7 @@
           <span class="text-xs font-extrabold">AF2</span>
         </button>
         <button type="button" data-af1-league="af1" class="af1-game-league-btn arcade-btn arcade-btn-yellow py-3 px-2 flex-col !rounded-[18px] !gap-1.5">
-          <svg class="w-8 h-8" viewBox="0 0 36 36" aria-hidden="true"><path d="M18 4 L30 9 V18 C30 25 24.5 30 18 32 C11.5 30 6 25 6 18 V9 Z" fill="#FEF08A" stroke="#CA8A04" stroke-width="2"/><text x="18" y="21.5" text-anchor="middle" font-size="10" font-weight="900" fill="#1D1D1F">AF1</text></svg>
+          <svg class="w-8 h-8" viewBox="0 0 36 36" aria-hidden="true"><path d="M18 4 L30 9 V18 C30 25 24.5 30 18 32 C11.5 30 6 25 6 18 V9 Z" fill="#E5E7EB" stroke="#CA8A04" stroke-width="2"/><text x="18" y="21.5" text-anchor="middle" font-size="10" font-weight="900" fill="#1D1D1F">AF1</text></svg>
           <span class="text-xs font-extrabold">AF1</span>
         </button>
       </div>
@@ -2444,13 +2462,13 @@
   </div>
 
   <!-- ==================== 底部浮出：多机型对比勾选栏（仅 02 空中商城且已选机型时出现） ==================== -->
-  <div id="mallCompareBar" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-24px)] max-w-4xl bg-white/95 backdrop-blur-md border border-black/[0.12] rounded-[22px] shadow-[0_14px_38px_rgba(0,0,0,0.16)] px-4 py-3 transition-all duration-200">
+  <div id="mallCompareBar" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-24px)] max-w-6xl bg-white/95 backdrop-blur-md border border-black/[0.12] rounded-[22px] shadow-[0_14px_38px_rgba(0,0,0,0.16)] px-4 py-3 transition-all duration-200">
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div class="flex items-center gap-2.5 flex-wrap min-w-0 flex-1">
         <span class="px-3 py-1 rounded-full bg-[#E5E7EB] border border-black/[0.1] text-xs font-bold text-[#1D1D1F] shrink-0">
           产品对比器 <span id="mallCompareCountText">0</span>/3
         </span>
-        <div id="mallCompareChips" class="flex items-center gap-2 flex-wrap min-w-0">
+        <div id="mallCompareChips" class="grid grid-cols-1 sm:grid-cols-3 gap-2 flex-1 min-w-0">
           <!-- 动态填充已选机型缩略标签 -->
         </div>
       </div>
@@ -2474,29 +2492,29 @@
           <span class="px-3.5 py-1 rounded-full bg-[#E5E7EB] border border-black/[0.1] text-sm font-bold text-[#1D1D1F]">
             多机型同屏参数对比
           </span>
-          <span id="mallCompareModalSubtitle" class="text-xs sm:text-sm font-semibold text-[#6E6E73]">
-            横向对比核心参数、价格与关联行业报道
-          </span>
         </div>
-        <div class="flex items-center gap-2.5">
-          <button id="compareCopyLinkBtn" type="button" class="arcade-btn arcade-btn-cream px-3.5 py-1.5 rounded-xl text-sm flex items-center gap-1" title="复制当前多机型对比组合直达链接">
+        <div class="flex items-center gap-2">
+          <button id="compareAddSlotHeaderBtn" type="button" data-add-compare-slot="1" class="hidden arcade-btn arcade-btn-cream px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap">
+            + 添加第 3 列
+          </button>
+          <button id="compareCopyLinkBtn" type="button" class="arcade-btn arcade-btn-cream px-3.5 py-1.5 rounded-xl text-sm flex items-center gap-1" title="复制当前对比组合直达链接">
             <span>复制链接</span>
           </button>
-          <button id="closeCompareModalBtn" type="button" class="arcade-btn arcade-btn-yellow w-9 h-9 rounded-xl flex items-center justify-center font-bold text-base" title="关闭对比窗口并结束该项实时活动">
+          <button id="closeCompareModalBtn" type="button" class="arcade-btn arcade-btn-cream w-9 h-9 rounded-xl flex items-center justify-center font-bold text-base" title="关闭对比窗口">
             ✕
           </button>
         </div>
       </div>
 
-      <!-- 对比主体 -->
-      <div id="mallCompareModalBody" class="p-5 sm:p-7 overflow-y-auto custom-scrollbar flex-1 bg-[#FBFBFD]">
-        <!-- JS 动态渲染横向对比表格 -->
+      <!-- 对比主体（借鉴苹果官网分段留白节奏） -->
+      <div id="mallCompareModalBody" class="px-6 sm:px-10 py-6 sm:py-8 overflow-y-auto custom-scrollbar flex-1 bg-white">
+        <!-- JS 动态渲染横向对比内容 -->
       </div>
 
-      <!-- 底部操作提示栏 -->
+      <!-- 底部操作栏 -->
       <div class="px-6 py-3.5 border-t border-black/[0.08] bg-white flex flex-wrap items-center justify-between gap-3">
         <span class="text-xs text-[#6E6E73]">
-          提示：点击任意机型下方“看相关报道”，对比表保持不变，右侧悬浮窄窗将同步滑出关联资讯。
+          点击任意机型卡片即可进入商品详情页
         </span>
         <div class="flex items-center gap-2">
           <button id="clearCompareFromModalBtn" type="button" class="arcade-btn arcade-btn-cream px-3.5 py-1.5 rounded-xl text-xs font-semibold">
@@ -2517,7 +2535,7 @@
       <div class="space-y-1.5">
         <div class="flex flex-wrap items-center gap-2 text-sm text-[#1D1D1F] font-bold">
           <span class="text-xl inline-flex items-center shrink-0"><svg class="af1-logo-hero" viewBox="0 0 156 64" aria-label="AF1" role="img"><path fill-rule="evenodd" d="M 6 58 L 28 6 L 53 6 L 57 58 L 42 58 L 40.8 46 L 24.5 46 L 19.5 58 Z M 29 35 L 40 35 L 38.8 18 L 36.2 18 Z M 59 58 L 79 6 L 123 6 L 118.2 18.5 L 88.7 18.5 L 85.24 27.5 L 114.5 27.5 L 109.7 40 L 80.42 40 L 73.5 58 Z M 115 58 L 135 6 L 150 6 L 130 58 Z"/></svg></span>
-          <span>Aerial Formula 1 · 低空信息站 · 空中商城 · 赛事TV · AF1 游戏</span>
+          <span>Aerial Formula 1 · 低空信息站 · 空中商城 · AF1 游戏</span>
         </div>
         <div class="text-xs text-[#6E6E73] font-medium">
           数据与信源参考：中国民航局 (CAAC) · 国家发改委 · 新华网 · 各主机厂及供应链上市公司公开披露
@@ -3312,21 +3330,75 @@
     // ==================== 10.6 【02 空中商城】多机型同屏参数对比引擎（融合 Bot 实时活动） ====================
     const MAX_COMPARE_PRODUCTS = 3;
     const mallCompareState = {
-      selectedIds: []
+      selectedIds: [],
+      slots: [null, null, null] // 固定 3 个对比槽位：每槽为 null 或 { productId, pkgIndex }
     };
 
-    try {
-      const savedCmp = localStorage.getItem('af1_mall_compare_ids');
-      if (savedCmp) {
-        const parsed = JSON.parse(savedCmp);
-        if (Array.isArray(parsed)) {
-          mallCompareState.selectedIds = parsed.filter(id => MALL_PRODUCTS.some(p => p.id === id)).slice(0, MAX_COMPARE_PRODUCTS);
+    function syncCompareSelectedIdsFromSlots() {
+      const seen = new Set();
+      const ids = [];
+      for (const s of mallCompareState.slots) {
+        if (s && s.productId && !seen.has(s.productId) && MALL_PRODUCTS.some(p => p.id === s.productId)) {
+          seen.add(s.productId);
+          ids.push(s.productId);
         }
       }
+      mallCompareState.selectedIds = ids;
+    }
+
+    function getFilledCompareSlots() {
+      return mallCompareState.slots.filter(s => s && s.productId && MALL_PRODUCTS.some(p => p.id === s.productId));
+    }
+
+    function buildCompareBarOptionsHtml(selectedVal, slotIdx) {
+      const placeholder = slotIdx === 0 ? '+ 选择机型 / 套装...' : `+ 选择第 ${slotIdx + 1} 项机型 / 套装...`;
+      let out = `<option value="">${placeholder}</option>`;
+      MALL_PRODUCTS.forEach(p => {
+        const pkgs = Array.isArray(p.packages) && p.packages.length
+          ? p.packages
+          : [{ name: '标准配置', price: p.priceDisplay || '官方询价' }];
+        out += `<optgroup label="${escapeHtml(p.brand)} · ${escapeHtml(p.name)}">`;
+        pkgs.forEach((pk, idx) => {
+          const val = `${p.id}::${idx}`;
+          const priceTxt = pk.price ? ` · ${pk.price}` : '';
+          out += `<option value="${escapeHtml(val)}"${val === selectedVal ? ' selected' : ''}>${escapeHtml(p.name)} — ${escapeHtml(pk.name)}${escapeHtml(priceTxt)}</option>`;
+        });
+        out += '</optgroup>';
+      });
+      return out;
+    }
+
+    try {
+      const savedSlots = localStorage.getItem('af1_mall_compare_slots');
+      if (savedSlots) {
+        const parsed = JSON.parse(savedSlots);
+        if (Array.isArray(parsed)) {
+          mallCompareState.slots = [0, 1, 2].map(i => {
+            const item = parsed[i];
+            if (!item || !item.productId) return null;
+            const prod = MALL_PRODUCTS.find(p => p.id === item.productId);
+            if (!prod) return null;
+            const maxPkg = Math.max(0, (prod.packages || []).length - 1);
+            return { productId: prod.id, pkgIndex: Math.max(0, Math.min(maxPkg, Number(item.pkgIndex) || 0)) };
+          });
+        }
+      } else {
+        const savedCmp = localStorage.getItem('af1_mall_compare_ids');
+        if (savedCmp) {
+          const parsed = JSON.parse(savedCmp);
+          if (Array.isArray(parsed)) {
+            const validIds = parsed.filter(id => MALL_PRODUCTS.some(p => p.id === id)).slice(0, MAX_COMPARE_PRODUCTS);
+            mallCompareState.slots = [0, 1, 2].map(i => validIds[i] ? { productId: validIds[i], pkgIndex: 0 } : null);
+          }
+        }
+      }
+      syncCompareSelectedIdsFromSlots();
     } catch (e) {}
 
     function saveCompareToStorage() {
+      syncCompareSelectedIdsFromSlots();
       try {
+        localStorage.setItem('af1_mall_compare_slots', JSON.stringify(mallCompareState.slots));
         localStorage.setItem('af1_mall_compare_ids', JSON.stringify(mallCompareState.selectedIds));
       } catch (e) {}
     }
@@ -3349,30 +3421,36 @@
       const openBtn = document.getElementById('openCompareModalBtn');
       if (!bar || !countEl || !chipsEl) return;
 
-      const selectedProds = mallCompareState.selectedIds
-        .map(id => MALL_PRODUCTS.find(p => p.id === id))
-        .filter(Boolean);
+      const filledSlots = getFilledCompareSlots();
+      countEl.textContent = String(filledSlots.length);
 
-      countEl.textContent = String(selectedProds.length);
-
-      if (selectedProds.length === 0 || state.activeModule !== 'sky-mall') {
+      if (filledSlots.length === 0 || state.activeModule !== 'sky-mall') {
         bar.classList.add('hidden');
         return;
       }
 
       bar.classList.remove('hidden');
-      chipsEl.innerHTML = selectedProds.map(p => `
-        <div class="inline-flex items-center gap-1.5 pl-1.5 pr-1.5 py-1 rounded-full bg-[#FBFBFD] hover:bg-[#F3F4F6] border border-black/10 text-xs font-semibold text-[#1D1D1F] transition-colors">
-          <button type="button" data-compare-quick-open="${p.id}" class="inline-flex items-center gap-1.5 text-left focus:outline-none" title="点击快速查看该机型详情">
-            <img loading="lazy" decoding="async" src="${p.image}" alt="${p.name}" onerror="this.onerror=null;this.src='${p.fallbackImage}';" class="w-5 h-5 rounded-full object-contain bg-white border border-black/5" />
-            <span class="max-w-[115px] truncate">${p.name}</span>
-          </button>
-          <button type="button" data-remove-compare="${p.id}" class="w-4 h-4 rounded-full hover:bg-black/10 flex items-center justify-center text-[10px] text-[#6E6E73]" title="移出对比">✕</button>
-        </div>
-      `).join('');
+      chipsEl.innerHTML = mallCompareState.slots.map((slot, idx) => {
+        const val = slot ? `${slot.productId}::${slot.pkgIndex}` : '';
+        const isFilled = Boolean(slot);
+        return `
+          <div class="flex items-center gap-1 rounded-xl border ${isFilled ? 'bg-[#FBFBFD] border-black/[0.14]' : 'bg-white border-dashed border-black/[0.18]'} px-2 py-1 min-w-0 transition-colors">
+            <select
+              data-compare-bar-slot="${idx}"
+              aria-label="选择第 ${idx + 1} 个对比机型或套装"
+              class="flex-1 min-w-0 bg-transparent text-xs ${isFilled ? 'font-semibold text-[#1D1D1F]' : 'font-medium text-[#6E6E73]'} focus:outline-none truncate cursor-pointer"
+            >
+              ${buildCompareBarOptionsHtml(val, idx)}
+            </select>
+            ${isFilled ? `
+              <button type="button" data-clear-compare-bar-slot="${idx}" class="w-5 h-5 rounded-full hover:bg-[#FEE2E2] hover:text-[#B91C1C] flex items-center justify-center text-[10px] text-[#6E6E73] border-l border-black/[0.08] pl-1 ml-0.5 shrink-0 transition-colors" title="清空此槽位">✕</button>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
 
       if (openBtn) {
-        if (selectedProds.length >= 2) {
+        if (filledSlots.length >= 2) {
           openBtn.classList.remove('opacity-60');
         } else {
           openBtn.classList.add('opacity-60');
@@ -3380,23 +3458,60 @@
       }
     }
 
+    function setCompareBarSlot(slotIdx, valueStr) {
+      if (slotIdx < 0 || slotIdx >= MAX_COMPARE_PRODUCTS) return;
+      if (!valueStr) {
+        mallCompareState.slots[slotIdx] = null;
+      } else {
+        const [prodId, pkgStr] = String(valueStr).split('::');
+        const prod = MALL_PRODUCTS.find(p => p.id === prodId);
+        if (!prod) return;
+        const maxPkg = Math.max(0, (prod.packages || []).length - 1);
+        const pkgIndex = Math.max(0, Math.min(maxPkg, Number(pkgStr) || 0));
+        mallCompareState.slots[slotIdx] = { productId: prod.id, pkgIndex };
+      }
+      saveCompareToStorage();
+      renderCompareBar();
+      if (mallState.activeProductId) {
+        renderMallQuickSwitchBar(mallState.activeProductId);
+        updateMallModalCompareBtn(mallState.activeProductId);
+      }
+      renderMallProducts();
+
+      const cmpModal = document.getElementById('mallCompareModal');
+      if (cmpModal && !cmpModal.classList.contains('hidden')) {
+        const filled = getFilledCompareSlots();
+        if (filled.length >= 2) {
+          openMallCompareModal(null, { slots: filled, skipHistory: true });
+        } else {
+          cmpModal.classList.add('hidden');
+          cmpModal.classList.remove('flex');
+        }
+      }
+    }
+
     function toggleCompareProduct(productId) {
       if (!productId) return;
-      const idx = mallCompareState.selectedIds.indexOf(productId);
       const prod = MALL_PRODUCTS.find(p => p.id === productId);
       if (!prod) return;
 
-      if (idx >= 0) {
-        mallCompareState.selectedIds.splice(idx, 1);
+      const existingIndices = mallCompareState.slots
+        .map((s, i) => (s && s.productId === productId ? i : -1))
+        .filter(i => i >= 0);
+
+      if (existingIndices.length > 0) {
+        existingIndices.forEach(i => { mallCompareState.slots[i] = null; });
         showToast(`已将《${prod.name}》移出对比栏`);
       } else {
-        if (mallCompareState.selectedIds.length >= MAX_COMPARE_PRODUCTS) {
-          showToast('最多支持同时对比 3 款机型，请先移除其中一款');
+        const emptyIdx = mallCompareState.slots.findIndex(s => !s);
+        if (emptyIdx === -1) {
+          showToast('对比器 3 个槽位已满，可直接在下方下拉框切换或清空任一槽位');
           return;
         }
-        mallCompareState.selectedIds.push(productId);
+        mallCompareState.slots[emptyIdx] = { productId: prod.id, pkgIndex: 0 };
         playArcadeSound('coin');
-        showToast(`已加入对比（${mallCompareState.selectedIds.length}/3）：${prod.name}`);
+        const filledCount = getFilledCompareSlots().length;
+        showToast(`已加入对比（${filledCount}/3）：${prod.name}，可在下方选择其他机型或同机型不同套装`);
       }
 
       saveCompareToStorage();
@@ -3407,20 +3522,22 @@
         updateMallModalCompareBtn(productId);
       }
 
-      // 若对比大窗口正在打开，实时刷新对比表；若不足2款则收起大窗
+      // 若对比大窗口正在打开，实时刷新对比表；若不足2项则收起大窗
       const cmpModal = document.getElementById('mallCompareModal');
       if (cmpModal && !cmpModal.classList.contains('hidden')) {
-        if (mallCompareState.selectedIds.length >= 2) {
-          openMallCompareModal(mallCompareState.selectedIds);
+        const filled = getFilledCompareSlots();
+        if (filled.length >= 2) {
+          openMallCompareModal(null, { slots: filled, skipHistory: true });
         } else {
           cmpModal.classList.add('hidden');
           cmpModal.classList.remove('flex');
-              showToast('对比机型少于 2 款，已返回商城选型');
+          showToast('对比项少于 2 个，已返回商城选型');
         }
       }
     }
 
     function clearCompareProducts() {
+      mallCompareState.slots = [null, null, null];
       mallCompareState.selectedIds = [];
       saveCompareToStorage();
       renderCompareBar();
@@ -3444,19 +3561,80 @@
       return '—';
     }
 
-    function openMallCompareModal(idsOverride = null, opts = {}) {
-      if (Array.isArray(idsOverride) && idsOverride.length > 0) {
-        mallCompareState.selectedIds = idsOverride.filter(id => MALL_PRODUCTS.some(p => p.id === id)).slice(0, MAX_COMPARE_PRODUCTS);
-        saveCompareToStorage();
-      }
-      const prods = mallCompareState.selectedIds
-        .map(id => MALL_PRODUCTS.find(p => p.id === id))
-        .filter(Boolean);
+    let mallCompareSlots = [];
 
-      if (prods.length < 2) {
-        showToast('请至少选择 2 款机型再开始同屏对比');
+    function parseComparePriceNum(priceStr) {
+      if (typeof priceStr === 'number' && Number.isFinite(priceStr)) return priceStr;
+      const text = String(priceStr || '').replace(/,/g, '');
+      const wanMatch = text.match(/([0-9]+(?:\.[0-9]+)?)\s*万/);
+      if (wanMatch) return Math.round(parseFloat(wanMatch[1]) * 10000);
+      const numMatch = text.match(/([0-9]+(?:\.[0-9]+)?)/);
+      if (numMatch) return parseFloat(numMatch[1]);
+      return Infinity;
+    }
+
+    function formatPriceDiffCny(diff) {
+      if (!Number.isFinite(diff) || diff <= 0) return '';
+      if (diff >= 10000 && diff % 100 === 0) {
+        const wan = (diff / 10000).toFixed(diff % 10000 === 0 ? 0 : 2).replace(/\.?0+$/, '');
+        return `+¥${wan}万`;
+      }
+      return `+¥${Math.round(diff).toLocaleString('zh-CN')}`;
+    }
+
+    function openSameProductPackageCompare(productId) {
+      const prod = MALL_PRODUCTS.find(p => p.id === productId);
+      if (!prod) return;
+      const pkgs = Array.isArray(prod.packages) ? prod.packages : [];
+      if (pkgs.length < 2) {
+        showToast('该机型当前仅 1 款官方套装，可在对比器中与其他机型横向对比');
         return;
       }
+      const slotCount = Math.min(MAX_COMPARE_PRODUCTS, pkgs.length);
+      const slots = [];
+      for (let i = 0; i < slotCount; i++) {
+        slots.push({ productId: prod.id, pkgIndex: i });
+      }
+      openMallCompareModal(null, { slots });
+    }
+
+    function openMallCompareModal(idsOverride = null, opts = {}) {
+      if (Array.isArray(idsOverride) && idsOverride.length > 0) {
+        const validIds = idsOverride.filter(id => MALL_PRODUCTS.some(p => p.id === id)).slice(0, MAX_COMPARE_PRODUCTS);
+        mallCompareState.slots = [0, 1, 2].map(i => validIds[i] ? { productId: validIds[i], pkgIndex: 0 } : null);
+        saveCompareToStorage();
+      }
+
+      if (opts && Array.isArray(opts.slots) && opts.slots.length >= 2) {
+        mallCompareSlots = opts.slots
+          .map(s => {
+            const p = MALL_PRODUCTS.find(x => x.id === s.productId);
+            if (!p) return null;
+            const maxPkg = Math.max(0, (p.packages || []).length - 1);
+            const idx = Math.max(0, Math.min(maxPkg, Number(s.pkgIndex) || 0));
+            return { productId: p.id, pkgIndex: idx };
+          })
+          .filter(Boolean)
+          .slice(0, MAX_COMPARE_PRODUCTS);
+        mallCompareState.slots = [0, 1, 2].map(i => mallCompareSlots[i] ? { ...mallCompareSlots[i] } : null);
+        saveCompareToStorage();
+      } else {
+        mallCompareSlots = getFilledCompareSlots().map(s => ({ ...s }));
+      }
+
+      if (mallCompareSlots.length < 2) {
+        showToast('请至少选择 2 款机型或套装再开始同屏对比');
+        return;
+      }
+
+      const resolvedSlots = mallCompareSlots.map((slot, slotIdx) => {
+        const p = MALL_PRODUCTS.find(x => x.id === slot.productId);
+        const pkgs = Array.isArray(p.packages) && p.packages.length ? p.packages : [{ name: '标准配置', price: p.priceDisplay || '官方询价', desc: p.subtitle || '' }];
+        const pkgIdx = Math.max(0, Math.min(pkgs.length - 1, slot.pkgIndex || 0));
+        const pkg = pkgs[pkgIdx];
+        const numericPrice = parseComparePriceNum(pkg.price);
+        return { slotIdx, p, pkgs, pkgIdx, pkg, numericPrice };
+      });
 
       // 关闭其他中央大窗口，避免叠层干扰
       const readerModal = document.getElementById('articleReaderModal');
@@ -3466,97 +3644,219 @@
 
       const modal = document.getElementById('mallCompareModal');
       const body = document.getElementById('mallCompareModalBody');
-      const subEl = document.getElementById('mallCompareModalSubtitle');
+      const addHeaderBtn = document.getElementById('compareAddSlotHeaderBtn');
       if (!modal || !body) return;
 
-      if (subEl) {
-        subEl.textContent = `已选 ${prods.length} 款机型横向参数 PK（${prods.map(p => p.name).join(' vs ')}）`;
+      if (addHeaderBtn) {
+        if (resolvedSlots.length < MAX_COMPARE_PRODUCTS) {
+          addHeaderBtn.classList.remove('hidden');
+        } else {
+          addHeaderBtn.classList.add('hidden');
+        }
       }
 
-      const validPrices = prods.map(p => Number(p.price) || Infinity);
-      const minPrice = Math.min(...validPrices);
+      const validPrices = resolvedSlots.map(s => s.numericPrice).filter(v => Number.isFinite(v));
+      const minPrice = validPrices.length ? Math.min(...validPrices) : Infinity;
+      const hasDistinctPrices = new Set(validPrices).size > 1;
 
-      const compareRows = [
-        { label: '官方参考价', render: (p) => {
-            const isCheapest = (Number(p.price) || Infinity) === minPrice && prods.length >= 2 && new Set(validPrices).size > 1;
-            return `<div class="flex flex-wrap items-center gap-1.5">
-              <span class="text-base font-extrabold text-[#B45309]">${p.priceDisplay}</span>
-              ${isCheapest ? '<span class="px-2 py-0.5 rounded-full bg-[#DCFCE7] border border-[#86EFAC] text-[11px] font-bold text-[#166534]">价格更优</span>' : ''}
-            </div>`;
+      // 按品牌分组生成机型下拉选项
+      const brandGroupsMap = new Map();
+      MALL_PRODUCTS.forEach(item => {
+        const b = item.brand || '其他品牌';
+        if (!brandGroupsMap.has(b)) brandGroupsMap.set(b, []);
+        brandGroupsMap.get(b).push(item);
+      });
+      const buildProductSelectOptions = (selectedId) => {
+        let out = '';
+        brandGroupsMap.forEach((items, brandName) => {
+          out += `<optgroup label="${escapeHtml(brandName)}">${items.map(it =>
+            `<option value="${escapeHtml(it.id)}"${it.id === selectedId ? ' selected' : ''}>${escapeHtml(it.name)}</option>`
+          ).join('')}</optgroup>`;
+        });
+        return out;
+      };
+
+      // 按列索引记录已展示过的参数项，确保相邻维度不重复
+      const usedSpecLabelsBySlot = new Map();
+      const pickSingleSpecText = (slotObj, keywords) => {
+        const specs = Array.isArray(slotObj.p.specs) ? slotObj.p.specs : [];
+        if (!usedSpecLabelsBySlot.has(slotObj.slotIdx)) usedSpecLabelsBySlot.set(slotObj.slotIdx, new Set());
+        const used = usedSpecLabelsBySlot.get(slotObj.slotIdx);
+        for (const kw of keywords) {
+          for (const s of specs) {
+            const lbl = String(s.label || '').trim();
+            const val = String(s.value || '').trim();
+            if (!lbl || !val || used.has(lbl)) continue;
+            if (lbl.includes(kw)) {
+              used.add(lbl);
+              return val;
+            }
+          }
+        }
+        return '';
+      };
+
+      const compareSections = [
+        {
+          title: '套装价格与配置',
+          render: (s) => {
+            const isCheapest = Number.isFinite(s.numericPrice) && s.numericPrice === minPrice && hasDistinctPrices;
+            const diffText = (Number.isFinite(s.numericPrice) && Number.isFinite(minPrice) && s.numericPrice > minPrice)
+              ? formatPriceDiffCny(s.numericPrice - minPrice)
+              : '';
+            return `
+              <div class="space-y-2.5">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-xl sm:text-2xl font-extrabold text-[#1D1D1F] tracking-tight">${escapeHtml(s.pkg.price || s.p.priceDisplay || '官方询价')}</span>
+                  ${isCheapest ? '<span class="px-2.5 py-0.5 rounded-full bg-[#DCFCE7] border border-[#86EFAC] text-[11px] font-bold text-[#166534]">价格更优</span>' : ''}
+                  ${diffText ? `<span class="px-2.5 py-0.5 rounded-full bg-[#F3F4F6] border border-black/[0.08] text-[11px] font-semibold text-[#424245]">${diffText}</span>` : ''}
+                </div>
+                <div class="text-sm font-semibold text-[#1D1D1F] leading-snug">${escapeHtml(s.pkg.name)}</div>
+                <p class="text-xs sm:text-sm text-[#6E6E73] leading-relaxed">${escapeHtml(s.pkg.desc || '官方标准配置')}</p>
+              </div>
+            `;
           }
         },
-        { label: '品牌与定位', render: (p) => `<span class="font-semibold text-[#1D1D1F]">${p.brand}</span><div class="text-xs text-[#6E6E73] mt-0.5">${p.usage} · ${p.tier}</div>` },
-        { label: '起飞重量 / 级别', render: (p) => `<div class="font-semibold text-[#1D1D1F]">${p.weightClass}</div><div class="text-xs text-[#424245] mt-0.5">${findSpecValue(p, ['起飞重量', '载荷', '尺寸'])}</div>` },
-        { label: '航程 / 续航时间', render: (p) => findSpecValue(p, ['航程', '飞行时间', '续航', '巡航']) },
-        { label: '速度 / 动力构型', render: (p) => findSpecValue(p, ['动力', '航速', '速度', '抗风']) },
-        { label: '感知 / 飞控 / 图传', render: (p) => findSpecValue(p, ['避障', '图传', '驾驶', '导航', '传感器', '相机', '雷达']) },
-        { label: '适航认证 / 充电补能', render: (p) => findSpecValue(p, ['适航', '认证', '充电', '补能', '防护', '存储']) },
-        { label: '官方套装数量', render: (p) => `<span class="font-semibold text-[#1D1D1F]">${(p.packages || []).length} 款官方配置</span><div class="text-xs text-[#6E6E73] mt-0.5">${(p.packages && p.packages[0]) ? p.packages[0].name : ''}</div>` },
-        { label: '核心亮点', render: (p) => `<ul class="space-y-1 text-xs text-[#1D1D1F] leading-relaxed">${(p.highlights || []).slice(0, 3).map(h => `<li class="flex items-start gap-1.5"><span class="text-[#424245] font-bold">•</span><span>${h}</span></li>`).join('')}</ul>` }
+        {
+          title: '品牌与定位',
+          render: (s) => `
+            <div class="space-y-1">
+              <div class="text-sm sm:text-base font-semibold text-[#1D1D1F]">${escapeHtml(s.p.brand)}</div>
+              <div class="text-xs sm:text-sm text-[#6E6E73]">${escapeHtml(s.p.usage)} · ${escapeHtml(s.p.tier)}</div>
+            </div>
+          `
+        },
+        {
+          title: '起飞重量与级别',
+          render: (s) => {
+            const val = pickSingleSpecText(s, ['起飞重量', '有效载重', '额定载重', '尺寸']);
+            return `
+              <div class="space-y-1">
+                <div class="text-sm sm:text-base font-semibold text-[#1D1D1F]">${escapeHtml(s.p.weightClass)}</div>
+                ${val ? `<div class="text-xs sm:text-sm text-[#6E6E73] leading-relaxed">${escapeHtml(val)}</div>` : ''}
+              </div>
+            `;
+          }
+        },
+        {
+          title: '航程与续航',
+          render: (s) => {
+            const val = pickSingleSpecText(s, ['航程', '飞行时间', '续航']);
+            return val
+              ? `<div class="text-sm sm:text-base font-medium text-[#1D1D1F] leading-relaxed">${escapeHtml(val)}</div>`
+              : '<span class="text-sm text-[#9CA3AF]">—</span>';
+          }
+        },
+        {
+          title: '感知避障',
+          render: (s) => {
+            const val = pickSingleSpecText(s, ['避障', '感知', '雷达', '安全与显示', '定位与安全']);
+            return val
+              ? `<div class="text-sm sm:text-base font-medium text-[#1D1D1F] leading-relaxed">${escapeHtml(val)}</div>`
+              : '<span class="text-sm text-[#9CA3AF]">—</span>';
+          }
+        },
+        {
+          title: '影像',
+          render: (s) => {
+            const val = pickSingleSpecText(s, ['主相机', '广角主相机', '广角主摄', '影像', '热成像', '变焦', '视频最高规格', '视频规格']);
+            return val
+              ? `<div class="text-sm sm:text-base font-medium text-[#1D1D1F] leading-relaxed">${escapeHtml(val)}</div>`
+              : '<span class="text-sm text-[#9CA3AF]">—</span>';
+          }
+        },
+        {
+          title: '核心亮点',
+          render: (s) => {
+            const list = Array.isArray(s.p.highlights) ? s.p.highlights.slice(0, 3) : [];
+            if (!list.length) return '<span class="text-sm text-[#9CA3AF]">—</span>';
+            return `<div class="space-y-4">${list.map(h => {
+              if (h && typeof h === 'object') {
+                const t = escapeHtml(h.title || '');
+                const d = escapeHtml(h.desc || '');
+                return `<div>
+                  ${t ? `<div class="text-sm font-semibold text-[#1D1D1F] leading-snug">${t}</div>` : ''}
+                  ${d ? `<p class="text-xs sm:text-sm text-[#6E6E73] leading-relaxed mt-1">${d}</p>` : ''}
+                </div>`;
+              }
+              return `<div class="text-sm text-[#1D1D1F] leading-relaxed">${escapeHtml(String(h || ''))}</div>`;
+            }).join('')}</div>`;
+          }
+        }
       ];
 
-      const colWidthClass = prods.length === 2 ? 'grid-cols-[130px_1fr_1fr]' : 'grid-cols-[130px_1fr_1fr_1fr]';
+      const gridColsClass = resolvedSlots.length === 2 ? 'grid-cols-2' : 'grid-cols-3';
 
       body.innerHTML = `
         <div class="overflow-x-auto pb-2">
-          <div class="min-w-[680px] space-y-3">
-            <!-- 顶部机型卡片头 -->
-            <div class="grid ${colWidthClass} gap-3 items-stretch">
-              <div class="bg-white border border-black/[0.08] rounded-[18px] p-4 flex flex-col justify-center items-center text-center">
-                                <span class="text-sm font-bold text-[#1D1D1F]">对比维度</span>
-                <span class="text-[11px] text-[#6E6E73] mt-1">最多支持 3 款</span>
-              </div>
-              ${prods.map(p => {
-                const relArts = getRelatedArticlesForProduct(p);
-                const topArt = relArts[0] || null;
+          <div class="min-w-[560px]">
+            <!-- 顶部机型选择与可点击商品卡片 -->
+            <div class="grid ${gridColsClass} gap-6 sm:gap-10 pb-8">
+              ${resolvedSlots.map(s => {
+                const theme = (BRAND_THEMES[s.p.brandKey] || BRAND_THEMES.dji);
                 return `
-                  <div class="bg-white border border-black/[0.08] rounded-[18px] p-4 flex flex-col justify-between gap-3 relative shadow-[0_2px_10px_rgba(0,0,0,0.03)]">
-                    <button type="button" data-remove-compare="${p.id}" class="absolute top-3 right-3 w-7 h-7 rounded-full bg-[#F5F5F7] hover:bg-[#FEE2E2] text-[#6E6E73] hover:text-[#B91C1C] text-xs font-bold flex items-center justify-center transition-colors" title="移出对比">✕</button>
-                    <div>
-                      <div class="h-32 bg-[#FBFBFD] rounded-[14px] border border-black/[0.05] p-3 flex items-center justify-center mb-3">
-                        <img loading="lazy" decoding="async" src="${p.image}" alt="${p.name}" onerror="this.onerror=null;this.src='${p.fallbackImage}';" class="w-full h-full object-contain" />
+                  <div class="flex flex-col gap-3 relative">
+                    <!-- 机型 + 套装下拉切换与移除 -->
+                    <div class="flex items-start gap-1.5">
+                      <div class="flex-1 min-w-0 space-y-1.5">
+                        <select data-compare-slot-product="${s.slotIdx}" aria-label="选择第 ${s.slotIdx + 1} 列机型" class="w-full px-3 py-2 rounded-xl bg-[#FBFBFD] border border-black/[0.12] hover:border-black/[0.25] focus:outline-none focus:border-[#1D1D1F] text-xs sm:text-sm font-bold text-[#1D1D1F] cursor-pointer">
+                          ${buildProductSelectOptions(s.p.id)}
+                        </select>
+                        <select data-compare-slot-pkg="${s.slotIdx}" aria-label="选择第 ${s.slotIdx + 1} 列套装" class="w-full px-3 py-1.5 rounded-xl bg-white border border-black/[0.10] hover:border-black/[0.25] focus:outline-none focus:border-[#1D1D1F] text-xs font-medium text-[#424245] cursor-pointer">
+                          ${s.pkgs.map((pk, idx) => `<option value="${idx}"${idx === s.pkgIdx ? ' selected' : ''}>${escapeHtml(pk.name)} · ${escapeHtml(pk.price || '')}</option>`).join('')}
+                        </select>
                       </div>
-                      <span class="inline-block px-2.5 py-0.5 rounded-full bg-[#FEF9C3] border border-[#FDE68A] text-[11px] font-semibold text-[#1D1D1F]">${p.brand}</span>
-                      <h3 class="text-base font-bold text-[#1D1D1F] mt-1.5 leading-snug">${p.name}</h3>
-                      <p class="text-xs text-[#6E6E73] mt-0.5 line-clamp-2">${p.subtitle}</p>
+                      <button type="button" data-remove-compare-slot="${s.slotIdx}" class="w-7 h-7 mt-0.5 rounded-full bg-[#F5F5F7] hover:bg-[#FEE2E2] text-[#6E6E73] hover:text-[#B91C1C] text-xs font-bold flex items-center justify-center shrink-0 transition-colors" title="移除此对比列">✕</button>
                     </div>
-                    <div class="flex flex-wrap gap-1.5 pt-2 border-t border-black/[0.06]">
-                      <button type="button" data-open-mall-product-from-compare="${p.id}" class="arcade-btn arcade-btn-cream px-2.5 py-1.5 rounded-lg text-xs font-semibold flex-1 whitespace-nowrap">
-                        查看详情
-                      </button>
-                      ${topArt ? `
-                        <button type="button" data-jump-read-article="${topArt.id}" class="arcade-btn arcade-btn-yellow px-2.5 py-1.5 rounded-lg text-xs font-bold flex-1 whitespace-nowrap" title="在右侧悬浮窄窗阅读关联报道">
-                          看相关报道
-                        </button>
-                      ` : ''}
+
+                    <!-- 可点击商品卡片：直接进入该机型与对应套装详情页 -->
+                    <div
+                      role="button"
+                      tabindex="0"
+                      data-open-mall-product-from-compare="${s.p.id}"
+                      data-compare-pkg-index="${s.pkgIdx}"
+                      title="点击进入《${escapeHtml(s.p.name)}》商品详情页"
+                      class="group cursor-pointer rounded-2xl border border-black/[0.07] hover:border-black/[0.22] bg-[#FBFBFD]/70 hover:bg-[#FBFBFD] p-4 transition-all duration-200 flex-1 flex flex-col justify-between gap-3"
+                    >
+                      <div class="h-32 sm:h-36 flex items-center justify-center p-2">
+                        <img loading="lazy" decoding="async" src="${s.p.image}" alt="${escapeHtml(s.p.name)}" onerror="this.onerror=null;this.src='${s.p.fallbackImage}';" class="w-full h-full object-contain transition-transform duration-200 group-hover:scale-[1.03]" />
+                      </div>
+                      <div class="space-y-1.5">
+                        <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] ${theme.accentBadge}">${escapeHtml(s.p.brand)}</span>
+                        <p class="text-xs text-[#6E6E73] leading-relaxed line-clamp-2">${escapeHtml(s.p.subtitle)}</p>
+                      </div>
                     </div>
                   </div>
                 `;
               }).join('')}
             </div>
 
-            <!-- 逐项参数对比行 -->
-            <div class="bg-white border border-black/[0.08] rounded-[20px] overflow-hidden divide-y divide-black/[0.06]">
-              ${compareRows.map((row, rIdx) => `
-                <div class="grid ${colWidthClass} gap-3 items-start px-4 py-3.5 ${rIdx % 2 === 1 ? 'bg-[#FBFBFD]/80' : 'bg-white'}">
-                  <div class="text-xs sm:text-sm font-bold text-[#424245] pr-2 pt-0.5">${row.label}</div>
-                  ${prods.map(p => `
-                    <div class="text-xs sm:text-sm text-[#1D1D1F] leading-relaxed">${row.render(p)}</div>
-                  `).join('')}
-                </div>
+            <!-- 苹果官网风格分段对比区块（纯文字高留白节奏） -->
+            <div class="divide-y divide-black/[0.08] border-t border-black/[0.08]">
+              ${compareSections.map(sec => `
+                <section class="py-7 sm:py-8">
+                  <h3 class="text-lg sm:text-xl font-bold text-[#1D1D1F] tracking-tight mb-5">${sec.title}</h3>
+                  <div class="grid ${gridColsClass} gap-6 sm:gap-10 items-start">
+                    ${resolvedSlots.map(s => `<div class="min-w-0">${sec.render(s)}</div>`).join('')}
+                  </div>
+                </section>
               `).join('')}
 
-              <!-- 底部官网直达行 -->
-              <div class="grid ${colWidthClass} gap-3 items-center px-4 py-4 bg-[#FFFDF5]">
-                <div class="text-xs sm:text-sm font-bold text-[#1D1D1F]">官方购买 / 咨询</div>
-                ${prods.map(p => `
-                  <div>
-                    <a href="${p.officialUrl}" target="_blank" rel="noopener noreferrer" class="arcade-btn arcade-btn-yellow px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1 w-full">
-                      <span>前往 ${getBrandShortName(p.brand)} 官网 ↗</span>
-                    </a>
-                  </div>
-                `).join('')}
-              </div>
+              <!-- 底部官方直达购买 -->
+              <section class="pt-7 pb-2">
+                <div class="grid ${gridColsClass} gap-6 sm:gap-10 items-center">
+                  ${resolvedSlots.map(s => {
+                    const theme = (BRAND_THEMES[s.p.brandKey] || BRAND_THEMES.dji);
+                    return `
+                      <div>
+                        <a href="${s.p.officialUrl}" target="_blank" rel="noopener noreferrer" class="mall-card-brand-btn px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1 w-full" style="--brand-border:${theme.brandBorder};--brand-soft:${theme.brandSoft};--brand-glow:${theme.brandGlow};--brand-text:${theme.brandText};">
+                          <span>前往 ${getBrandShortName(s.p.brand)} 官网 ↗</span>
+                        </a>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </section>
             </div>
           </div>
         </div>
@@ -3567,7 +3867,7 @@
       body.scrollTop = 0;
       renderCompareBar();
       if (!opts || !opts.skipHistory) {
-        syncRouteHash(`compare=${prods.map(p => encodeURIComponent(p.id)).join(',')}`, 'push');
+        syncRouteHash(`compare=${resolvedSlots.map(s => encodeURIComponent(s.p.id)).join(',')}`, 'push');
       }
     }
 
@@ -4747,7 +5047,11 @@
 
     // 5. 顶层板块切换（低空信息站 ⇄ 空中商城 ⇄ 赛事TV ⇄ AF1 游戏）
     function switchModule(moduleId, opts = {}) {
-      const targetMod = (moduleId === 'sky-mall' || moduleId === 'events-tv' || moduleId === 'af1-game') ? moduleId : 'low-altitude';
+      const redirectedFromEventsTv = (moduleId === 'events-tv');
+      const targetMod = (moduleId === 'sky-mall' || moduleId === 'af1-game') ? moduleId : 'low-altitude';
+      if (redirectedFromEventsTv) {
+        state.activeCategory = 'competition';
+      }
       if (targetMod !== 'low-altitude') {
         if (autoPreserveOpenArticleIfLeaving(targetMod)) {
           const rm = document.getElementById('articleReaderModal');
@@ -4811,9 +5115,16 @@
 
         if (targetMod === 'sky-mall') {
           renderMallProducts();
-        } else if (targetMod === 'events-tv') {
+        } else if (redirectedFromEventsTv) {
           normalizeAllEventsStatuses(TV_EVENTS);
-      renderEventsTV();
+          renderArticles();
+          renderEventsTV();
+          setTimeout(() => {
+            const hubEl = document.getElementById('competitionHubPanel');
+            if (hubEl && !hubEl.classList.contains('hidden')) {
+              hubEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+          }, 60);
         }
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
@@ -4884,6 +5195,16 @@
       const meta = CATEGORY_META[state.activeCategory] || CATEGORY_META.all;
       document.getElementById('activeCatTitle').innerHTML = `当前浏览：${styleAf1Text(meta.label)}`;
       document.getElementById('activeCatDesc').innerHTML = styleAf1Text(meta.desc);
+
+      const compHubEl = document.getElementById('competitionHubPanel');
+      if (compHubEl) {
+        const showHub = (state.activeCategory === 'competition');
+        compHubEl.classList.toggle('hidden', !showHub);
+        if (showHub) {
+          normalizeAllEventsStatuses(TV_EVENTS);
+          renderEventsTV();
+        }
+      }
 
       const filtered = getFilteredArticles();
       const officialCount = filtered.filter(a => a.isOfficial || a.isNewsroomDaily).length;
@@ -5072,7 +5393,7 @@
                 <span>文中关联赛事 · 赛事TV 双向直达</span>
               </div>
               <button type="button" data-jump-tv-home="true" class="arcade-btn arcade-btn-yellow px-3.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1">
-                <span>进入赛事TV 频道 →</span>
+                <span>进入比赛信息 →</span>
               </button>
             </div>
             <!-- 赛事连接小窗（双按钮：订阅通知 + 了解比赛介绍走Bot右侧窄窗） -->
@@ -5111,7 +5432,7 @@
               <div class="pt-2 space-y-2">
                 <div class="text-xs font-bold text-[#1D1D1F] flex items-center gap-1.5">
                   <span>关联战队小窗</span>
-                  <span class="text-[11px] font-medium text-[#6E6E73]">（点击直达赛事TV查看战队档案）</span>
+                  <span class="text-[11px] font-medium text-[#6E6E73]">（点击查看战队档案）</span>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   ${relTeams.slice(0, 3).map(tm => `
@@ -5701,6 +6022,13 @@
           toggleCompareProduct(prodId);
           return;
         }
+        const clearBarSlotBtn = e.target.closest('[data-clear-compare-bar-slot]');
+        if (clearBarSlotBtn) {
+          e.stopPropagation();
+          const slotIdx = Number(clearBarSlotBtn.getAttribute('data-clear-compare-bar-slot'));
+          setCompareBarSlot(slotIdx, '');
+          return;
+        }
         const removeCmpBtn = e.target.closest('[data-remove-compare]');
         if (removeCmpBtn) {
           e.stopPropagation();
@@ -5708,15 +6036,59 @@
           toggleCompareProduct(prodId);
           return;
         }
+        const samePkgCmpBtn = e.target.closest('[data-compare-same-product-pkgs]');
+        if (samePkgCmpBtn) {
+          e.stopPropagation();
+          const prodId = samePkgCmpBtn.getAttribute('data-compare-same-product-pkgs');
+          openSameProductPackageCompare(prodId);
+          return;
+        }
+        const addSlotBtn = e.target.closest('[data-add-compare-slot]');
+        if (addSlotBtn) {
+          e.stopPropagation();
+          if (mallCompareSlots.length < MAX_COMPARE_PRODUCTS) {
+            const uniqueIds = new Set(mallCompareSlots.map(s => s.productId));
+            let nextSlot = null;
+            if (uniqueIds.size === 1) {
+              const pid = mallCompareSlots[0].productId;
+              const prod = MALL_PRODUCTS.find(p => p.id === pid);
+              const usedPkgs = new Set(mallCompareSlots.map(s => s.pkgIndex));
+              if (prod && Array.isArray(prod.packages)) {
+                for (let i = 0; i < prod.packages.length; i++) {
+                  if (!usedPkgs.has(i)) { nextSlot = { productId: pid, pkgIndex: i }; break; }
+                }
+              }
+            }
+            if (!nextSlot) {
+              const unusedProd = MALL_PRODUCTS.find(p => !uniqueIds.has(p.id)) || MALL_PRODUCTS[0];
+              nextSlot = { productId: unusedProd.id, pkgIndex: 0 };
+            }
+            openMallCompareModal(null, { slots: [...mallCompareSlots, nextSlot], skipHistory: true });
+          }
+          return;
+        }
+        const removeSlotBtn = e.target.closest('[data-remove-compare-slot]');
+        if (removeSlotBtn) {
+          e.stopPropagation();
+          const slotIdx = Number(removeSlotBtn.getAttribute('data-remove-compare-slot'));
+          if (mallCompareSlots.length > 2) {
+            const nextSlots = mallCompareSlots.filter((_, i) => i !== slotIdx);
+            openMallCompareModal(null, { slots: nextSlots, skipHistory: true });
+          } else {
+            const cmpModal = document.getElementById('mallCompareModal');
+            if (cmpModal) { cmpModal.classList.add('hidden'); cmpModal.classList.remove('flex'); }
+            showToast('对比至少需要 2 列，已退出对比窗口');
+          }
+          return;
+        }
         const openFromCmpBtn = e.target.closest('[data-open-mall-product-from-compare]');
         if (openFromCmpBtn) {
           e.stopPropagation();
           const prodId = openFromCmpBtn.getAttribute('data-open-mall-product-from-compare');
+          const pkgIdx = Number(openFromCmpBtn.getAttribute('data-compare-pkg-index')) || 0;
           const cmpModal = document.getElementById('mallCompareModal');
           if (cmpModal) { cmpModal.classList.add('hidden'); cmpModal.classList.remove('flex'); }
-          if (mallCompareState.selectedIds.length >= 2) {
-          }
-          openMallProductModal(prodId, 0);
+          openMallProductModal(prodId, pkgIdx);
           return;
         }
 
@@ -6026,6 +6398,45 @@
           readerShareDropdown.classList.toggle('hidden');
         });
       }
+      document.addEventListener('change', (e) => {
+        const barSlotSelect = e.target && e.target.closest ? e.target.closest('[data-compare-bar-slot]') : null;
+        if (barSlotSelect) {
+          const slotIdx = Number(barSlotSelect.getAttribute('data-compare-bar-slot'));
+          setCompareBarSlot(slotIdx, barSlotSelect.value);
+          return;
+        }
+        const prodSelect = e.target && e.target.closest ? e.target.closest('[data-compare-slot-product]') : null;
+        if (prodSelect) {
+          const slotIdx = Number(prodSelect.getAttribute('data-compare-slot-product'));
+          const newProdId = prodSelect.value;
+          const prod = MALL_PRODUCTS.find(p => p.id === newProdId);
+          if (!prod || !mallCompareSlots[slotIdx]) return;
+          // 如果其他列已选同一款机型，自动挑一个尚未被占用的套装序号，方便直接做同机型套装对比
+          const usedSameProdPkgs = new Set(
+            mallCompareSlots
+              .filter((s, idx) => idx !== slotIdx && s.productId === newProdId)
+              .map(s => s.pkgIndex)
+          );
+          let nextPkgIdx = 0;
+          const totalPkgs = Array.isArray(prod.packages) ? prod.packages.length : 1;
+          for (let i = 0; i < totalPkgs; i++) {
+            if (!usedSameProdPkgs.has(i)) { nextPkgIdx = i; break; }
+          }
+          const nextSlots = mallCompareSlots.map((s, idx) => idx === slotIdx ? { productId: newProdId, pkgIndex: nextPkgIdx } : s);
+          openMallCompareModal(null, { slots: nextSlots, skipHistory: true });
+          return;
+        }
+        const pkgSelect = e.target && e.target.closest ? e.target.closest('[data-compare-slot-pkg]') : null;
+        if (pkgSelect) {
+          const slotIdx = Number(pkgSelect.getAttribute('data-compare-slot-pkg'));
+          const newPkgIdx = Number(pkgSelect.value) || 0;
+          if (!mallCompareSlots[slotIdx]) return;
+          const nextSlots = mallCompareSlots.map((s, idx) => idx === slotIdx ? { ...s, pkgIndex: newPkgIdx } : s);
+          openMallCompareModal(null, { slots: nextSlots, skipHistory: true });
+          return;
+        }
+      });
+
       document.addEventListener('click', (e) => {
         if (readerShareMenuWrap && !readerShareMenuWrap.contains(e.target)) {
           closeReaderShareDropdown();
@@ -6363,207 +6774,143 @@
     }
 
     function renderEventsTV() {
-      const desktopCatEl = document.getElementById('tvDesktopCatList');
-      const mobileCatEl = document.getElementById('tvMobileCatBar');
-      const pillBarEl = document.getElementById('tvCompPillBar');
+      const catRowEl = document.getElementById('compHubCatRow');
+      const eventRowEl = document.getElementById('compHubEventRow');
+      const calCardEl = document.getElementById('compHubCalendarCard');
+      const rankCardEl = document.getElementById('compHubRankCard');
+      if (!catRowEl || !eventRowEl || !calCardEl || !rankCardEl) return;
 
-      const heroEl = document.getElementById('tvHeroContainer');
-      const schedTrack = document.getElementById('tvSchedulesTrack');
-      const teamTrack = document.getElementById('tvTeamsTrack');
-      if (!desktopCatEl || !heroEl) return;
-
-      // 1. 左侧三大类蓝色按钮 + 手机端顶部三按钮
-      desktopCatEl.innerHTML = TV_CATEGORIES.map(cat => {
+      // 1. 第一行：浅蓝半透明毛玻璃 · 比赛类型胶囊（无悬浮动态）
+      catRowEl.innerHTML = TV_CATEGORIES.map(cat => {
         const cnt = getTvEventsByCategory(cat.id).length;
         const active = cat.id === tvState.activeCategory;
         return `
-          <button type="button" data-tv-cat="${cat.id}" class="tv-cat-btn ${active ? 'tv-cat-active' : ''} w-full rounded-[20px] px-3.5 py-4 text-left flex flex-col gap-1.5">
-            <div class="flex items-center justify-between gap-2">
-              <div class="text-sm font-extrabold tracking-tight">${cat.label}</div>
-              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${active ? 'bg-white/25 text-white' : 'bg-white/80 text-[#0369A1]'}">${cnt} 项</span>
-            </div>
+          <button type="button" data-tv-cat="${cat.id}" class="comp-hub-blue-pill ${active ? 'is-active' : ''} h-9 px-4 rounded-full text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
+            <span>${cat.label}</span>
+            <span class="text-[11px] font-bold px-1.5 py-0.5 rounded-full ${active ? 'bg-white/60 text-[#082F49]' : 'bg-white/50 text-[#0369A1]'}">${cnt}</span>
           </button>
         `;
       }).join('');
 
-      if (mobileCatEl) {
-        mobileCatEl.innerHTML = TV_CATEGORIES.map(cat => {
-          const active = cat.id === tvState.activeCategory;
-          return `
-            <button type="button" data-tv-cat="${cat.id}" class="tv-cat-btn ${active ? 'tv-cat-active' : ''} rounded-[14px] py-2 px-2 text-xs font-extrabold flex items-center justify-center gap-1 whitespace-nowrap">
-              <span>${cat.shortLabel}</span>
-            </button>
-          `;
-        }).join('');
-      }
-
-      // 2. 顶部无外框橙色赛事横轨（从左到右排列，超出范围时通过左右按钮平移浏览）
+      // 2. 第二行：浅橙半透明毛玻璃 · 具体比赛胶囊 + 内置浅绿圆形「访问连接」按钮
       const catEvents = getTvEventsByCategory(tvState.activeCategory);
       const activeEv = getActiveTvEvent();
-      if (pillBarEl) {
-        pillBarEl.innerHTML = catEvents.map(ev => {
-          const isAct = activeEv && ev.id === activeEv.id;
-          return `
-            <button type="button" data-tv-select-event="${ev.id}" class="tv-comp-pill ${isAct ? 'tv-comp-active' : ''} shrink-0 h-[38px] px-4 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap inline-flex items-center justify-center">
-              ${ev.shortName || ev.name}
-            </button>
-          `;
-        }).join('');
-        updateTvTrackTransform('tvCompPillBar', tvState.compOffset, 190);
-        // 动态检测是否超出可视宽度：超出时显示左右按钮，全部放得下时自动隐藏箭头
-        const vp = document.getElementById('tvCompTrackViewport');
-        const arrowsBox = document.getElementById('tvCompArrowsBox');
-        if (vp && arrowsBox && typeof vp.clientWidth === 'number' && vp.clientWidth > 0) {
-          const overflows = (pillBarEl.scrollWidth > vp.clientWidth + 4) || tvState.compOffset > 0;
-          arrowsBox.classList.toggle('hidden', !overflows);
-        }
-      }
+      const linkSvg = '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>';
+
+      eventRowEl.innerHTML = catEvents.map(ev => {
+        const isAct = activeEv && ev.id === activeEv.id;
+        const officialHref = sanitizeExternalUrl(ev.officialUrl || (ev.stream && ev.stream.watchUrl)) || '#';
+        return `
+          <div data-tv-select-event="${ev.id}" role="button" tabindex="0" class="comp-hub-orange-pill ${isAct ? 'is-active' : ''} h-10 pl-4 pr-1.5 rounded-full text-xs sm:text-sm font-bold inline-flex items-center gap-2 whitespace-nowrap cursor-pointer select-none">
+            <span>${ev.shortName || ev.name}</span>
+            <a href="${officialHref}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="comp-hub-green-link w-7 h-7 rounded-full inline-flex items-center justify-center shrink-0" title="访问 ${ev.shortName || ev.name} 官网" aria-label="访问比赛官网">
+              ${linkSvg}
+            </a>
+          </div>
+        `;
+      }).join('');
 
       if (!activeEv) return;
 
-      // 3. 赛事主视觉 Hero（极简高质感：可点击比赛名称直达详情窗 + 「观看列表 +」+ 「前往官方」 + 右侧统一格式赛程小卡）
-      const isSub = tvState.subscribedEventIds.includes(activeEv.id);
-      const nearestSchedule = (activeEv.schedules || []).find(s => s.status === 'live' || s.status === 'upcoming')
-        || (activeEv.schedules && activeEv.schedules[activeEv.schedules.length - 1])
-        || null;
-
-      const formatScheduleStatus = (status) => {
-        if (status === 'live') return { label: '直播', cls: 'bg-[#FEE2E2] text-[#B91C1C] border border-[#FECACA]' };
-        if (status === 'upcoming') return { label: '即将开始', cls: 'bg-[#FEF08A] text-[#1D1D1F] border border-[#EAB308]/50' };
-        if (status === 'tbd') return { label: '待定', cls: 'bg-[#E0F2FE] text-[#0369A1] border border-[#BAE6FD]' };
-        return { label: '完赛', cls: 'bg-[#F1F5F9] text-[#475569] border border-[#CBD5E1]' };
+      // 3. 第三行左侧：浅粉半透明毛玻璃 · 苹果日历风格比赛日程卡片
+      const schedules = Array.isArray(activeEv.schedules) ? activeEv.schedules : [];
+      const parseCalDate = (s) => {
+        const raw = String((s && (s.dateSort || s.date)) || '').trim();
+        const m = raw.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
+        if (m) {
+          return { month: `${parseInt(m[2], 10)}月`, day: String(parseInt(m[3], 10)).padStart(2, '0') };
+        }
+        const m2 = raw.match(/(\d{1,2})月(\d{1,2})/);
+        if (m2) {
+          return { month: `${parseInt(m2[1], 10)}月`, day: String(parseInt(m2[2], 10)).padStart(2, '0') };
+        }
+        return { month: '赛程', day: '—' };
       };
-      const formatScheduleDateTime = (s) => {
-        if (!s) return '';
-        const raw = String(s.date || '').trim();
-        if (/\d{1,2}:\d{2}/.test(raw)) return raw;
-        if (raw.includes('晚间')) return raw.replace('晚间', '19:30');
-        if (/^\d{4}-\d{2}-\d{2}/.test(raw)) return `${raw} 09:00`;
-        return raw;
+      const statusMeta = (st) => {
+        if (st === 'live') return { label: '直播中', bar: '#EF4444', pill: 'bg-[#FEE2E2] text-[#B91C1C]' };
+        if (st === 'upcoming') return { label: '即将开赛', bar: '#EC4899', pill: 'bg-[#FCE7F3] text-[#9D174D]' };
+        if (st === 'tbd') return { label: '待定', bar: '#38BDF8', pill: 'bg-[#E0F2FE] text-[#0369A1]' };
+        return { label: '已完赛', bar: '#94A3B8', pill: 'bg-[#F1F5F9] text-[#475569]' };
       };
 
-      const watchDirectUrl = sanitizeExternalUrl((activeEv.stream && activeEv.stream.watchUrl) || activeEv.officialUrl) || '#';
-      const heroPrimaryBtn = `
-        <button type="button" data-tv-subscribe="${activeEv.id}" class="arcade-btn ${isSub ? 'arcade-btn-cream' : 'arcade-btn-yellow'} px-5 py-2.5 rounded-full text-sm font-extrabold text-[#1D1D1F] flex items-center gap-1.5">
-          <span>${isSub ? '✓ 已在观看列表' : '观看列表 +'}</span>
-        </button>
-        <a href="${watchDirectUrl}" target="_blank" rel="noopener noreferrer" class="arcade-btn arcade-btn-cream px-5 py-2.5 rounded-full text-sm font-bold text-[#1D1D1F] inline-flex items-center justify-center">
-          <span>前往官方</span>
-        </a>
-      `;
-
-      const nearestSt = nearestSchedule ? formatScheduleStatus(nearestSchedule.status) : { label: '即将开始', cls: 'bg-[#FEF08A] text-[#1D1D1F]' };
-
-      heroEl.innerHTML = `
-        <div class="grid grid-cols-1 xl:grid-cols-[1.25fr_0.95fr] gap-6 items-center relative z-10">
-          <div class="space-y-5">
-            <button type="button" data-open-tv-modal-event="${activeEv.id}" class="group text-left focus:outline-none block" title="点击查看比赛详细介绍">
-              <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight text-[#1D1D1F] group-hover:text-[#B45309] group-hover:underline decoration-2 underline-offset-4 transition-colors">${activeEv.name}</h2>
-            </button>
-            <div class="flex flex-wrap items-center gap-3">
-              ${heroPrimaryBtn}
-            </div>
-          </div>
-
-          <!-- 右侧最近赛程小窗（顶部左侧统一「即将开始/直播/完赛」，右侧统一「日期 + 点钟」） -->
-          <div class="bg-[#FBFBFD] border border-black/[0.08] rounded-[22px] p-5 space-y-3">
-            <div class="flex items-center justify-between gap-2">
-              <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold ${nearestSt.cls}">${nearestSt.label}</span>
-              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-white text-[#1D1D1F] border border-black/[0.08]">${nearestSchedule ? formatScheduleDateTime(nearestSchedule) : '待定'}</span>
-            </div>
-            ${nearestSchedule ? `
-              <div class="space-y-1.5">
-                <div class="text-lg font-extrabold text-[#1D1D1F] leading-snug">${nearestSchedule.stage}</div>
-                <div class="text-xs text-[#6E6E73] font-medium">${nearestSchedule.location}</div>
-                <p class="text-xs sm:text-sm text-[#424245] leading-relaxed pt-0.5">${nearestSchedule.summary}</p>
+      const calRowsHtml = schedules.length === 0
+        ? '<div class="bg-white/75 rounded-[16px] px-4 py-6 text-center text-xs text-[#6E6E73]">暂未公布具体分站日程</div>'
+        : schedules.map(s => {
+            const d = parseCalDate(s);
+            const sm = statusMeta(s.status);
+            return `
+              <div class="bg-white/78 rounded-[16px] px-3.5 py-2.5 border border-white/85 flex items-start gap-3">
+                <div class="w-11 shrink-0 rounded-[11px] bg-white border border-[#FBCFE8] text-center overflow-hidden">
+                  <div class="bg-[#FDF2F8] text-[#BE185D] text-[10px] font-extrabold py-0.5 leading-none">${d.month}</div>
+                  <div class="text-sm font-black text-[#1D1D1F] py-1 leading-none tabular-nums">${d.day}</div>
+                </div>
+                <div class="w-1 self-stretch rounded-full shrink-0" style="background:${sm.bar};"></div>
+                <div class="flex-1 min-w-0 space-y-0.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="text-xs sm:text-sm font-extrabold text-[#1D1D1F] truncate">${s.stage || ''}</div>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${sm.pill}">${sm.label}</span>
+                  </div>
+                  <div class="text-[11px] text-[#6E6E73] truncate">${s.date || ''}${s.location ? ' · ' + s.location : ''}</div>
+                  ${s.summary ? `<div class="text-[11px] text-[#424245] line-clamp-1">${s.summary}</div>` : ''}
+                </div>
               </div>
-            ` : ''}
+            `;
+          }).join('');
+
+      calCardEl.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#F472B6]/20">
+          <div class="min-w-0">
+            <button type="button" data-open-tv-modal-event="${activeEv.id}" class="text-left text-sm sm:text-base font-extrabold text-[#1D1D1F] truncate block max-w-full cursor-pointer" title="点击查看赛事完整档案">
+              ${activeEv.name}
+            </button>
+            <div class="text-[11px] font-medium text-[#831843]/80 truncate mt-0.5">${activeEv.location || activeEv.organizer || '赛事日程'}</div>
           </div>
+          <span class="px-2.5 py-1 rounded-full bg-white/75 border border-[#FBCFE8] text-[11px] font-bold text-[#9D174D] shrink-0">比赛日历 · ${schedules.length} 项</span>
+        </div>
+        <div class="space-y-2.5 flex-1">
+          ${calRowsHtml}
         </div>
       `;
 
-      // 4. 绿色小框横轨：全部日程（由近到远，往期隐藏在左侧）
-      const schedules = activeEv.schedules || [];
-      const firstActiveIdx = computeDefaultScheduleOffset(activeEv);
-      if (tvState.scheduleOffset > Math.max(0, schedules.length - 1)) {
-        tvState.scheduleOffset = firstActiveIdx;
-      }
-      const hiddenPastLeftCount = Math.min(
-        schedules.filter(s => s.status === 'past').length,
-        tvState.scheduleOffset
-      );
-      const pastHintPill = document.getElementById('tvPastHintPill');
-      const pastHintText = document.getElementById('tvPastHintText');
-      if (pastHintPill && pastHintText) {
-        if (hiddenPastLeftCount > 0) {
-          pastHintPill.classList.remove('hidden');
-          pastHintText.textContent = `左侧隐藏 ${hiddenPastLeftCount} 场往期赛程，点击向左回看`;
-        } else if (schedules.some(s => s.status === 'past')) {
-          pastHintPill.classList.remove('hidden');
-          pastHintText.textContent = `已展示往期赛程（向右滑回近期）`;
-        } else {
-          pastHintPill.classList.add('hidden');
-        }
-      }
-
-      if (schedTrack) {
-        schedTrack.innerHTML = schedules.map(s => {
-          const cardBg = s.status === 'live'
-            ? 'bg-[#FEFCE8] border-[#EAB308]'
-            : (s.status === 'past' ? 'bg-[#FBFBFD] border-black/[0.08]' : 'bg-white border-black/[0.08]');
-          const stObj = formatScheduleStatus(s.status);
-          const stageLink = sanitizeExternalUrl(s.watchUrl || activeEv.officialUrl) || '#';
-          const actionBtn = s.status === 'upcoming'
-            ? `<button type="button" data-tv-subscribe="${activeEv.id}" class="arcade-btn ${isSub ? 'arcade-btn-cream' : 'arcade-btn-yellow'} w-full py-1.5 rounded-full text-xs font-bold">${isSub ? '✓ 已在观看列表' : '观看列表 +'}</button>`
-            : `<a href="${stageLink}" target="_blank" rel="noopener noreferrer" class="arcade-btn arcade-btn-cream w-full py-1.5 rounded-full text-xs font-bold text-[#1D1D1F] inline-flex items-center justify-center">前往官方</a>`;
-          return `
-            <div class="arcade-card ${cardBg} shrink-0 w-[270px] sm:w-[295px] rounded-[20px] p-4 flex flex-col justify-between gap-3">
-              <div class="space-y-1.5">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${stObj.cls}">${stObj.label}</span>
-                  <span class="text-[11px] font-bold text-[#1D1D1F] bg-white border border-black/[0.08] px-2 py-0.5 rounded-full">${formatScheduleDateTime(s)}</span>
+      // 4. 第三行右侧：浅紫半透明毛玻璃 · 参赛战队排名情况卡片
+      const teams = Array.isArray(activeEv.teams) ? activeEv.teams : [];
+      const rankRowsHtml = teams.length === 0
+        ? '<div class="bg-white/75 rounded-[16px] px-4 py-6 text-center text-xs text-[#6E6E73]">暂无参赛战队排名数据</div>'
+        : teams.map((tm, idx) => {
+            const rank = idx + 1;
+            const rankCls = rank === 1
+              ? 'bg-[#FEF08A] text-[#854D0E] border-[#FACC15]'
+              : rank === 2
+              ? 'bg-[#E2E8F0] text-[#334155] border-[#CBD5E1]'
+              : rank === 3
+              ? 'bg-[#FFEDD5] text-[#9A3412] border-[#FDBA74]'
+              : 'bg-white text-[#6E6E73] border-[#E5E7EB]';
+            return `
+              <button type="button" data-open-tv-modal-team="${tm.id}" class="w-full text-left bg-white/78 rounded-[14px] px-3 py-2.5 border border-white/85 flex items-center gap-2.5 cursor-pointer">
+                <span class="w-6 h-6 rounded-full border text-[11px] font-black inline-flex items-center justify-center shrink-0 tabular-nums ${rankCls}">${rank}</span>
+                <div class="flex-1 min-w-0">
+                  <div class="text-xs sm:text-sm font-extrabold text-[#1D1D1F] truncate">${tm.name || ''}</div>
+                  <div class="text-[11px] text-[#6E6E73] truncate">${tm.role || tm.achievements || ''}</div>
                 </div>
-                <h4 class="text-sm font-extrabold text-[#1D1D1F] leading-snug">${s.stage}</h4>
-                <div class="text-[11px] font-semibold text-[#6E6E73]">${s.location}</div>
-                <p class="text-xs text-[#424245] leading-relaxed line-clamp-2">${s.summary}</p>
-              </div>
-              <div class="pt-2 border-t border-black/[0.06]">
-                ${actionBtn}
-              </div>
-            </div>
-          `;
-        }).join('');
-        updateTvTrackTransform('tvSchedulesTrack', tvState.scheduleOffset, 296);
-      }
+                ${tm.region ? `<span class="px-2 py-0.5 rounded-full bg-[#F5F3FF] border border-[#DDD6FE] text-[10px] font-bold text-[#5B21B6] shrink-0">${tm.region}</span>` : ''}
+              </button>
+            `;
+          }).join('');
 
-      // 5. 参赛战队横轨（真图+盾牌徽章兜底；顶部右侧统一显示所属赛事；正文展示战队简介）
-      const teams = activeEv.teams || [];
-      const activeEvLabel = activeEv.shortName || activeEv.name;
-      if (teamTrack) {
-        teamTrack.innerHTML = teams.map(tm => `
-          <button type="button" data-open-tv-modal-team="${tm.id}" class="arcade-card arcade-pressable-card bg-white shrink-0 w-[270px] sm:w-[300px] rounded-[20px] p-4 text-left flex flex-col justify-between gap-3">
-            <div class="space-y-2.5">
-              <div class="flex items-center justify-between gap-2">
-                <span class="px-2.5 py-0.5 rounded-full bg-[#FEF9C3] text-[11px] font-bold text-[#1D1D1F] border border-[#FDE68A] shrink-0">${tm.region}</span>
-                <span class="text-[11px] font-semibold text-[#6E6E73] truncate">${activeEvLabel}</span>
-              </div>
-              <div class="flex items-center gap-3">
-                ${renderTeamEmblemHtml(tm, 'w-11 h-11')}
-                <h4 class="text-base font-extrabold text-[#1D1D1F] leading-snug line-clamp-2">${tm.name}</h4>
-              </div>
-              <p class="text-xs text-[#424245] leading-relaxed line-clamp-2">${tm.bio}</p>
-            </div>
-            <div class="pt-2.5 border-t border-black/[0.06] flex items-center justify-between text-xs font-bold text-[#1D1D1F]">
-              <span>查看战队完整档案</span>
-              <span>→</span>
-            </div>
-          </button>
-        `).join('');
-        updateTvTrackTransform('tvTeamsTrack', tvState.teamOffset, 306);
-      }
+      rankCardEl.innerHTML = `
+        <div class="flex items-center justify-between gap-2 pb-2 border-b border-[#A78BFA]/20">
+          <div class="min-w-0">
+            <div class="text-sm sm:text-base font-extrabold text-[#1D1D1F]">战队排名</div>
+            <div class="text-[11px] font-medium text-[#4C1D95]/75 truncate mt-0.5">${activeEv.shortName || activeEv.name}</div>
+          </div>
+          <span class="px-2.5 py-1 rounded-full bg-white/75 border border-[#DDD6FE] text-[11px] font-bold text-[#5B21B6] shrink-0">共 ${teams.length} 支</span>
+        </div>
+        <div class="space-y-2 flex-1">
+          ${rankRowsHtml}
+        </div>
+      `;
     }
 
-    // ==================== 站内通知中心（导航栏铃铛 + 悬浮窗 + 赛事订阅） ====================
     function getSystemNotifications() {
       const items = [];
       (tvState.subscribedEventIds || []).forEach(evId => {
@@ -6643,7 +6990,7 @@
                   <span class="px-2 py-0.5 rounded-full bg-[#DCFCE7] text-[#166534] text-[10px] font-bold shrink-0">${n.badge}</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 pt-1">
-                  <button type="button" data-jump-tv-event="${n.eventId}" class="text-[11px] font-bold text-[#0284C7] hover:underline">进入赛事TV →</button>
+                  <button type="button" data-jump-tv-event="${n.eventId}" class="text-[11px] font-bold text-[#0284C7] hover:underline">进入比赛信息 →</button>
                   <button type="button" data-tv-subscribe="${n.eventId}" class="text-[11px] font-semibold text-[#6E6E73] hover:text-[#DC2626]">取消订阅</button>
                 </div>
               </div>
@@ -7627,7 +7974,7 @@
       // 2. 空中商城机型
       const products = [];
       (MALL_PRODUCTS || []).forEach(prod => {
-        const hiStr = Array.isArray(prod.highlights) ? prod.highlights.join(' ') : '';
+        const hiStr = Array.isArray(prod.highlights) ? prod.highlights.map(h => (h && typeof h === 'object') ? `${h.title || ''} ${h.desc || ''}` : String(h || '')).join(' ') : '';
         const fullHay = `${prod.name || ''} ${prod.subtitle || ''} ${prod.brand || ''} ${prod.usage || ''} ${prod.tier || ''} ${prod.weightClass || ''} ${prod.intro || ''} ${hiStr}`;
         if (!matchAllTokens(fullHay)) return;
         let score = 0;
@@ -7765,7 +8112,7 @@
               </button>
               <button type="button" data-gs-jump-module="events-tv" class="flex items-center justify-between p-3 rounded-2xl bg-white border border-black/[0.08] hover:border-[#EAB308] hover:bg-[#FEFCE8] text-left transition-colors">
                 <div>
-                  <div class="text-xs font-extrabold text-[#1D1D1F]">赛事TV</div>
+                  <div class="text-xs font-extrabold text-[#1D1D1F]">比赛信息</div>
                   <div class="text-[11px] text-[#6E6E73] mt-0.5">${(TV_EVENTS || []).length} 项赛事 · ${getAllTvTeams().length} 支战队</div>
                 </div>
                 <span class="text-xs text-[#6E6E73]">→</span>
@@ -7896,8 +8243,8 @@
 
       addGroup('articles', '低空信息站', res.articles, renderArticleCard);
       addGroup('products', '空中商城', res.products, renderProductCard);
-      addGroup('events', '赛事TV · 赛事', res.events, renderEventCard);
-      addGroup('teams', '赛事TV · 战队', res.teams, renderTeamCard);
+      addGroup('events', '比赛信息 · 赛事', res.events, renderEventCard);
+      addGroup('teams', '比赛信息 · 战队', res.teams, renderTeamCard);
 
       if (!sections.length) {
         globalSearchState.activeIndex = -1;
@@ -8250,9 +8597,20 @@
       renderNotificationCenter();
       renderEventsTV();
       renderAllModuleDocks();
-      if (window.AF1Craft3D && typeof window.AF1Craft3D.mountHeroShowcase === 'function') {
+      if ((window.AF1AX07Viewer && typeof window.AF1AX07Viewer.mount === 'function') || (window.AF1Craft3D && typeof window.AF1Craft3D.mountHeroShowcase === 'function')) {
         try {
-          heroShowcase = window.AF1Craft3D.mountHeroShowcase('af1HeroAircraftShowcaseSlot');
+          if (window.AF1AX07Viewer && typeof window.AF1AX07Viewer.mount === 'function') {
+            heroShowcase = window.AF1AX07Viewer.mount('af1HeroAircraftShowcaseSlot', {
+              autoRotate: false,
+              spinRotors: true,
+              exploded: false,
+              defaultYaw: -0.62,
+              defaultPitch: 0.42,
+              defaultZoom: 1.0
+            });
+          } else {
+            heroShowcase = window.AF1Craft3D.mountHeroShowcase('af1HeroAircraftShowcaseSlot');
+          }
         } catch (err) {
           console.warn('[Portal] 首页 3D 展台挂载异常，已降级忽略：', err);
           heroShowcase = null;

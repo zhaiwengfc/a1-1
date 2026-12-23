@@ -1,0 +1,64 @@
+{
+  "version": "1.0",
+  "description": "AF1 外部 3D 资产统一注册表（新增 ChatGPT 制作的 3D 赛道地图或机型时，只需把 .glb 放入对应目录并在此登记，无需改写加载器代码）",
+  "maps": {
+    "sh_bund": {
+      "name": "上海滨江长直道",
+      "urls": [
+        "./game-assets/maps/Shanghai-Bund.glb",
+        "./Shanghai-Bund.glb"
+      ],
+      "scale": 1,
+      "offset": [0, 0, 0],
+      "rotationY": 0,
+      "skyColor": "#E8F1F8",
+      "fogNear": 620,
+      "fogFar": 1750,
+      "cameraFar": 2600,
+      "hideFloorGrid": true
+    },
+    "sz_bay": {
+      "name": "深圳湾高速环",
+      "urls": [],
+      "scale": 1,
+      "offset": [0, 0, 0],
+      "rotationY": 0,
+      "skyColor": "#E8F1F8",
+      "fogNear": 620,
+      "fogFar": 1750,
+      "cameraFar": 2600,
+      "hideFloorGrid": true
+    },
+    "cq_8d": {
+      "name": "重庆8D立交",
+      "urls": [],
+      "scale": 1,
+      "offset": [0, 0, 0],
+      "rotationY": 0,
+      "skyColor": "#E8F1F8",
+      "fogNear": 620,
+      "fogFar": 1750,
+      "cameraFar": 2600,
+      "hideFloorGrid": true
+    },
+    "zh_coast": {
+      "name": "珠海金湾海风环",
+      "urls": [],
+      "scale": 1,
+      "offset": [0, 0, 0],
+      "rotationY": 0,
+      "skyColor": "#E8F1F8",
+      "fogNear": 620,
+      "fogFar": 1750,
+      "cameraFar": 2600,
+      "hideFloorGrid": true
+    }
+  },
+  "aircraft": {
+    "ax07": {
+      "manifest": "./game-assets/ax07/manifest.json",
+      "modelsDir": "./game-assets/ax07/models/",
+      "cardsDir": "./game-assets/ax07/cards/"
+    }
+  }
+}

@@ -259,7 +259,7 @@
     activePartCat: 'fuselage',
     round: 1,
     selectedLeague: 'af1',
-    selectedCircuitId: 'sz_bay',
+    selectedCircuitId: 'sh_bund',
     totalLaps: 6,
     racesCompleted: 0,
     winsCount: 0,
@@ -329,6 +329,43 @@
     let bonus = 0;
     Object.values(eq).forEach(pid => { bonus += (getPartDef(pid).speedAdd || 0); });
     return 275 + bonus;
+  }
+
+  function getPartRarity(item) {
+    if (!item) return 'basic';
+    const id = item.id || '';
+    if (['f_xpeng', 'r_plasma', 'b_pro', 'a_apex', 'p_fact'].includes(id)) return 'high';
+    if (['f_sky', 'f_dji', 'r_gold', 'r_dji', 'b_ehang', 'a_xpeng', 'p_race'].includes(id)) return 'mid';
+    return 'basic';
+  }
+
+  function getRarityCardStyle(rarity, muted = false) {
+    const op = muted ? 'opacity:0.74;' : '';
+    if (rarity === 'high') {
+      return `background:linear-gradient(155deg,#FFF7ED 0%,#FFEDD5 48%,#FED7AA 100%);border-color:#FB923C;box-shadow:0 2px 10px rgba(251,146,60,0.22);${op}`;
+    }
+    if (rarity === 'mid') {
+      return `background:linear-gradient(155deg,#F0F9FF 0%,#E0F2FE 48%,#BAE6FD 100%);border-color:#38BDF8;box-shadow:0 2px 10px rgba(56,189,248,0.20);${op}`;
+    }
+    return `background:linear-gradient(155deg,#F8FAFC 0%,#F1F5F9 52%,#E2E8F0 100%);border-color:#CBD5E1;box-shadow:0 2px 8px rgba(148,163,184,0.14);${op}`;
+  }
+
+  function getWearBarColor(wear) {
+    if (wear >= 65) return '#22C55E'; // 绿色：良好
+    if (wear >= 30) return '#EAB308'; // 黄色：中度损耗
+    return '#EF4444';                 // 红色：重度损耗
+  }
+
+  function getCraftOverallRating() {
+    let score = 100;
+    PART_CATEGORIES.forEach(c => {
+      const def = getPartDef(state.craftLoadout.equipped[c.key]);
+      if (!def) return;
+      const tier = getPartRarity(def);
+      const tierBonus = tier === 'high' ? 12 : tier === 'mid' ? 6 : 0;
+      score += (def.speedAdd || 0) * 2 + tierBonus;
+    });
+    return Math.round(score);
   }
 
   function getDefaultInventory() {
@@ -497,7 +534,7 @@
 
   function resetPersistentState() {
     state.round = 1;
-    state.selectedCircuitId = 'sz_bay';
+    state.selectedCircuitId = 'sh_bund';
     state.racesCompleted = 0;
     state.winsCount = 0;
     state.coins = 12500;
@@ -592,7 +629,7 @@
   // SHARED THREE.JS 3D RENDERER (STATIC AERO DISCS — ZERO ROTOR SPIN OVERHEAD)
   // =========================================================================
   let scene, camera, renderer, showroomGroup, trackGroup, circuitDynamicGroup, weatherFxGroup, rainLines, windLines, pitGuideLine, trackCurve, pitCurve, safetyDroneObj, builtCircuitId = null;
-  let showcaseRig = null, showroomBackdropTex = null, showroomOuterArc = null, showroomPulseRing = null, showroomPulseMat = null;
+  let showcaseRig = null, lobbyAx07Viewer = null, showroomBackdropTex = null, showroomBackdropPlane = null, showroomOuterArc = null, showroomPulseRing = null, showroomPulseMat = null;
   const craftMeshes = new Map();
   const pitBayRigs = new Map();
   const camCurrentPos = new THREE.Vector3(0, 65, 95);
@@ -609,20 +646,81 @@
   }
 
   // 极简建筑模型风城市地标剪影（置于赛道内环中心与直道近景两侧，经理视角与比赛视角均清晰可见）
+  let trackFloorGrid = null;
+
+  function getActiveMapConfig(circuitId) {
+    return (window.AF1AssetEngine && typeof window.AF1AssetEngine.getMapConfig === 'function')
+      ? window.AF1AssetEngine.getMapConfig(circuitId)
+      : null;
+  }
+
+  function hasExternalMapConfigured(circuitId) {
+    const cfg = getActiveMapConfig(circuitId);
+    return !!(cfg && Array.isArray(cfg.urls) && cfg.urls.length > 0);
+  }
+
+  function applyRaceAtmosphere() {
+    if (!scene || !camera) return;
+    const circuit = getCurrentCircuit();
+    const cfg = (state.viewMode !== 'lobby' && circuit) ? getActiveMapConfig(circuit.id) : null;
+    const hasMap = !!(cfg && Array.isArray(cfg.urls) && cfg.urls.length > 0);
+    const cachedMap = (hasMap && window.AF1AssetEngine) ? window.AF1AssetEngine.getCachedMap(circuit.id) : null;
+    if (hasMap) {
+      const skyHex = cfg.skyColor || '#E8F1F8';
+      scene.background = new THREE.Color(skyHex);
+      scene.fog = new THREE.Fog(skyHex, cfg.fogNear || 620, cfg.fogFar || 1750);
+      const targetFar = cfg.cameraFar || 2600;
+      if (camera.far !== targetFar) { camera.far = targetFar; camera.updateProjectionMatrix(); }
+      if (trackFloorGrid) trackFloorGrid.visible = !(cfg.hideFloorGrid !== false && cachedMap);
+    } else {
+      scene.background = new THREE.Color(0xFFFFFF);
+      scene.fog = new THREE.Fog(0xFFFFFF, 580, 1250);
+      if (camera.far !== 1900) { camera.far = 1900; camera.updateProjectionMatrix(); }
+      if (trackFloorGrid) trackFloorGrid.visible = true;
+    }
+  }
+
+  function attachExternalCircuitMap(circuitId, grp, fallbackGrp) {
+    if (!window.AF1AssetEngine || !hasExternalMapConfigured(circuitId)) return false;
+    const cached = window.AF1AssetEngine.getCachedMap(circuitId);
+    if (cached) {
+      if (fallbackGrp) fallbackGrp.visible = false;
+      if (!grp.children.includes(cached)) grp.add(cached);
+      applyRaceAtmosphere();
+      return true;
+    }
+    window.AF1AssetEngine.loadMap(circuitId).then((mapRoot) => {
+      if (!mapRoot || builtCircuitId !== circuitId) return;
+      if (fallbackGrp) fallbackGrp.visible = false;
+      if (!grp.children.includes(mapRoot)) grp.add(mapRoot);
+      applyRaceAtmosphere();
+    });
+    return false;
+  }
+
   function buildCircuitLandmarks(circuitId) {
     const grp = new THREE.Group();
+    const fallbackGrp = new THREE.Group();
+    grp.add(fallbackGrp);
+
+    // 统一通过 AF1AssetEngine 检查并挂载外部 3D 赛道地图（支持任意在 registry.json 登记的赛道）
+    if (attachExternalCircuitMap(circuitId, grp, fallbackGrp)) {
+      return grp;
+    }
+
     const bodyMat  = new THREE.MeshStandardMaterial({ color: 0xCBD5E1, roughness: 0.48, metalness: 0.12 });
     const shadeMat = new THREE.MeshStandardMaterial({ color: 0x94A3B8, roughness: 0.42, metalness: 0.18 });
     const glassMat = new THREE.MeshStandardMaterial({ color: 0xDBEAFE, roughness: 0.25, metalness: 0.22 });
     const lineMat  = new THREE.LineBasicMaterial({ color: 0x64748B, transparent: true, opacity: 0.55 });
 
-    function addOutlined(mesh) {
-      grp.add(mesh);
+    function addOutlined(mesh, target) {
+      const dst = target || fallbackGrp;
+      dst.add(mesh);
       const edges = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry, 24), lineMat);
       edges.position.copy(mesh.position);
       edges.rotation.copy(mesh.rotation);
       edges.scale.copy(mesh.scale);
-      grp.add(edges);
+      dst.add(edges);
       return mesh;
     }
 
@@ -668,27 +766,27 @@
       skyBridge.position.set(-1, 84, -52);
       addOutlined(skyBridge);
     } else if (circuitId === 'sh_bund') {
-      // 上海滨江：内环中央陆家嘴三件套（上海中心 + 环球金融中心 + 金茂）+ 东方明珠塔
+      // 上海滨江占位地标（外部 3D 地图由上方 attachExternalCircuitMap 统一加载替换）
       const shTower = new THREE.Mesh(new THREE.CylinderGeometry(6.5, 13.5, 118, 10), glassMat);
       shTower.position.set(20, 59, -46);
-      addOutlined(shTower);
+      addOutlined(shTower, fallbackGrp);
 
       const swfc = new THREE.Mesh(new THREE.BoxGeometry(17, 100, 17), bodyMat);
       swfc.position.set(46, 50, -18);
-      addOutlined(swfc);
+      addOutlined(swfc, fallbackGrp);
 
       const jinmao = new THREE.Mesh(new THREE.CylinderGeometry(5, 12, 88, 8), shadeMat);
       jinmao.position.set(16, 44, -8);
-      addOutlined(jinmao);
+      addOutlined(jinmao, fallbackGrp);
 
       // 东方明珠塔（标志三球 + 塔尖）
       const pearlMast = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 3.2, 106, 10), shadeMat);
       pearlMast.position.set(-28, 53, -44);
-      addOutlined(pearlMast);
+      addOutlined(pearlMast, fallbackGrp);
       [[28, 12.5], [64, 9.2], [88, 5.2]].forEach(([py, pr]) => {
         const orb = new THREE.Mesh(new THREE.SphereGeometry(pr, 18, 14), glassMat);
         orb.position.set(-28, py, -44);
-        grp.add(orb);
+        fallbackGrp.add(orb);
       });
     } else {
       // 珠海金湾：赛道中央「日月贝」双贝壳大剧院 + 海岸风力发电机阵列
@@ -719,6 +817,7 @@
     const circuit = getCurrentCircuit();
     if (builtCircuitId === circuit.id && trackCurve && pitCurve) return;
     builtCircuitId = circuit.id;
+    applyRaceAtmosphere();
 
     while (circuitDynamicGroup.children.length > 0) {
       circuitDynamicGroup.remove(circuitDynamicGroup.children[0]);
@@ -999,69 +1098,25 @@
     const fillLight = new THREE.DirectionalLight(0xE0F2FE, 0.58);
     fillLight.position.set(-95, 70, 60);
     scene.add(fillLight);
-    const rimLight = new THREE.DirectionalLight(0xFEF08A, 0.45);
+    const rimLight = new THREE.DirectionalLight(0xE2E8F0, 0.45);
     rimLight.position.set(-40, 90, -110);
     scene.add(rimLight);
 
     // GROUP A: 非比赛态 3D 亮黄透明流光圆形展台（借鉴 F1 经理斜切流动光带 + 双层发光圆台）
     showroomGroup = new THREE.Group();
 
-    // 1) 背景流动斜切亮黄/透明光带画布纹理（无缝循环斜向流动）
-    const bgCan = document.createElement('canvas');
-    bgCan.width = 512; bgCan.height = 512;
-    const bgCtx = bgCan.getContext('2d');
-    bgCtx.clearRect(0, 0, 512, 512);
-    // 极淡暖白到透明的底部辉光
-    const bgGrad = bgCtx.createLinearGradient(0, 512, 0, 0);
-    bgGrad.addColorStop(0, 'rgba(254, 240, 138, 0.16)');
-    bgGrad.addColorStop(0.5, 'rgba(254, 240, 138, 0.14)');
-    bgGrad.addColorStop(1, 'rgba(254, 240, 138, 0.16)');
-    bgCtx.fillStyle = bgGrad;
-    bgCtx.fillRect(0, 0, 512, 512);
-
-    // 45° 斜切实心与镂空双层赛道速度光带（支持 RepeatWrapping 丝滑流动）
-    bgCtx.save();
-    const stripes = [
-      { x: -160, w: 46, fill: 'rgba(250, 204, 21, 0.28)', stroke: null },
-      { x:  -70, w: 18, fill: 'rgba(234, 179, 8, 0.22)',  stroke: null },
-      { x:    8, w: 34, fill: null, stroke: 'rgba(234, 179, 8, 0.42)' },
-      { x:   92, w: 58, fill: 'rgba(254, 240, 138, 0.36)', stroke: null },
-      { x:  196, w: 22, fill: null, stroke: 'rgba(250, 204, 21, 0.45)' },
-      { x:  264, w: 44, fill: 'rgba(250, 204, 21, 0.24)', stroke: null },
-      { x:  356, w: 26, fill: null, stroke: 'rgba(234, 179, 8, 0.38)' },
-      { x:  432, w: 52, fill: 'rgba(254, 240, 138, 0.30)', stroke: null }
-    ];
-    stripes.forEach(s => {
-      bgCtx.beginPath();
-      bgCtx.moveTo(s.x, 512);
-      bgCtx.lineTo(s.x + 260, 0);
-      bgCtx.lineTo(s.x + 260 + s.w, 0);
-      bgCtx.lineTo(s.x + s.w, 512);
-      bgCtx.closePath();
-      if (s.fill) { bgCtx.fillStyle = s.fill; bgCtx.fill(); }
-      if (s.stroke) { bgCtx.strokeStyle = s.stroke; bgCtx.lineWidth = 3; bgCtx.stroke(); }
-    });
-    bgCtx.restore();
-
-    showroomBackdropTex = new THREE.CanvasTexture(bgCan);
-    showroomBackdropTex.wrapS = THREE.RepeatWrapping;
-    showroomBackdropTex.wrapT = THREE.RepeatWrapping;
-    showroomBackdropTex.repeat.set(1.8, 1.8);
-    const backdropPlane = new THREE.Mesh(
-      new THREE.PlaneGeometry(58, 54),
-      new THREE.MeshBasicMaterial({ map: showroomBackdropTex, transparent: true, opacity: 0.95, depthWrite: false })
-    );
-    backdropPlane.position.set(0, -3.5, -10.5);
-    showroomGroup.add(backdropPlane);
+    // 1) 展台背景保持纯白，仅保留飞行器与底部辐射光环
+    showroomBackdropTex = null;
+    showroomBackdropPlane = null;
 
     // 2) 底部柔和亮黄径向透明光晕地面（模拟展台柔光反射）
     const glowCan = document.createElement('canvas');
     glowCan.width = 256; glowCan.height = 256;
     const gCtx = glowCan.getContext('2d');
     const rGrad = gCtx.createRadialGradient(128, 128, 12, 128, 128, 124);
-    rGrad.addColorStop(0.0, 'rgba(250, 204, 21, 0.34)');
-    rGrad.addColorStop(0.45, 'rgba(254, 240, 138, 0.22)');
-    rGrad.addColorStop(0.75, 'rgba(250, 204, 21, 0.08)');
+    rGrad.addColorStop(0.0, 'rgba(148, 163, 184, 0.24)');
+    rGrad.addColorStop(0.45, 'rgba(203, 213, 225, 0.16)');
+    rGrad.addColorStop(0.75, 'rgba(226, 232, 240, 0.08)');
     rGrad.addColorStop(1.0, 'rgba(255, 255, 255, 0.0)');
     gCtx.fillStyle = rGrad;
     gCtx.fillRect(0, 0, 256, 256);
@@ -1076,14 +1131,14 @@
     // 3) 高透明玻璃感圆形底座 + 双层发光亮黄霓虹环 + 慢速旋转分段外环 + 动态呼吸扩散环
     const glassDeck = new THREE.Mesh(
       new THREE.CylinderGeometry(3.45, 3.65, 0.16, 56),
-      new THREE.MeshPhysicalMaterial({ color: 0xFEF9C3, roughness: 0.12, metalness: 0.06, transparent: true, opacity: 0.42 })
+      new THREE.MeshPhysicalMaterial({ color: 0xF1F5F9, roughness: 0.14, metalness: 0.06, transparent: true, opacity: 0.55 })
     );
     glassDeck.position.y = -1.16;
     showroomGroup.add(glassDeck);
 
     const innerNeonRing = new THREE.Mesh(
       new THREE.RingGeometry(3.32, 3.56, 64).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({ color: 0xFACC15, side: THREE.DoubleSide, transparent: true, opacity: 0.92 })
+      new THREE.MeshBasicMaterial({ color: 0xCBD5E1, side: THREE.DoubleSide, transparent: true, opacity: 0.92 })
     );
     innerNeonRing.position.y = -1.06;
     showroomGroup.add(innerNeonRing);
@@ -1091,7 +1146,7 @@
 
 
     // 持续向外扩散淡出的透明亮黄脉冲波纹环
-    showroomPulseMat = new THREE.MeshBasicMaterial({ color: 0xFACC15, side: THREE.DoubleSide, transparent: true, opacity: 0.55, depthWrite: false });
+    showroomPulseMat = new THREE.MeshBasicMaterial({ color: 0xCBD5E1, side: THREE.DoubleSide, transparent: true, opacity: 0.50, depthWrite: false });
     showroomPulseRing = new THREE.Mesh(
       new THREE.RingGeometry(3.45, 3.62, 56).rotateX(-Math.PI / 2),
       showroomPulseMat
@@ -1108,9 +1163,9 @@
 
     // GROUP B: 动态多站 3D 透明玻璃管桶赛道容器（支持按分站轮换 4 条立体赛道）
     trackGroup = new THREE.Group();
-    const floorGrid = new THREE.GridHelper(680, 52, 0xCBD5E1, 0xF1F5F9);
-    floorGrid.position.y = 0;
-    trackGroup.add(floorGrid);
+    trackFloorGrid = new THREE.GridHelper(680, 52, 0xCBD5E1, 0xF1F5F9);
+    trackFloorGrid.position.y = 0;
+    trackGroup.add(trackFloorGrid);
 
     circuitDynamicGroup = new THREE.Group();
     trackGroup.add(circuitDynamicGroup);
@@ -1162,6 +1217,14 @@
 
     trackGroup.visible = false;
     scene.add(trackGroup);
+    // 后台预加载资产注册表与当前赛道外部 3D 地图，进入比赛时直接呈现
+    if (window.AF1AssetEngine) {
+      window.AF1AssetEngine.loadRegistry().then(() => {
+        const cur = getCurrentCircuit();
+        if (cur && hasExternalMapConfigured(cur.id)) window.AF1AssetEngine.loadMap(cur.id);
+        if (hasExternalMapConfigured('sh_bund')) window.AF1AssetEngine.loadMap('sh_bund');
+      });
+    }
   }
 
   function getPlayerCraftVisual() {
@@ -1205,8 +1268,15 @@
       if (rig.powerFactGroup) rig.powerFactGroup.visible = (visual.power === 'p_fact');
     });
 
+    const equippedCopy = state && state.craftLoadout && state.craftLoadout.equipped
+      ? Object.assign({}, state.craftLoadout.equipped)
+      : null;
+    if (lobbyAx07Viewer && equippedCopy && typeof lobbyAx07Viewer.updateLoadout === 'function') {
+      lobbyAx07Viewer.updateLoadout(equippedCopy);
+    }
     try {
-      window.dispatchEvent(new CustomEvent('af1-game:craft-updated', { detail: visual }));
+      const detailPayload = Object.assign({}, visual, equippedCopy ? { equipped: equippedCopy } : {});
+      window.dispatchEvent(new CustomEvent('af1-game:craft-updated', { detail: detailPayload }));
     } catch (e) {}
   }
 
@@ -1252,12 +1322,15 @@
       showroomGroup.visible = true;
       trackGroup.visible = false;
       if (showcaseRig) {
-        showcaseRig.root.position.y = 0.35 + Math.sin(nowMs * 0.0022) * 0.12;
-        showcaseRig.root.rotation.y = state.showroomYaw;
+        showcaseRig.root.visible = !lobbyAx07Viewer;
+        if (!lobbyAx07Viewer) {
+          showcaseRig.root.position.y = 0.35 + Math.sin(nowMs * 0.0022) * 0.12;
+          showcaseRig.root.rotation.y = state.showroomYaw;
+        }
       }
       if (showroomBackdropTex) {
-        showroomBackdropTex.offset.x = (nowMs * 0.000085) % 1;
-        showroomBackdropTex.offset.y = -(nowMs * 0.000045) % 1;
+        showroomBackdropTex.offset.x = 0;
+        showroomBackdropTex.offset.y = (nowMs * 0.000018) % 1;
       }
       if (showroomOuterArc) {
         showroomOuterArc.rotation.y -= dt * 0.42;
@@ -1270,6 +1343,9 @@
       if (Math.abs(camera.fov - 45) > 0.1) { camera.fov = 45; camera.updateProjectionMatrix(); }
       camera.position.set(0, state.showroomZoom * 0.46, state.showroomZoom);
       camera.lookAt(0, 0.15, 0);
+      if (showroomBackdropPlane) {
+        showroomBackdropPlane.quaternion.copy(camera.quaternion);
+      }
       AudioFX.updateMotorHum(false, 0, false, false);
       renderer.render(scene, camera);
       return;
@@ -1548,6 +1624,8 @@
   function setViewMode(mode) {
     state.viewMode = mode;
     const isLobby = mode === 'lobby';
+    const viewRoot = $('viewAf1Game');
+    if (viewRoot) viewRoot.classList.toggle('af1-game-race-mode', !isLobby);
 
     $('af1GameRaceTopBtns').classList.toggle('hidden', isLobby);
     $('af1GameRaceTopBtns').classList.toggle('flex', !isLobby);
@@ -1570,6 +1648,11 @@
     $('af1GameCanvasLapPill').classList.toggle('flex', !isLobby);
     $('af1GameWeatherIconBox').classList.toggle('hidden', isLobby);
     $('af1GameWeatherIconBox').classList.toggle('flex', !isLobby);
+    const ax07Layer = $('af1GameLobbyAx07Layer');
+    if (ax07Layer) ax07Layer.classList.toggle('hidden', !isLobby);
+    if (lobbyAx07Viewer && typeof lobbyAx07Viewer.setVisible === 'function') {
+      lobbyAx07Viewer.setVisible(isLobby);
+    }
     if (isLobby) {
       $('af1GameLightsBox').classList.add('hidden');
       $('af1GameLightsBox').classList.remove('flex');
@@ -1585,7 +1668,9 @@
       initRaceGrid();
       syncCameraDockButtons();
     }
-    setTimeout(resizeThree, 20);
+    applyRaceAtmosphere();
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(resizeThree);
+    setTimeout(resizeThree, 60);
   }
 
   function hexToCss(num, fallback = '#FACC15') {
@@ -1599,7 +1684,7 @@
     const accent = hexToCss(item.accentHex, '#DC2626');
     const vfx = hexToCss(item.vfxHex || item.accentHex, '#EAB308');
     const bCode = item.brandCode || 'AF1';
-    const badgeBg = bCode === 'DJI' ? '#0F172A' : bCode === 'XP' ? '#EA580C' : bCode === 'EH' ? '#0284C7' : bCode === 'FX' ? '#7E22CE' : '#FEF08A';
+    const badgeBg = bCode === 'DJI' ? '#0F172A' : bCode === 'XP' ? '#EA580C' : bCode === 'EH' ? '#0284C7' : bCode === 'FX' ? '#7E22CE' : '#E5E7EB';
     const badgeFg = (bCode === 'AF1' || bCode === 'S+') ? '#1D1D1F' : '#FFFFFF';
     const wCls = large ? 'w-[72px] h-[56px]' : 'w-[60px] h-[48px]';
 
@@ -1670,108 +1755,198 @@
     `;
   }
 
+  function renderCatMiniIconSVG(catKey) {
+    if (catKey === 'fuselage') {
+      return '<svg class="w-4 h-3.5 shrink-0" viewBox="0 0 36 24" aria-hidden="true"><polygon points="4,15 16,6 32,12 18,20" fill="#CBD5E1" stroke="#475569" stroke-width="1.4"/><ellipse cx="18" cy="11.5" rx="4.5" ry="2.2" fill="#0F172A"/></svg>';
+    }
+    if (catKey === 'rotors') {
+      return '<svg class="w-4 h-3.5 shrink-0" viewBox="0 0 36 24" aria-hidden="true"><ellipse cx="18" cy="12" rx="12" ry="5.8" fill="#E2E8F0" fill-opacity="0.85" stroke="#64748B" stroke-width="1.8"/><circle cx="18" cy="12" r="2.8" fill="#EF4444"/></svg>';
+    }
+    if (catKey === 'battery') {
+      return '<svg class="w-4 h-3.5 shrink-0" viewBox="0 0 36 24" aria-hidden="true"><rect x="6" y="6" width="24" height="13" rx="3" fill="#334155" stroke="#64748B" stroke-width="1.4"/><path d="M19 8 L15.5 12.8 H18.5 L17 16.5 L21 11.4 H18 Z" fill="#94A3B8"/></svg>';
+    }
+    if (catKey === 'aero') {
+      return '<svg class="w-4 h-3.5 shrink-0" viewBox="0 0 36 24" aria-hidden="true"><polygon points="6,11 28,5 31,9 9,15" fill="#CBD5E1" stroke="#475569" stroke-width="1.2"/><polygon points="5,10 9,14 9,20 5,16" fill="#EF4444"/><polygon points="28,4 32,8 32,15 28,11" fill="#EF4444"/></svg>';
+    }
+    return '<svg class="w-4 h-3.5 shrink-0" viewBox="0 0 36 24" aria-hidden="true"><ellipse cx="13" cy="12" rx="6.5" ry="7.5" fill="#334155" stroke="#94A3B8" stroke-width="1.2"/><polygon points="13,4.5 25,7 25,17 13,19.5" fill="#475569"/><ellipse cx="25" cy="12" rx="4" ry="5.2" fill="#CBD5E1" stroke="#475569" stroke-width="1.2"/></svg>';
+  }
+
+  function renderPartCardArtwork(item, heightCls = 'h-[72px]', muted = false) {
+    const imgUrl = `./game-assets/ax07/cards/${encodeURIComponent(item.id)}.webp`;
+    const filterCls = muted ? 'opacity-70 saturate-50' : '';
+    return `
+      <div class="relative w-full ${heightCls} shrink-0 flex items-center justify-center overflow-hidden">
+        <img src="${imgUrl}" alt="${item.name}" loading="lazy" decoding="async" class="w-[94%] h-[94%] object-contain pointer-events-none select-none ${filterCls}" />
+      </div>
+    `;
+  }
+
+  function renderPartsOverview() {
+    const grid = $('af1GameOverviewGrid');
+    if (!grid) return;
+
+    const loadout = state.craftLoadout;
+    // 上排 3 张（机身、旋翼、电池）+ 下排 2 张居中（气动、动力），最大化展示 3D 模型与底部损耗横线
+    const spanMap = [
+      'col-span-2',
+      'col-span-2',
+      'col-span-2',
+      'col-span-2 col-start-2',
+      'col-span-2 col-start-4'
+    ];
+
+    grid.innerHTML = `
+      <div class="grid grid-cols-6 gap-2">
+        ${PART_CATEGORIES.map((c, idx) => {
+          const eqId = loadout.equipped[c.key];
+          const eqDef = getPartDef(eqId);
+          const wear = Math.round(loadout.wear[c.key]);
+          const active = state.activePartCat === c.key;
+          const rarity = getPartRarity(eqDef);
+          const rarityStyle = getRarityCardStyle(rarity, false);
+          const wearBarCol = getWearBarColor(wear);
+          const activeRing = active ? 'ring-2 ring-[#1D1D1F] ring-offset-1' : 'hover:brightness-[0.98]';
+          return `
+            <button type="button" data-af1-overview-cat="${c.key}" title="${c.label} · ${eqDef.name}（耐久 ${wear}%）" aria-label="${c.label} ${eqDef.name}" style="${rarityStyle}" class="${spanMap[idx]} relative rounded-[14px] border-[1.5px] p-1.5 transition-all cursor-pointer flex flex-col gap-1.5 ${activeRing}">
+              ${renderPartCardArtwork(eqDef, 'h-[72px]', false)}
+              <div class="h-2 w-full rounded-full bg-white/85 overflow-hidden shadow-inner">
+                <div class="h-full rounded-full transition-all duration-150" style="width:${wear}%; background:${wearBarCol};"></div>
+              </div>
+            </button>
+          `;
+        }).join('')}
+      </div>
+    `;
+  }
+
   function renderPartsCatalog() {
+    renderPartsOverview();
     const container = $('af1GamePartsCatalogBody');
     if (!container) return;
 
-    const cat = state.activePartCat;
     const loadout = state.craftLoadout;
-    const eqId = loadout.equipped[cat];
-    const eqDef = getPartDef(eqId);
-    const eqWear = Math.round(loadout.wear[cat]);
-    const eqSpareCount = state.inventory[eqId] || 0;
+    const pinnedCat = state.activePartCat;
 
-    const catItems = PARTS_CATALOG.filter(item => item.cat === cat);
-    const inStockItems = catItems.filter(item => (state.inventory[item.id] || 0) > 0 && item.id !== eqId);
-    const shopOrQuestItems = catItems.filter(item => item.id !== eqId);
-    const wearColor = eqWear < 45 ? '#DC2626' : eqWear < 75 ? '#424245' : '#15803D';
+    // 所选分类置顶，其余分类按默认顺序紧随其后
+    const orderedCats = [
+      ...PART_CATEGORIES.filter(c => c.key === pinnedCat),
+      ...PART_CATEGORIES.filter(c => c.key !== pinnedCat)
+    ];
 
-    let html = `
-      <!-- 1. 当前装配与单部件 3D 图鉴 + 寿命 -->
-      <div class="rounded-[16px] bg-white border border-[#CBD5E1] p-2.5 flex items-center gap-2.5">
-        ${renderPartArtworkSVG(eqDef, true)}
-        <div class="flex-1 min-w-0 space-y-1.5">
-          <div class="flex items-center justify-between gap-1.5">
-            <div class="flex items-center gap-1 min-w-0">
-              <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-white border border-[#1D1D1F] text-[#1D1D1F] shrink-0">已装配</span>
-              <span class="text-xs font-extrabold text-[#1D1D1F] truncate">${eqDef.name}</span>
-            </div>
-            <span class="text-[11px] font-black af1-game-tabular shrink-0" style="color:${wearColor}">${eqWear <= 0 ? '已报废 0%' : eqWear + '%'}</span>
-          </div>
-          <div class="text-[10px] text-[#424245] truncate">${eqDef.brand} · ${eqDef.desc}</div>
-          <div class="flex items-center justify-between gap-2">
-            <div class="flex-1 h-1.5 bg-white/90 rounded-full overflow-hidden border border-[#E2E8F0]">
-              <div class="h-full" style="width:${eqWear}%; background:${wearColor}"></div>
-            </div>
-            ${eqWear < 100
-              ? (eqSpareCount > 0
-                ? `<button type="button" data-af1-action="replace" data-af1-part="${eqId}" class="arcade-btn arcade-btn-yellow px-2 py-0.5 text-[10px] shrink-0">换新(余${eqSpareCount})</button>`
-                : `<span class="text-[10px] text-[#DC2626] font-bold shrink-0">无备件</span>`)
-              : `<span class="text-[10px] text-[#15803D] font-bold shrink-0">完好</span>`
-            }
-          </div>
-        </div>
-      </div>
-    `;
+    const checkIconSvg = '<svg class="w-3 h-3" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5L6.5 11.5L12.5 4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-    // 2. 仓库现有库存（每件配专属 3D 零件外观图 + 品牌标志 + 文字辅助）
-    html += `<div class="space-y-1.5">
-      <div class="text-[11px] font-extrabold text-[#424245]">仓库现有库存（含品牌装备 · 点击直接装配）</div>`;
-    if (inStockItems.length === 0) {
-      html += `<div class="af1-game-group px-3 py-2.5 text-[11px] text-[#6E6E73]">当前类别暂无其他闲置库存，可在下方购买或完成赛事获取。</div>`;
-    } else {
-      html += inStockItems.map(item => {
+    const html = orderedCats.map(catObj => {
+      const cat = catObj.key;
+      const isPinned = cat === pinnedCat;
+      const eqId = loadout.equipped[cat];
+      const eqWear = Math.round(loadout.wear[cat]);
+      const catItems = PARTS_CATALOG.filter(item => item.cat === cat);
+
+      const ownedUniqueCount = catItems.filter(item => item.id === eqId || (state.inventory[item.id] || 0) > 0).length;
+
+      const sortedItems = [...catItems].sort((a, b) => {
+        const rank = (it) => {
+          if (it.id === eqId) return 0;
+          if ((state.inventory[it.id] || 0) > 0) return 1;
+          return 2;
+        };
+        return rank(a) - rank(b);
+      });
+
+      const cardsHtml = sortedItems.map(item => {
+        const isEquipped = item.id === eqId;
         const qty = state.inventory[item.id] || 0;
-        return `
-          <div class="bg-white border border-[#E5E7EB] rounded-[14px] p-2 flex items-center gap-2.5">
-            ${renderPartArtworkSVG(item, false)}
-            <div class="flex-1 min-w-0">
-              <div class="flex items-center gap-1">
-                <span class="text-xs font-bold text-[#1D1D1F] truncate">${item.name}</span>
+        const isOwned = isEquipped || qty > 0;
+        const rarity = getPartRarity(item);
+        const rarityStyle = getRarityCardStyle(rarity, !isOwned);
+        const wearBarCol = getWearBarColor(eqWear);
+
+        let statusBadge = '';
+        if (isEquipped) {
+          statusBadge = `<span class="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-white/95 text-[#1D1D1F] border border-[#94A3B8] inline-flex items-center justify-center shadow-sm" title="当前已装配">${checkIconSvg}</span>`;
+        } else if (qty > 0) {
+          statusBadge = `<span class="absolute top-1.5 right-1.5 px-1.5 py-[1px] rounded-[5px] bg-[#1D1D1F]/85 text-white text-[8px] font-black leading-tight af1-game-tabular">×${qty}</span>`;
+        } else {
+          statusBadge = `<span class="absolute top-1.5 right-1.5 px-1.5 py-[1px] rounded-[5px] bg-white/90 text-[#6E6E73] border border-[#E2E8F0] text-[8px] font-bold leading-tight">未获得</span>`;
+        }
+
+        let footerHtml = '';
+        if (isEquipped) {
+          const wearBar = `<div class="h-1.5 w-full rounded-full bg-white/85 overflow-hidden shadow-inner"><div class="h-full rounded-full" style="width:${eqWear}%; background:${wearBarCol};"></div></div>`;
+          if (eqWear < 100 && qty > 0) {
+            footerHtml = `
+              <div class="space-y-1">
+                ${wearBar}
+                <button type="button" data-af1-action="replace" data-af1-part="${item.id}" class="arcade-btn arcade-btn-yellow w-full py-0.5 px-1 text-[10px] font-extrabold">换新</button>
               </div>
-              <div class="text-[10px] text-[#6E6E73] mt-0.5 truncate">${item.brand} · ${item.desc}</div>
-              <div class="text-[10px] font-bold text-[#1D1D1F] mt-0.5 af1-game-tabular">库存 ×${qty}</div>
-            </div>
-            <button type="button" data-af1-action="equip" data-af1-part="${item.id}" class="arcade-btn arcade-btn-yellow px-3 py-1 text-[11px] shrink-0">装备</button>
+            `;
+          } else if (eqWear < 100 && item.obtain === 'buy') {
+            const canAfford = state.coins >= item.price;
+            footerHtml = `
+              <div class="space-y-1">
+                ${wearBar}
+                <button type="button" data-af1-action="buy" data-af1-part="${item.id}" class="arcade-btn arcade-btn-cream ${canAfford ? '' : 'opacity-50'} w-full py-0.5 px-1 text-[10px] font-bold af1-game-tabular">${item.price.toLocaleString()}币</button>
+              </div>
+            `;
+          } else {
+            footerHtml = `<div class="pt-1 pb-0.5">${wearBar}</div>`;
+          }
+        } else if (qty > 0) {
+          if (item.obtain === 'buy') {
+            const canAfford = state.coins >= item.price;
+            footerHtml = `
+              <div class="flex items-center gap-1">
+                <button type="button" data-af1-action="equip" data-af1-part="${item.id}" class="arcade-btn arcade-btn-yellow flex-1 py-1 px-1 text-[10px] font-extrabold">装备</button>
+                <button type="button" data-af1-action="buy" data-af1-part="${item.id}" title="${item.price.toLocaleString()} 币再购 1 件" class="arcade-btn arcade-btn-cream ${canAfford ? '' : 'opacity-50'} px-1.5 py-1 text-[10px] font-bold shrink-0">+</button>
+              </div>
+            `;
+          } else {
+            footerHtml = `<button type="button" data-af1-action="equip" data-af1-part="${item.id}" class="arcade-btn arcade-btn-yellow w-full py-1 px-1 text-[10px] font-extrabold">装备</button>`;
+          }
+        } else {
+          if (item.obtain === 'buy') {
+            const canAfford = state.coins >= item.price;
+            footerHtml = `<button type="button" data-af1-action="buy" data-af1-part="${item.id}" class="arcade-btn arcade-btn-cream ${canAfford ? '' : 'opacity-50'} w-full py-1 px-1 text-[10px] font-bold af1-game-tabular">${item.price.toLocaleString()}币</button>`;
+          } else {
+            const met = (item.reqRaces && state.racesCompleted >= item.reqRaces) || (item.reqWins && state.winsCount >= item.reqWins);
+            const claimed = !!state.claimedQuests[item.id];
+            if (claimed) {
+              footerHtml = `<div class="w-full py-1 px-1 rounded-full bg-white/80 text-center text-[9px] font-bold text-[#6E6E73]">已领取</div>`;
+            } else if (met) {
+              footerHtml = `<button type="button" data-af1-action="claim" data-af1-part="${item.id}" class="arcade-btn arcade-btn-yellow w-full py-1 px-1 text-[10px] font-extrabold">领取</button>`;
+            } else {
+              const reqTxt = item.reqRaces ? `完赛${item.reqRaces}站` : item.reqWins ? `夺冠${item.reqWins}次` : '赛事解锁';
+              footerHtml = `<div class="w-full py-1 px-1 rounded-full bg-white/80 text-center text-[9px] font-bold text-[#6E6E73] truncate">${reqTxt}</div>`;
+            }
+          }
+        }
+
+        const eqRing = isEquipped ? 'ring-2 ring-[#1D1D1F] ring-offset-1' : '';
+        return `
+          <div style="${rarityStyle}" title="${item.name} · ${item.brand} · ${item.desc}" class="relative rounded-[14px] border-[1.5px] p-1.5 flex flex-col gap-1 ${eqRing}">
+            ${statusBadge}
+            ${renderPartCardArtwork(item, 'h-[68px]', !isOwned)}
+            <div class="mt-auto">${footerHtml}</div>
           </div>
         `;
       }).join('');
-    }
-    html += `</div>`;
 
-    // 3. 可购买与可获得装备（每件配专属 3D 零件外观图 + 品牌标志 + 文字辅助）
-    html += `<div class="space-y-1.5">
-      <div class="text-[11px] font-extrabold text-[#424245]">可购买与可获得装备（补充仓库备件）</div>`;
-    html += shopOrQuestItems.map(item => {
-      const qty = state.inventory[item.id] || 0;
-      let actionBtn = '';
-      if (item.obtain === 'buy') {
-        const canAfford = state.coins >= item.price;
-        actionBtn = `<button type="button" data-af1-action="buy" data-af1-part="${item.id}" class="arcade-btn ${canAfford ? 'arcade-btn-cream' : 'arcade-btn-cream opacity-50'} px-2.5 py-1 text-[10px] shrink-0 af1-game-tabular">${item.price.toLocaleString()}币</button>`;
-      } else {
-        const met = (item.reqRaces && state.racesCompleted >= item.reqRaces) || (item.reqWins && state.winsCount >= item.reqWins);
-        const claimed = !!state.claimedQuests[item.id];
-        if (claimed) {
-          actionBtn = `<span class="text-[10px] font-bold text-[#15803D] px-2 py-1 rounded-full bg-[#DCFCE7] shrink-0">已领取</span>`;
-        } else if (met) {
-          actionBtn = `<button type="button" data-af1-action="claim" data-af1-part="${item.id}" class="arcade-btn arcade-btn-yellow px-2.5 py-1 text-[10px] shrink-0">领取</button>`;
-        } else {
-          actionBtn = `<span class="text-[10px] font-semibold text-[#6E6E73] px-2 py-1 rounded-full bg-white shrink-0">待解锁</span>`;
-        }
-      }
       return `
-        <div class="af1-game-group p-2 flex items-center gap-2.5">
-          ${renderPartArtworkSVG(item, false)}
-          <div class="flex-1 min-w-0">
-            <div class="text-xs font-bold text-[#1D1D1F] truncate">${item.name}</div>
-            <div class="text-[10px] text-[#6E6E73] mt-0.5 truncate">${item.brand} · ${item.desc}</div>
-            <div class="text-[10px] text-[#6E6E73] mt-0.5 af1-game-tabular">仓库已有 ×${qty}</div>
+        <section data-af1-lib-cat="${cat}" class="space-y-1.5">
+          <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-[10px] ${isPinned ? 'bg-[#E5E7EB] text-[#1D1D1F] border border-[#CBD5E1]' : 'bg-[#F8FAFC] text-[#424245] border border-[#E2E8F0]'} af1-game-tabular">
+            <div class="flex items-center gap-1.5 min-w-0">
+              ${renderCatMiniIconSVG(cat)}
+              <span class="text-[11px] font-extrabold tracking-tight">${catObj.label}库</span>
+              ${isPinned ? '<span class="px-1.5 py-[1px] rounded-full bg-white text-[#1D1D1F] border border-[#CBD5E1] text-[9px] font-extrabold leading-tight">置顶</span>' : ''}
+            </div>
+            <span class="text-[11px] font-black ${isPinned ? 'text-[#1D1D1F]' : 'text-[#6E6E73]'}">${ownedUniqueCount}/${catItems.length}</span>
           </div>
-          ${actionBtn}
-        </div>
+          <div class="grid grid-cols-3 gap-2">
+            ${cardsHtml}
+          </div>
+        </section>
       `;
     }).join('');
-    html += `</div>`;
 
     container.innerHTML = html;
   }
@@ -1832,16 +2007,20 @@
     $('af1GameProfileRaces').textContent = String(state.racesCompleted);
     $('af1GameProfileWins').textContent = String(state.winsCount);
 
-    $('af1GameWarehouseTitle').textContent = '零件仓库 · zavaEV1';
-    $('af1GameCraftSpeedStat').textContent = `${topSpeed} km/h`;
-    $('af1GameLeftSpeedPill').textContent = `${topSpeed} km/h`;
+    if ($('af1GameWarehouseTitle')) $('af1GameWarehouseTitle').textContent = '零件仓库 · zavaEV1';
+    if ($('af1GameCraftSpeedStat')) $('af1GameCraftSpeedStat').textContent = `综合评分 ${getCraftOverallRating()}`;
+    if ($('af1GameLeftSpeedPill')) $('af1GameLeftSpeedPill').textContent = `${topSpeed} km/h`;
 
     const durTxt = $('af1GameCraftTotalDur');
-    durTxt.textContent = `总耐久 ${totalDur}%`;
-    durTxt.className = `text-xs font-black af1-game-tabular ${totalDur < 45 ? 'text-[#DC2626]' : totalDur < 75 ? 'text-[#1D1D1F]' : 'text-[#15803D]'}`;
+    if (durTxt) {
+      durTxt.textContent = `总耐久 ${totalDur}%`;
+      durTxt.className = `text-xs font-black af1-game-tabular ${totalDur < 45 ? 'text-[#DC2626]' : totalDur < 75 ? 'text-[#1D1D1F]' : 'text-[#15803D]'}`;
+    }
     const durBar = $('af1GameCraftDurBar');
-    durBar.style.width = `${totalDur}%`;
-    durBar.className = `h-full transition-all duration-150 ${totalDur < 45 ? 'bg-[#EF4444]' : totalDur < 75 ? 'bg-[#1D1D1F]' : 'bg-[#22C55E]'}`;
+    if (durBar) {
+      durBar.style.width = `${totalDur}%`;
+      durBar.className = `h-full transition-all duration-150 ${totalDur < 45 ? 'bg-[#EF4444]' : totalDur < 75 ? 'bg-[#1D1D1F]' : 'bg-[#22C55E]'}`;
+    }
 
     // 左窗 5 大部件快捷状态胶囊（低耐久高亮提醒 + 点击直达右侧分类）
     const pillsEl = $('af1GameLeftPartPills');
@@ -2767,7 +2946,7 @@
         : p.rank === 1 ? '<span class="text-[#1D1D1F] font-extrabold">领跑</span>'
         : `<span class="text-[#6E6E73]">+${gapSec}s</span>`;
 
-      const rowBg = p.isPlayer ? 'bg-white ring-1 ring-inset ring-[#1D1D1F]/20' : 'bg-white';
+      const rowBg = p.isPlayer ? 'bg-white/55 ring-1 ring-inset ring-[#1D1D1F]/20' : 'bg-transparent';
       const compCol = p.compound === 'soft' ? '#EF4444' : p.compound === 'hard' ? '#94A3B8' : '#EAB308';
 
       return `
@@ -2937,8 +3116,8 @@
     });
     window.addEventListener('pointerup', () => { state.draggingShowroom = false; });
 
-    // 左窗：点击 5 大部件状态小胶囊，快速切到右侧对应零件分类
-    $('af1GameLeftPartPills').addEventListener('click', (e) => {
+    // 左窗（兼容旧 DOM）：点击 5 大部件状态小胶囊，快速切到右侧对应零件分类
+    if ($('af1GameLeftPartPills')) $('af1GameLeftPartPills').addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-af1-jumpcat]');
       if (!btn) return;
       AudioFX.click();
@@ -2947,8 +3126,26 @@
       syncLobbyUI();
     });
 
-    // 左窗：一键批量换新（优先消耗仓库同名备件；无备件时自动一键采购并换新）
-    $('af1GameBatchReplaceBtn').addEventListener('click', () => {
+    // 右窗上区：点击总览零部件卡片，将对应分类零件库置顶并平滑滚至顶部
+    if ($('af1GameOverviewGrid')) $('af1GameOverviewGrid').addEventListener('click', (e) => {
+      const cardBtn = e.target.closest('button[data-af1-overview-cat]');
+      if (!cardBtn) return;
+      AudioFX.click();
+      state.activePartCat = cardBtn.dataset.af1OverviewCat;
+      savePersistentState(false);
+      syncLobbyUI();
+      const libBody = $('af1GamePartsCatalogBody');
+      if (libBody) {
+        if (typeof libBody.scrollTo === 'function') {
+          libBody.scrollTo({ top: 0, behavior: 'smooth' });
+        } else {
+          libBody.scrollTop = 0;
+        }
+      }
+    });
+
+    // 左窗（兼容旧 DOM）：一键批量换新
+    if ($('af1GameBatchReplaceBtn')) $('af1GameBatchReplaceBtn').addEventListener('click', () => {
       let replaced = 0;
       PART_CATEGORIES.forEach(c => {
         const w = Math.round(state.craftLoadout.wear[c.key]);
@@ -3253,7 +3450,7 @@
     card.style.cssText = 'max-width:460px;width:100%;background:#FFFFFF;border:1px solid rgba(15,23,42,0.12);border-radius:24px;padding:28px 24px;box-shadow:0 20px 50px rgba(15,23,42,0.12);text-align:center;color:#1D1D1F;font-family:inherit;';
 
     const badge = document.createElement('div');
-    badge.style.cssText = 'display:inline-block;padding:4px 12px;border-radius:999px;background:#FEF9C3;border:1px solid #FDE68A;color:#854D0E;font-size:12px;font-weight:700;margin-bottom:12px;';
+    badge.style.cssText = 'display:inline-block;padding:4px 12px;border-radius:999px;background:#F3F4F6;border:1px solid #CBD5E1;color:#1D1D1F;font-size:12px;font-weight:700;margin-bottom:12px;';
     badge.textContent = '3D 图形环境不可用 (WebGL)';
 
     const title = document.createElement('h3');
@@ -3318,6 +3515,7 @@
       cancelAnimationFrame(state.rafId);
       state.rafId = null;
     }
+    if (lobbyAx07Viewer && typeof lobbyAx07Viewer.pause === 'function') lobbyAx07Viewer.pause();
     try {
       if (renderer && typeof renderer.dispose === 'function') {
         renderer.dispose();
@@ -3436,6 +3634,26 @@
       setViewMode('lobby');
     }
     state.lastTs = performance.now();
+    if (!lobbyAx07Viewer && window.AF1AX07Viewer && typeof window.AF1AX07Viewer.mount === 'function' && $('af1GameLobbyAx07Layer')) {
+      try {
+        lobbyAx07Viewer = window.AF1AX07Viewer.mount('af1GameLobbyAx07Layer', {
+          equipped: Object.assign({}, state.craftLoadout.equipped),
+          autoRotate: false,
+          spinRotors: true,
+          exploded: false,
+          defaultYaw: -0.62,
+          defaultPitch: 0.44,
+          defaultZoom: 1.0,
+          syncStorage: false
+        });
+        if (lobbyAx07Viewer) {
+          lobbyAx07Viewer.setVisible(state.viewMode === 'lobby');
+        }
+      } catch (err) {
+        console.warn('[AF1Game] 大厅 AX-07 展台挂载异常，保留轻量展台：', err);
+        lobbyAx07Viewer = null;
+      }
+    }
     if (state.rafId) cancelAnimationFrame(state.rafId);
     state.rafId = requestAnimationFrame(mainLoop);
     requestAnimationFrame(() => resizeThree());
@@ -3466,6 +3684,9 @@
     isActive = true;
     setViewportLock(true);
     state.lastTs = performance.now();
+    if (lobbyAx07Viewer && typeof lobbyAx07Viewer.resume === 'function') {
+      lobbyAx07Viewer.resume();
+    }
     if (state.rafId) cancelAnimationFrame(state.rafId);
     state.rafId = requestAnimationFrame(mainLoop);
     requestAnimationFrame(() => resizeThree());
