@@ -8,34 +8,39 @@
         "./game-assets/maps/Shanghai-White-Race.glb",
         "./Shanghai-White-Race.glb"
       ],
-      "scale": 0.22,
+      "scale": 0.24,
       "offset": [
-        -42,
+        -95,
         0,
-        -24
+        -38
       ],
       "rotationY": 0,
-      "skyColor": "#FFFFFF",
-      "fogNear": 480,
-      "fogFar": 1350,
+      "skyColor": "#C8D0DC",
+      "fogNear": 560,
+      "fogFar": 1550,
       "cameraFar": 2200,
-      "hideFloorGrid": true
+      "hideFloorGrid": true,
+      "style": "architectural-white"
     },
     "sz_bay": {
       "name": "深圳湾高速环",
-      "urls": [],
-      "scale": 1,
+      "urls": [
+        "./game-assets/maps/Shenzhen-Bay-White-Race.glb",
+        "./Shenzhen-Bay-White-Race.glb"
+      ],
+      "scale": 0.24,
       "offset": [
+        -18,
         0,
-        0,
-        0
+        -40
       ],
       "rotationY": 0,
-      "skyColor": "#E8F1F8",
-      "fogNear": 620,
-      "fogFar": 1750,
-      "cameraFar": 2600,
-      "hideFloorGrid": true
+      "skyColor": "#C8D0DC",
+      "fogNear": 560,
+      "fogFar": 1550,
+      "cameraFar": 2200,
+      "hideFloorGrid": true,
+      "style": "architectural-white"
     },
     "cq_8d": {
       "name": "重庆8D立交",

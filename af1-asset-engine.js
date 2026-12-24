@@ -19,16 +19,29 @@
       sh_bund: {
         name: '上海滨江长直道',
         urls: ['./game-assets/maps/Shanghai-White-Race.glb', './Shanghai-White-Race.glb'],
-        scale: 0.22,
-        offset: [-42, 0, -24],
+        scale: 0.24,
+        offset: [-95, 0, -38],
         rotationY: 0,
-        skyColor: '#FFFFFF',
-        fogNear: 480,
-        fogFar: 1350,
+        skyColor: '#C8D0DC',
+        style: 'architectural-white',
+        fogNear: 560,
+        fogFar: 1550,
         cameraFar: 2200,
         hideFloorGrid: true
       },
-      sz_bay: { name: '深圳湾高速环', urls: [] },
+      sz_bay: {
+        name: '深圳湾高速环',
+        urls: ['./game-assets/maps/Shenzhen-Bay-White-Race.glb', './Shenzhen-Bay-White-Race.glb'],
+        scale: 0.24,
+        offset: [-18, 0, -40],
+        rotationY: 0,
+        skyColor: '#C8D0DC',
+        style: 'architectural-white',
+        fogNear: 560,
+        fogFar: 1550,
+        cameraFar: 2200,
+        hideFloorGrid: true
+      },
       cq_8d: { name: '重庆8D立交', urls: [] },
       zh_coast: { name: '珠海金湾海风环', urls: [] }
     },
@@ -311,6 +324,23 @@
     return mapGroupCache.get(circuitId) || null;
   }
 
+  function applyArchitecturalWhiteStyle(root) {
+    const THREE = global.THREE;
+    if (!THREE || !root) return;
+    // 严格还原 Shanghai-White.js 的纯白哑光建筑模型材质 + 实时软阴影（无描边线框）
+    const whiteClayMat = new THREE.MeshStandardMaterial({
+      color: 0xFFFFFF,
+      roughness: 1.0,
+      metalness: 0.0
+    });
+    root.traverse((obj) => {
+      if (!obj.isMesh) return;
+      obj.material = whiteClayMat;
+      obj.castShadow = true;
+      obj.receiveShadow = true;
+    });
+  }
+
   function loadMap(circuitId) {
     if (mapGroupCache.has(circuitId)) return Promise.resolve(mapGroupCache.get(circuitId));
     if (mapPromiseCache.has(circuitId)) return mapPromiseCache.get(circuitId);
@@ -320,6 +350,7 @@
       if (!cfg || !Array.isArray(cfg.urls) || !cfg.urls.length) return null;
       return loadGLB(cfg.urls, { name: 'AF1_Map_' + circuitId }).then((grp) => {
         if (!grp) return null;
+        if (cfg.style === 'architectural-white') applyArchitecturalWhiteStyle(grp);
         if (typeof cfg.scale === 'number' && cfg.scale !== 1) grp.scale.setScalar(cfg.scale);
         if (Array.isArray(cfg.offset) && cfg.offset.length === 3) {
           grp.position.set(cfg.offset[0], cfg.offset[1], cfg.offset[2]);

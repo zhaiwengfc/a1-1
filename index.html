@@ -1901,23 +1901,6 @@
 
   <section class="arcade-window flex-1 min-h-0 flex flex-col gap-2.5 bg-white overflow-hidden">
 
-    <!-- 极简顶部控制栏（仅留：AF1 标志 · 地图名称 · 开启/暂停 · 倍速 · 放弃） -->
-    <div class="shrink-0 flex items-center justify-between gap-3 pb-2 border-b border-[#F1F5F9]">
-      <div class="flex items-center gap-3 min-w-0">
-        <svg class="af1-logo-hero text-3xl shrink-0" viewBox="0 0 156 64" aria-label="AF1" role="img"><path fill-rule="evenodd" d="M 6 58 L 28 6 L 53 6 L 57 58 L 42 58 L 40.8 46 L 24.5 46 L 19.5 58 Z M 29 35 L 40 35 L 38.8 18 L 36.2 18 Z M 59 58 L 79 6 L 123 6 L 118.2 18.5 L 88.7 18.5 L 85.24 27.5 L 114.5 27.5 L 109.7 40 L 80.42 40 L 73.5 58 Z M 115 58 L 135 6 L 150 6 L 130 58 Z"/></svg>
-        <span id="af1GameRoundBadge" class="text-sm font-extrabold px-3.5 py-1 rounded-full bg-white text-[#1D1D1F] border border-[#E2E8F0] truncate">
-          深圳湾高速环
-        </span>
-      </div>
-
-      <!-- 比赛态核心控制组：开启/暂停 + 倍速 + 放弃 -->
-      <div id="af1GameRaceTopBtns" class="hidden items-center gap-2 shrink-0">
-        <button id="af1GamePlayPauseBtn" type="button" class="arcade-btn arcade-btn-yellow px-4 py-1.5 text-xs">▶ 开启比赛</button>
-        <button id="af1GameSpeedToggleBtn" type="button" class="arcade-btn arcade-btn-cream px-3.5 py-1.5 text-xs af1-game-tabular">1X</button>
-        <button id="af1GameBtnBackLobby" type="button" class="arcade-btn arcade-btn-cream px-3.5 py-1.5 text-xs">放弃</button>
-      </div>
-    </div>
-
     <!-- =====================================================================
          三竖向窗口骨架（左 3 份 + 中 5 份 3D 视口 + 右 4 份）
          ===================================================================== -->
@@ -1959,11 +1942,16 @@
           </div>
         </div>
 
-        <!-- 比赛态：12 机实时排位栏 -->
+        <!-- 比赛态：顶部赛道与控制栏 + 12 机实时排位栏 -->
         <div id="af1GameLeftRace" class="hidden flex-1 flex-col overflow-hidden">
-          <div class="px-3.5 py-2.5 bg-white/40 border-b border-slate-900/[0.07] flex items-center justify-between shrink-0">
-            <span class="text-xs font-extrabold text-[#1D1D1F]">实时排位 · 12 机</span>
-            <span class="text-[11px] font-bold text-[#6E6E73]">12 队单机正赛</span>
+          <div class="px-3 py-2 bg-white/45 border-b border-slate-900/[0.07] flex flex-col gap-1.5 shrink-0">
+            <span id="af1GameRoundBadge" class="w-full text-center text-xs font-extrabold px-3 py-1 rounded-full bg-white/80 text-[#1D1D1F] border border-slate-900/10 truncate">
+              上海滨江长直道
+            </span>
+            <div id="af1GameRaceTopBtns" class="hidden items-center gap-1.5 w-full">
+              <button id="af1GamePlayPauseBtn" type="button" class="arcade-btn arcade-btn-yellow flex-1 px-2.5 py-1 text-[11px] whitespace-nowrap">▶ 开启比赛</button>
+              <button id="af1GameBtnBackLobby" type="button" class="arcade-btn arcade-btn-cream shrink-0 px-3 py-1 text-[11px] whitespace-nowrap">弃赛</button>
+            </div>
           </div>
           <div id="af1GameTimingList" class="flex-1 flex flex-col divide-y divide-slate-900/[0.06] text-xs overflow-hidden"></div>
         </div>
@@ -2462,21 +2450,21 @@
   </div>
 
   <!-- ==================== 底部浮出：多机型对比勾选栏（仅 02 空中商城且已选机型时出现） ==================== -->
-  <div id="mallCompareBar" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-24px)] max-w-6xl bg-white/95 backdrop-blur-md border border-black/[0.12] rounded-[22px] shadow-[0_14px_38px_rgba(0,0,0,0.16)] px-4 py-3 transition-all duration-200">
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-      <div class="flex items-center gap-2.5 flex-wrap min-w-0 flex-1">
-        <span class="px-3 py-1 rounded-full bg-[#E5E7EB] border border-black/[0.1] text-xs font-bold text-[#1D1D1F] shrink-0">
-          产品对比器 <span id="mallCompareCountText">0</span>/3
+  <div id="mallCompareBar" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-24px)] max-w-6xl bg-white/95 backdrop-blur-md border border-black/[0.12] rounded-[22px] shadow-[0_14px_38px_rgba(0,0,0,0.16)] px-3.5 py-2 transition-all duration-200">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+      <div class="flex items-center gap-2 flex-wrap min-w-0 flex-1">
+        <span class="h-11 inline-flex items-center px-4 rounded-full bg-[#E5E7EB] border border-black/[0.1] text-[15px] font-bold text-[#1D1D1F] shrink-0 whitespace-nowrap">
+          产品对比器 <span id="mallCompareCountText" class="ml-1">0</span>/3
         </span>
         <div id="mallCompareChips" class="grid grid-cols-1 sm:grid-cols-3 gap-2 flex-1 min-w-0">
           <!-- 动态填充已选机型缩略标签 -->
         </div>
       </div>
       <div class="flex items-center gap-2 shrink-0 justify-end">
-        <button id="clearCompareBtn" type="button" class="arcade-btn arcade-btn-cream px-3 py-1.5 rounded-xl text-xs font-semibold">
+        <button id="clearCompareBtn" type="button" class="arcade-btn arcade-btn-cream h-11 px-4 !rounded-full text-[15px] font-semibold inline-flex items-center justify-center whitespace-nowrap">
           清空
         </button>
-        <button id="openCompareModalBtn" type="button" class="arcade-btn arcade-btn-yellow px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5">
+        <button id="openCompareModalBtn" type="button" class="arcade-btn arcade-btn-yellow h-11 px-5 !rounded-full text-[15px] font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
           <span>开始同屏对比</span>
         </button>
       </div>
@@ -3434,16 +3422,16 @@
         const val = slot ? `${slot.productId}::${slot.pkgIndex}` : '';
         const isFilled = Boolean(slot);
         return `
-          <div class="flex items-center gap-1 rounded-xl border ${isFilled ? 'bg-[#FBFBFD] border-black/[0.14]' : 'bg-white border-dashed border-black/[0.18]'} px-2 py-1 min-w-0 transition-colors">
+          <div class="h-11 flex items-center gap-1.5 rounded-full border ${isFilled ? 'bg-[#FBFBFD] border-black/[0.14]' : 'bg-white border-dashed border-black/[0.18]'} px-3.5 min-w-0 transition-colors">
             <select
               data-compare-bar-slot="${idx}"
               aria-label="选择第 ${idx + 1} 个对比机型或套装"
-              class="flex-1 min-w-0 bg-transparent text-xs ${isFilled ? 'font-semibold text-[#1D1D1F]' : 'font-medium text-[#6E6E73]'} focus:outline-none truncate cursor-pointer"
+              class="flex-1 min-w-0 h-full bg-transparent text-[15px] ${isFilled ? 'font-semibold text-[#1D1D1F]' : 'font-medium text-[#6E6E73]'} focus:outline-none truncate cursor-pointer"
             >
               ${buildCompareBarOptionsHtml(val, idx)}
             </select>
             ${isFilled ? `
-              <button type="button" data-clear-compare-bar-slot="${idx}" class="w-5 h-5 rounded-full hover:bg-[#FEE2E2] hover:text-[#B91C1C] flex items-center justify-center text-[10px] text-[#6E6E73] border-l border-black/[0.08] pl-1 ml-0.5 shrink-0 transition-colors" title="清空此槽位">✕</button>
+              <button type="button" data-clear-compare-bar-slot="${idx}" class="w-6 h-6 rounded-full hover:bg-[#FEE2E2] hover:text-[#B91C1C] flex items-center justify-center text-xs text-[#6E6E73] border-l border-black/[0.08] pl-1 ml-0.5 shrink-0 transition-colors" title="清空此槽位">✕</button>
             ` : ''}
           </div>
         `;
@@ -3501,7 +3489,6 @@
 
       if (existingIndices.length > 0) {
         existingIndices.forEach(i => { mallCompareState.slots[i] = null; });
-        showToast(`已将《${prod.name}》移出对比栏`);
       } else {
         const emptyIdx = mallCompareState.slots.findIndex(s => !s);
         if (emptyIdx === -1) {
@@ -3510,8 +3497,6 @@
         }
         mallCompareState.slots[emptyIdx] = { productId: prod.id, pkgIndex: 0 };
         playArcadeSound('coin');
-        const filledCount = getFilledCompareSlots().length;
-        showToast(`已加入对比（${filledCount}/3）：${prod.name}，可在下方选择其他机型或同机型不同套装`);
       }
 
       saveCompareToStorage();

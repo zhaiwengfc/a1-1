@@ -647,6 +647,10 @@
 
   // 极简建筑模型风城市地标剪影（置于赛道内环中心与直道近景两侧，经理视角与比赛视角均清晰可见）
   let trackFloorGrid = null;
+  let sceneHemiLight = null;
+  let sceneKeyLight = null;
+  let sceneFillLight = null;
+  let sceneRimLight = null;
 
   function getActiveMapConfig(circuitId) {
     return (window.AF1AssetEngine && typeof window.AF1AssetEngine.getMapConfig === 'function')
@@ -664,12 +668,13 @@
     const circuit = getCurrentCircuit();
     const cfg = (state.viewMode !== 'lobby' && circuit) ? getActiveMapConfig(circuit.id) : null;
     const hasMap = !!(cfg && Array.isArray(cfg.urls) && cfg.urls.length > 0);
+    const isWhiteClay = !!(hasMap && cfg.style === 'architectural-white');
     const cachedMap = (hasMap && window.AF1AssetEngine) ? window.AF1AssetEngine.getCachedMap(circuit.id) : null;
     if (hasMap) {
-      const skyHex = cfg.skyColor || '#E8F1F8';
+      const skyHex = cfg.skyColor || '#C8D0DC';
       scene.background = new THREE.Color(skyHex);
-      scene.fog = new THREE.Fog(skyHex, cfg.fogNear || 620, cfg.fogFar || 1750);
-      const targetFar = cfg.cameraFar || 2600;
+      scene.fog = new THREE.Fog(skyHex, cfg.fogNear || 560, cfg.fogFar || 1550);
+      const targetFar = cfg.cameraFar || 2200;
       if (camera.far !== targetFar) { camera.far = targetFar; camera.updateProjectionMatrix(); }
       if (trackFloorGrid) trackFloorGrid.visible = !(cfg.hideFloorGrid !== false && cachedMap);
     } else {
@@ -677,6 +682,33 @@
       scene.fog = new THREE.Fog(0xFFFFFF, 580, 1250);
       if (camera.far !== 1900) { camera.far = 1900; camera.updateProjectionMatrix(); }
       if (trackFloorGrid) trackFloorGrid.visible = true;
+    }
+
+    // 针对纯白哑光建筑模型切换棚拍级柔光与实时投影，还原立体体块与地面阴影
+    if (sceneHemiLight && sceneKeyLight && sceneFillLight && sceneRimLight) {
+      if (isWhiteClay) {
+        sceneHemiLight.color.setHex(0xF8FAFC);
+        sceneHemiLight.groundColor.setHex(0x7A8494);
+        sceneHemiLight.intensity = 0.44;
+        sceneKeyLight.color.setHex(0xFFFDF8);
+        sceneKeyLight.intensity = 0.96;
+        sceneKeyLight.position.set(-220, 300, 180);
+        sceneKeyLight.castShadow = true;
+        sceneFillLight.intensity = 0.14;
+        sceneRimLight.intensity = 0.10;
+        if (renderer) renderer.toneMappingExposure = 0.96;
+      } else {
+        sceneHemiLight.color.setHex(0xFFFFFF);
+        sceneHemiLight.groundColor.setHex(0xCBD5E1);
+        sceneHemiLight.intensity = 1.12;
+        sceneKeyLight.color.setHex(0xFFFDF5);
+        sceneKeyLight.intensity = 1.05;
+        sceneKeyLight.position.set(75, 145, 95);
+        sceneKeyLight.castShadow = false;
+        sceneFillLight.intensity = 0.58;
+        sceneRimLight.intensity = 0.45;
+        if (renderer) renderer.toneMappingExposure = 1.0;
+      }
     }
   }
 
@@ -1090,17 +1122,35 @@
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(wrap.clientWidth, wrap.clientHeight, false);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    if (THREE.sRGBEncoding) renderer.outputEncoding = THREE.sRGBEncoding;
+    if (THREE.ACESFilmicToneMapping) {
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.0;
+    }
 
-    scene.add(new THREE.HemisphereLight(0xFFFFFF, 0xCBD5E1, 1.12));
-    const keyLight = new THREE.DirectionalLight(0xFFFDF5, 1.05);
-    keyLight.position.set(75, 145, 95);
-    scene.add(keyLight);
-    const fillLight = new THREE.DirectionalLight(0xE0F2FE, 0.58);
-    fillLight.position.set(-95, 70, 60);
-    scene.add(fillLight);
-    const rimLight = new THREE.DirectionalLight(0xE2E8F0, 0.45);
-    rimLight.position.set(-40, 90, -110);
-    scene.add(rimLight);
+    sceneHemiLight = new THREE.HemisphereLight(0xFFFFFF, 0xCBD5E1, 1.12);
+    scene.add(sceneHemiLight);
+    sceneKeyLight = new THREE.DirectionalLight(0xFFFDF5, 1.05);
+    sceneKeyLight.position.set(75, 145, 95);
+    sceneKeyLight.castShadow = false;
+    sceneKeyLight.shadow.mapSize.set(2048, 2048);
+    sceneKeyLight.shadow.camera.left = -380;
+    sceneKeyLight.shadow.camera.right = 380;
+    sceneKeyLight.shadow.camera.top = 380;
+    sceneKeyLight.shadow.camera.bottom = -380;
+    sceneKeyLight.shadow.camera.near = 40;
+    sceneKeyLight.shadow.camera.far = 1000;
+    sceneKeyLight.shadow.bias = -0.0004;
+    if ('normalBias' in sceneKeyLight.shadow) sceneKeyLight.shadow.normalBias = 0.12;
+    scene.add(sceneKeyLight);
+    sceneFillLight = new THREE.DirectionalLight(0xE0F2FE, 0.58);
+    sceneFillLight.position.set(-95, 70, 60);
+    scene.add(sceneFillLight);
+    sceneRimLight = new THREE.DirectionalLight(0xE2E8F0, 0.45);
+    sceneRimLight.position.set(-40, 90, -110);
+    scene.add(sceneRimLight);
 
     // GROUP A: 非比赛态 3D 亮黄透明流光圆形展台（借鉴 F1 经理斜切流动光带 + 双层发光圆台）
     showroomGroup = new THREE.Group();
@@ -1223,6 +1273,7 @@
         const cur = getCurrentCircuit();
         if (cur && hasExternalMapConfigured(cur.id)) window.AF1AssetEngine.loadMap(cur.id);
         if (hasExternalMapConfigured('sh_bund')) window.AF1AssetEngine.loadMap('sh_bund');
+        if (hasExternalMapConfigured('sz_bay')) window.AF1AssetEngine.loadMap('sz_bay');
       });
     }
   }
@@ -1627,8 +1678,11 @@
     const viewRoot = $('viewAf1Game');
     if (viewRoot) viewRoot.classList.toggle('af1-game-race-mode', !isLobby);
 
-    $('af1GameRaceTopBtns').classList.toggle('hidden', isLobby);
-    $('af1GameRaceTopBtns').classList.toggle('flex', !isLobby);
+    const raceTopBtns = $('af1GameRaceTopBtns');
+    if (raceTopBtns) {
+      raceTopBtns.classList.toggle('hidden', isLobby);
+      raceTopBtns.classList.toggle('flex', !isLobby);
+    }
 
     $('af1GameLeftLobby').classList.toggle('hidden', !isLobby);
     $('af1GameLeftLobby').classList.toggle('flex', isLobby);
@@ -2186,30 +2240,32 @@
     const ppBtn = $('af1GamePlayPauseBtn');
     const spBtn = $('af1GameSpeedToggleBtn');
     if (ppBtn) {
+      const baseYellow = 'arcade-btn arcade-btn-yellow flex-1 px-2.5 py-1 text-[11px] whitespace-nowrap';
+      const baseCream = 'arcade-btn arcade-btn-cream flex-1 px-2.5 py-1 text-[11px] whitespace-nowrap';
       if (state.launchWindowOpen) {
         ppBtn.disabled = false;
         ppBtn.textContent = '弹射起步!';
-        ppBtn.className = 'arcade-btn arcade-btn-yellow px-4 py-1.5 text-xs';
+        ppBtn.className = baseYellow;
       } else if (state.phase === 'grid') {
         ppBtn.disabled = false;
         ppBtn.textContent = '▶ 开启比赛';
-        ppBtn.className = 'arcade-btn arcade-btn-yellow px-4 py-1.5 text-xs';
+        ppBtn.className = baseYellow;
       } else if (state.phase === 'lights') {
         ppBtn.disabled = false;
         ppBtn.textContent = '等待熄灯...';
-        ppBtn.className = 'arcade-btn arcade-btn-cream px-4 py-1.5 text-xs';
+        ppBtn.className = baseCream;
       } else if (state.phase === 'finished') {
         ppBtn.disabled = true;
         ppBtn.textContent = '已完赛';
-        ppBtn.className = 'arcade-btn arcade-btn-cream px-4 py-1.5 text-xs';
+        ppBtn.className = baseCream;
       } else if (state.paused) {
         ppBtn.disabled = false;
         ppBtn.textContent = '▶ 继续';
-        ppBtn.className = 'arcade-btn arcade-btn-yellow px-4 py-1.5 text-xs';
+        ppBtn.className = baseYellow;
       } else {
         ppBtn.disabled = false;
         ppBtn.textContent = '⏸ 暂停';
-        ppBtn.className = 'arcade-btn arcade-btn-cream px-4 py-1.5 text-xs';
+        ppBtn.className = baseCream;
       }
     }
     if (spBtn) {
@@ -3334,11 +3390,14 @@
       }
     });
 
-    $('af1GameSpeedToggleBtn').addEventListener('click', () => {
-      AudioFX.click();
-      state.simSpeed = state.simSpeed === 1 ? 2 : 1;
-      syncTopRaceControls();
-    });
+    const speedBtnEl = $('af1GameSpeedToggleBtn');
+    if (speedBtnEl) {
+      speedBtnEl.addEventListener('click', () => {
+        AudioFX.click();
+        state.simSpeed = state.simSpeed === 1 ? 2 : 1;
+        syncTopRaceControls();
+      });
+    }
 
     window.addEventListener('keydown', (e) => {
       if (e.code === 'Space' && state.viewMode === 'race' && state.launchWindowOpen) {
