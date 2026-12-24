@@ -18,14 +18,14 @@
     maps: {
       sh_bund: {
         name: '上海滨江长直道',
-        urls: ['./game-assets/maps/Shanghai-Bund.glb', './Shanghai-Bund.glb'],
-        scale: 1,
-        offset: [0, 0, 0],
+        urls: ['./game-assets/maps/Shanghai-White-Race.glb', './Shanghai-White-Race.glb'],
+        scale: 0.22,
+        offset: [-42, 0, -24],
         rotationY: 0,
-        skyColor: '#E8F1F8',
-        fogNear: 620,
-        fogFar: 1750,
-        cameraFar: 2600,
+        skyColor: '#FFFFFF',
+        fogNear: 480,
+        fogFar: 1350,
+        cameraFar: 2200,
         hideFloorGrid: true
       },
       sz_bay: { name: '深圳湾高速环', urls: [] },

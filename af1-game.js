@@ -2137,17 +2137,20 @@
 
     document.querySelectorAll('.af1-game-league-btn').forEach(b => {
       const active = state.selectedLeague === b.dataset.af1League;
-      b.className = `af1-game-league-btn arcade-btn py-3 px-2 flex-col !rounded-[18px] !gap-1.5 ${active ? 'arcade-btn-yellow' : 'arcade-btn-cream'}`;
+      b.className = `af1-game-league-btn arcade-btn py-3 px-2 flex-col !rounded-[18px] !gap-1.5 ${active ? 'arcade-btn-yellow is-selected' : 'arcade-btn-cream'}`;
+      b.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
 
     document.querySelectorAll('.af1-game-circuit-btn').forEach(b => {
       const active = curCirc.id === b.dataset.af1Circuit;
-      b.className = `af1-game-circuit-btn arcade-btn py-2.5 px-1.5 flex-col !rounded-[18px] !gap-1 ${active ? 'arcade-btn-yellow' : 'arcade-btn-cream'}`;
+      b.className = `af1-game-circuit-btn arcade-btn py-2.5 px-1.5 flex-col !rounded-[18px] !gap-1 ${active ? 'arcade-btn-yellow is-selected' : 'arcade-btn-cream'}`;
+      b.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
 
     document.querySelectorAll('.af1-game-start-comp').forEach(b => {
       const active = state.startCompound === b.dataset.af1Startc;
-      b.className = `af1-game-start-comp arcade-btn py-3 !rounded-[16px] ${active ? 'arcade-btn-yellow' : 'arcade-btn-cream'}`;
+      b.className = `af1-game-start-comp arcade-btn py-3 !rounded-[16px] ${active ? 'arcade-btn-yellow is-selected' : 'arcade-btn-cream'}`;
+      b.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
 
     renderPartsCatalog();

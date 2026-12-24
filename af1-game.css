@@ -304,3 +304,168 @@ body.af1-game-active #af1GameRightRace {
 #viewAf1Game .arcade-card:hover {
   transform: none !important;
 }
+
+/* ============================================================================
+   比赛准备弹窗：三行专属荧光高亮动效
+   1) 联赛选择：按钮内从左上到右下荧光流光（颜色对应 AF3 银铂 / AF2 冰青蓝 / AF1 耀金黄）
+   2) 赛道选择：沿赛道轮廓荧光勾勒高亮线条（颜色对应各赛道荧光版）
+   3) 一次电池：圆形电池图标向外辐射荧光圆环（颜色对应 S 荧光红 / M 荧光黄 / H 荧光银白）
+   ============================================================================ */
+
+/* --- 1. 联赛选择按钮：左上 -> 右下荧光流光 --- */
+#viewAf1Game .af1-game-league-btn {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+#viewAf1Game .af1-game-league-btn > * {
+  position: relative;
+  z-index: 2;
+}
+#viewAf1Game .af1-game-league-btn[data-af1-league="af3"] {
+  --lg-neon: #94A3B8;
+  --lg-glow: rgba(148, 163, 184, 0.45);
+  --lg-beam: rgba(203, 213, 225, 0.78);
+  --lg-tint: rgba(148, 163, 184, 0.16);
+  --lg-border: #64748B;
+}
+#viewAf1Game .af1-game-league-btn[data-af1-league="af2"] {
+  --lg-neon: #00E5FF;
+  --lg-glow: rgba(0, 212, 255, 0.42);
+  --lg-beam: rgba(56, 224, 255, 0.68);
+  --lg-tint: rgba(56, 189, 248, 0.15);
+  --lg-border: #0EA5E9;
+}
+#viewAf1Game .af1-game-league-btn[data-af1-league="af1"] {
+  --lg-neon: #FFE600;
+  --lg-glow: rgba(255, 214, 0, 0.48);
+  --lg-beam: rgba(255, 230, 0, 0.72);
+  --lg-tint: rgba(250, 204, 21, 0.18);
+  --lg-border: #EAB308;
+}
+#viewAf1Game .af1-game-league-btn.is-selected {
+  background: linear-gradient(135deg, var(--lg-tint) 0%, #FFFFFF 52%, var(--lg-tint) 100%) !important;
+  border-color: var(--lg-border) !important;
+  box-shadow: 0 0 0 2px var(--lg-glow), 0 8px 22px var(--lg-glow) !important;
+}
+#viewAf1Game .af1-game-league-btn.is-selected::after {
+  content: "";
+  position: absolute;
+  inset: -65%;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    135deg,
+    transparent 32%,
+    var(--lg-glow) 44%,
+    var(--lg-beam) 50%,
+    var(--lg-glow) 56%,
+    transparent 68%
+  );
+  transform: translate3d(-68%, -68%, 0);
+  animation: af1-league-sheen 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+@keyframes af1-league-sheen {
+  0%   { transform: translate3d(-68%, -68%, 0); opacity: 0.25; }
+  20%  { opacity: 1; }
+  80%  { opacity: 1; }
+  100% { transform: translate3d(68%, 68%, 0); opacity: 0.25; }
+}
+
+/* --- 2. 赛道选择按钮：沿赛道轮廓勾勒荧光高亮线条 --- */
+#viewAf1Game .af1-game-circuit-btn[data-af1-circuit="sz_bay"] {
+  --ck-neon: #00E5FF;
+  --ck-glow: rgba(0, 229, 255, 0.55);
+  --ck-border: #0EA5E9;
+}
+#viewAf1Game .af1-game-circuit-btn[data-af1-circuit="cq_8d"] {
+  --ck-neon: #A855F7;
+  --ck-glow: rgba(168, 85, 247, 0.55);
+  --ck-border: #7C3AED;
+}
+#viewAf1Game .af1-game-circuit-btn[data-af1-circuit="sh_bund"] {
+  --ck-neon: #00F5D4;
+  --ck-glow: rgba(0, 245, 212, 0.58);
+  --ck-border: #14B8A6;
+}
+#viewAf1Game .af1-game-circuit-btn[data-af1-circuit="zh_coast"] {
+  --ck-neon: #38BDF8;
+  --ck-glow: rgba(56, 189, 248, 0.60);
+  --ck-border: #2563EB;
+}
+#viewAf1Game .af1-circuit-neon-trace {
+  opacity: 0;
+  stroke: var(--ck-neon);
+  stroke-dasharray: 36 64;
+  stroke-dashoffset: 0;
+  pointer-events: none;
+}
+#viewAf1Game .af1-game-circuit-btn.is-selected {
+  background-color: #FFFFFF !important;
+  border-color: var(--ck-border) !important;
+  box-shadow: 0 0 0 1.5px var(--ck-glow), 0 6px 18px var(--ck-glow) !important;
+}
+#viewAf1Game .af1-game-circuit-btn.is-selected .af1-circuit-base {
+  stroke: var(--ck-neon);
+  filter: drop-shadow(0 0 4px var(--ck-glow));
+}
+#viewAf1Game .af1-game-circuit-btn.is-selected .af1-circuit-neon-trace {
+  opacity: 1;
+  filter: drop-shadow(0 0 3px var(--ck-neon)) drop-shadow(0 0 7px var(--ck-glow));
+  animation: af1-circuit-trace 1.8s linear infinite;
+}
+@keyframes af1-circuit-trace {
+  from { stroke-dashoffset: 100; }
+  to   { stroke-dashoffset: 0; }
+}
+
+/* --- 3. 一次电池选择按钮：圆形图标向外辐射荧光圆环 --- */
+#viewAf1Game .af1-game-start-comp {
+  position: relative;
+  overflow: hidden;
+}
+#viewAf1Game .af1-game-start-comp[data-af1-startc="soft"] {
+  --bt-neon: #FF2E54;
+  --bt-glow: rgba(255, 46, 84, 0.52);
+  --bt-border: #FB7185;
+}
+#viewAf1Game .af1-game-start-comp[data-af1-startc="medium"] {
+  --bt-neon: #FFE600;
+  --bt-glow: rgba(255, 224, 0, 0.58);
+  --bt-border: #FACC15;
+}
+#viewAf1Game .af1-game-start-comp[data-af1-startc="hard"] {
+  --bt-neon: #CBD5E1;
+  --bt-glow: rgba(148, 163, 184, 0.62);
+  --bt-border: #94A3B8;
+}
+#viewAf1Game .af1-game-start-comp.is-selected {
+  background-color: #FFFFFF !important;
+  border-color: var(--bt-border) !important;
+  box-shadow: 0 0 0 1.5px var(--bt-glow), 0 6px 18px var(--bt-glow) !important;
+}
+#viewAf1Game .af1-game-start-comp .af1-game-comp-ring {
+  position: relative;
+  z-index: 2;
+}
+#viewAf1Game .af1-game-start-comp.is-selected .af1-game-comp-ring {
+  box-shadow: 0 0 0 2px var(--bt-glow), 0 0 14px var(--bt-glow);
+}
+#viewAf1Game .af1-game-start-comp.is-selected .af1-game-comp-ring::before,
+#viewAf1Game .af1-game-start-comp.is-selected .af1-game-comp-ring::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 9999px;
+  border: 2.5px solid var(--bt-neon);
+  box-shadow: 0 0 10px var(--bt-glow), inset 0 0 6px var(--bt-glow);
+  pointer-events: none;
+  animation: af1-battery-radiate 1.7s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+#viewAf1Game .af1-game-start-comp.is-selected .af1-game-comp-ring::after {
+  animation-delay: 0.85s;
+}
+@keyframes af1-battery-radiate {
+  0%   { transform: scale(1); opacity: 0.95; }
+  100% { transform: scale(2.35); opacity: 0; }
+}
