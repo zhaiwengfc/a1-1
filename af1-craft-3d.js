@@ -494,7 +494,7 @@
       const live = global.AF1Game.getPlayerCraftVisual();
       if (live && live.bodyHex) return live;
     }
-    let eq = { fuselage: 'f_std', rotors: 'r_gold', battery: 'b_std', aero: 'a_std', power: 'p_race' };
+    let eq = { body: 'body2', rotor: 'rotor3', drive: 'drive2', battery: 'battery2', aero: 'aero2', thrust: 'thrust3' };
     try {
       let raw = null;
       const keys = ['af1_game_save_v1', 'af1_game_state_v3', 'af1_game_state_v2'];
@@ -512,13 +512,14 @@
         }
       }
     } catch (e) {}
-    const fPal = HERO_FUSELAGE_PALETTE[eq.fuselage] || HERO_FUSELAGE_PALETTE.f_std;
+    const bodyKey = eq.body || eq.fuselage || 'body2';
+    const fPal = HERO_FUSELAGE_PALETTE[bodyKey] || { bodyHex: 0x1E1B4B, accentHex: 0xA3E635 };
     return {
       bodyHex: fPal.bodyHex,
       accentHex: fPal.accentHex,
-      vfxHex: HERO_ROTOR_VFX[eq.rotors] || 0xEAB308,
-      aero: eq.aero || 'a_std',
-      power: eq.power || 'p_race'
+      vfxHex: HERO_ROTOR_VFX[eq.rotor || eq.rotors] || 0xA3E635,
+      aero: eq.aero || 'aero2',
+      thrust: eq.thrust || eq.power || 'thrust3'
     };
   }
 

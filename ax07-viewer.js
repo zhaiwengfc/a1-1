@@ -1,40 +1,77 @@
 /* ============================================================================
- * AX-07 游隼 · 共享 3D 模块化展台组件 (ax07-viewer.js)
+ * AX-07R 游隼 · 离子绿 6 栏模块化 3D 展台组件 (ax07-viewer.js)
  * ----------------------------------------------------------------------------
  * 1. 基于主站已有 Three.js r128，零外部依赖，直接解析二进制 GLB 零件模型。
- * 2. 双通道加载：http(s) 优先 fetch 二进制 .glb；本地双击 file:// 或 fetch 失败
- *    时自动回退加载 ./game-assets/ax07/models-js/<id>.js，离线/在线均完整可交互。
- * 3. 首页 Hero 展台与游戏大厅中央 3D 视口共用同一套交互控制：
- *    - 右上角：整机 / 拆解 切换按钮
- *    - 底部居中：旋转 / 旋翼 / − / + / 复位（对齐商品详情页 3D 控制栏）
- * 4. 第 6 类固定支架 (ax_frame) 与机身合并为一个装配单元，保留原有 5 大装备栏。
+ * 2. 支持六大核心零件实时换装（机身 / 旋翼 / 电驱 / 电池 / 气动件 / 尾部推进器），
+ *    每类均含 3 种稀有度（1 灰普通 / 2 蓝稀有 / 3 橙史诗）独立几何与涂装。
+ * 3. 读取 GLB 节点 extras.offset 驱动 6 栏精确拆解，读取 extras.spin / spinX
+ *    驱动四组对转主旋翼与尾部推进桨转动。
+ * 4. 自动兼容旧版 5 栏本地存档，无痛迁移至 6 栏配置。
  * ============================================================================ */
 (function (global) {
   'use strict';
 
-  const MODEL_BASE = './game-assets/ax07/models/';
+  const LIVERY_BASES = {
+    ion:    { models: './game-assets/ax07/models/',        cards: './game-assets/ax07/cards/' },
+    dive:   { models: './game-assets/ax07/dive/models/',   cards: './game-assets/ax07/dive/cards/' },
+    arctic: { models: './game-assets/ax07/arctic/models/', cards: './game-assets/ax07/arctic/cards/' }
+  };
+  const MODEL_BASE = LIVERY_BASES.ion.models;
   const MODEL_JS_BASE = './game-assets/ax07/models-js/';
-  const CARD_BASE = './game-assets/ax07/cards/';
+  const CARD_BASE = LIVERY_BASES.ion.cards;
+
+  function resolveLiveryId(id) {
+    return (id && LIVERY_BASES[id]) ? id : 'ion';
+  }
   const SAVE_KEYS = ['af1_game_save_v1', 'af1_game_state_v3', 'af1_game_state_v2'];
   const WIN_NAME_PREFIX = 'AF1_GAME_SAVE_V1:';
 
+  const SLOT_KEYS = ['body', 'rotor', 'drive', 'battery', 'aero', 'thrust'];
+
   const DEFAULT_EQUIPPED = {
-    fuselage: 'f_std',
-    rotors: 'r_std',
-    battery: 'b_std',
-    aero: 'a_std',
-    power: 'p_std'
+    body: 'body2',
+    rotor: 'rotor3',
+    drive: 'drive2',
+    battery: 'battery2',
+    aero: 'aero2',
+    thrust: 'thrust3'
   };
 
-  // 四组旋翼舱中心坐标（与 AX-07-Models/README.md 严格一致）
-  const POD_SPECS = [
-    { key: 'FL', pos: [-1.22, 0,  1.45], reverse: false, rotY: 0,       explode: [-0.58, 0.22,  0.65] },
-    { key: 'FR', pos: [-1.22, 0, -1.45], reverse: true,  rotY: Math.PI, explode: [-0.58, 0.22, -0.65] },
-    { key: 'RL', pos: [ 1.22, 0,  1.45], reverse: true,  rotY: 0,       explode: [ 0.58, 0.22,  0.65] },
-    { key: 'RR', pos: [ 1.22, 0, -1.45], reverse: false, rotY: Math.PI, explode: [ 0.58, 0.22, -0.65] }
-  ];
+  const VALID_PART_IDS = {
+    body:    new Set(['body1', 'body2', 'body3']),
+    rotor:   new Set(['rotor1', 'rotor2', 'rotor3']),
+    drive:   new Set(['drive1', 'drive2', 'drive3']),
+    battery: new Set(['battery1', 'battery2', 'battery3']),
+    aero:    new Set(['aero1', 'aero2', 'aero3']),
+    thrust:  new Set(['thrust1', 'thrust2', 'thrust3'])
+  };
 
-  const THRUSTER_POS = [2.76, -0.124, 0];
+  const LEGACY_PART_MAP = {
+    f_std: 'body1', f_sky: 'body2', f_dji: 'body2', f_xpeng: 'body3',
+    r_std: 'rotor1', r_gold: 'rotor2', r_dji: 'rotor2', r_plasma: 'rotor3',
+    b_std: 'battery1', b_ehang: 'battery2', b_pro: 'battery3',
+    a_std: 'aero1', a_xpeng: 'aero2', a_apex: 'aero3',
+    p_std: 'thrust1', p_race: 'thrust2', p_fact: 'thrust3'
+  };
+
+  function normalizeEquipped(rawEq) {
+    const out = Object.assign({}, DEFAULT_EQUIPPED);
+    if (!rawEq || typeof rawEq !== 'object') return out;
+
+    const pick = (slot, rawVal) => {
+      if (!rawVal || typeof rawVal !== 'string') return;
+      const mapped = LEGACY_PART_MAP[rawVal] || rawVal;
+      if (VALID_PART_IDS[slot].has(mapped)) out[slot] = mapped;
+    };
+
+    pick('body',    rawEq.body || rawEq.fuselage);
+    pick('rotor',   rawEq.rotor || rawEq.rotors);
+    pick('drive',   rawEq.drive);
+    pick('battery', rawEq.battery);
+    pick('aero',    rawEq.aero);
+    pick('thrust',  rawEq.thrust || rawEq.power);
+    return out;
+  }
 
   // 共享二进制 GLB 缓存，避免重复请求
   const bufCache = new Map();
@@ -199,33 +236,48 @@
     try {
       const parsed = JSON.parse(raw);
       if (parsed && parsed.craftLoadout && parsed.craftLoadout.equipped) {
-        return Object.assign({}, DEFAULT_EQUIPPED, parsed.craftLoadout.equipped);
+        return normalizeEquipped(parsed.craftLoadout.equipped);
       }
       if (parsed && parsed.equipped) {
-        return Object.assign({}, DEFAULT_EQUIPPED, parsed.equipped);
+        return normalizeEquipped(parsed.equipped);
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  function readSavedRaw() {
+    try {
+      if (global.localStorage) {
+        for (let i = 0; i < SAVE_KEYS.length; i++) {
+          const raw = global.localStorage.getItem(SAVE_KEYS[i]);
+          if (raw) return raw;
+        }
+      }
+    } catch (_) {}
+    try {
+      if (typeof global.name === 'string' && global.name.indexOf(WIN_NAME_PREFIX) === 0) {
+        return global.name.slice(WIN_NAME_PREFIX.length);
       }
     } catch (_) {}
     return null;
   }
 
   function readSavedEquipped() {
-    // 1. 优先读取 localStorage 主存档与旧版兼容存档
+    const raw = readSavedRaw();
+    const eq = extractEquippedFromRaw(raw);
+    return eq || Object.assign({}, DEFAULT_EQUIPPED);
+  }
+
+  function readSavedLivery() {
+    const raw = readSavedRaw();
+    if (!raw) return 'ion';
     try {
-      if (global.localStorage) {
-        for (let i = 0; i < SAVE_KEYS.length; i++) {
-          const eq = extractEquippedFromRaw(global.localStorage.getItem(SAVE_KEYS[i]));
-          if (eq) return eq;
-        }
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed.activeLivery === 'string') {
+        return resolveLiveryId(parsed.activeLivery);
       }
     } catch (_) {}
-    // 2. 兜底读取 window.name 存档（适配部分禁用 localStorage 的本地 file:// 浏览器）
-    try {
-      if (typeof global.name === 'string' && global.name.indexOf(WIN_NAME_PREFIX) === 0) {
-        const eq = extractEquippedFromRaw(global.name.slice(WIN_NAME_PREFIX.length));
-        if (eq) return eq;
-      }
-    } catch (_) {}
-    return Object.assign({}, DEFAULT_EQUIPPED);
+    return 'ion';
   }
 
   function decodeB64ToBuf(b64) {
@@ -275,22 +327,25 @@
     });
   }
 
-  function fetchGlbBuffer(id) {
-    if (bufCache.has(id)) return bufCache.get(id);
+  function fetchGlbBuffer(id, liveryId) {
+    const liv = resolveLiveryId(liveryId);
+    const cacheKey = `${liv}:${id}`;
+    if (bufCache.has(cacheKey)) return bufCache.get(cacheKey);
+    const baseDir = LIVERY_BASES[liv].models;
     const isFileProto = Boolean(global.location && global.location.protocol === 'file:');
     const p = (isFileProto
       ? loadViaScript(id)
-      : fetch(`${MODEL_BASE}${encodeURIComponent(id)}.glb`)
+      : fetch(`${baseDir}${encodeURIComponent(id)}.glb`)
           .then((res) => {
-            if (!res.ok) throw new Error(`HTTP ${res.status} for ${id}`);
+            if (!res.ok) throw new Error(`HTTP ${res.status} for ${cacheKey}`);
             return res.arrayBuffer();
           })
           .catch(() => loadViaScript(id))
     ).catch((err) => {
-      bufCache.delete(id);
+      bufCache.delete(cacheKey);
       throw err;
     });
-    bufCache.set(id, p);
+    bufCache.set(cacheKey, p);
     return p;
   }
 
@@ -319,7 +374,6 @@
     const readAttribute = (accessorIdx, forceVec3Color) => {
       const { arr, compCount, count, normalized, componentType } = getTypedArray(accessorIdx);
       if (forceVec3Color && compCount === 4) {
-        // Three.js r128 MeshStandardMaterial 期望 vec3 color，转成 RGB 浮点避免着色器不兼容
         const out = new Float32Array(count * 3);
         const scale = (normalized && componentType === 5121) ? (1 / 255) : 1;
         for (let i = 0; i < count; i++) {
@@ -343,19 +397,22 @@
       const em = m.emissiveFactor || [0, 0, 0];
       const matName = String(m.name || '').toLowerCase();
       const isCanopy = matName.includes('canopy') || matName.includes('glass');
+      const isLight = matName.includes('light') || matName.includes('position');
+      const hasEmissive = Boolean(em[0] || em[1] || em[2]);
       return new T.MeshStandardMaterial({
         color: new T.Color(bc[0], bc[1], bc[2]),
-        metalness: typeof p.metallicFactor === 'number' ? Math.min(0.88, p.metallicFactor) : 0.25,
-        roughness: typeof p.roughnessFactor === 'number' ? Math.max(0.14, p.roughnessFactor) : 0.42,
-        emissive: new T.Color(em[0], em[1], em[2]),
-        emissiveIntensity: (em[0] || em[1] || em[2]) ? 1.1 : 0,
+        metalness: typeof p.metallicFactor === 'number' ? Math.min(0.86, p.metallicFactor) : 0.28,
+        roughness: typeof p.roughnessFactor === 'number' ? Math.max(0.14, p.roughnessFactor) : 0.38,
+        emissive: hasEmissive ? new T.Color(em[0], em[1], em[2]) : (isLight ? new T.Color(bc[0], bc[1], bc[2]) : new T.Color(0, 0, 0)),
+        emissiveIntensity: hasEmissive ? 1.2 : (isLight ? 0.85 : 0),
         side: T.DoubleSide,
         transparent: isCanopy || bc[3] < 0.99,
-        opacity: isCanopy ? 0.72 : (typeof bc[3] === 'number' ? bc[3] : 1)
+        opacity: isCanopy ? 0.78 : (typeof bc[3] === 'number' ? bc[3] : 1)
       });
     });
 
     const spinNodes = [];
+    const explodeNodes = [];
     const namedNodes = {};
 
     const buildNode = (nodeIdx) => {
@@ -367,12 +424,34 @@
       if (Array.isArray(nodeDef.rotation)) group.quaternion.fromArray(nodeDef.rotation);
       if (Array.isArray(nodeDef.scale)) group.scale.fromArray(nodeDef.scale);
 
-      if (nodeDef.extras && Array.isArray(nodeDef.extras.axis)) {
-        const ax = nodeDef.extras.axis;
-        spinNodes.push({
-          node: group,
-          axis: new T.Vector3(ax[0], ax[1], ax[2]).normalize()
-        });
+      const ex = nodeDef.extras;
+      if (ex) {
+        if (Array.isArray(ex.offset) && ex.offset.length >= 3) {
+          explodeNodes.push({
+            node: group,
+            basePos: group.position.clone(),
+            offset: new T.Vector3(ex.offset[0], ex.offset[1], ex.offset[2])
+          });
+        }
+        if (typeof ex.spin === 'number' && ex.spin !== 0) {
+          spinNodes.push({
+            node: group,
+            axis: new T.Vector3(0, 1, 0),
+            speed: 14.0 * ex.spin
+          });
+        } else if (typeof ex.spinX === 'number' && ex.spinX !== 0) {
+          spinNodes.push({
+            node: group,
+            axis: new T.Vector3(1, 0, 0),
+            speed: 15.0 * ex.spinX
+          });
+        } else if (Array.isArray(ex.axis) && ex.axis.length >= 3 && !ex.pitch && !ex.yaw) {
+          spinNodes.push({
+            node: group,
+            axis: new T.Vector3(ex.axis[0], ex.axis[1], ex.axis[2]).normalize(),
+            speed: 14.0
+          });
+        }
       }
 
       if (typeof nodeDef.mesh === 'number') {
@@ -417,7 +496,7 @@
     for (const rIdx of (sceneDef.nodes || [])) {
       root.add(buildNode(rIdx));
     }
-    return { root, spinNodes, namedNodes };
+    return { root, spinNodes, explodeNodes, namedNodes };
   }
 
   function disposeObject(obj) {
@@ -453,7 +532,6 @@
       syncStorage: true
     }, options || {});
 
-    // 确保挂载容器为定位上下文
     const cs = global.getComputedStyle ? global.getComputedStyle(container) : null;
     if (cs && cs.position === 'static') {
       container.style.position = 'relative';
@@ -465,7 +543,7 @@
 
     const fallback = document.createElement('div');
     fallback.className = 'ax07-fallback';
-    fallback.innerHTML = `<img src="${CARD_BASE}full.webp" alt="AX-07 游隼 3D 模型预览" />`;
+    fallback.innerHTML = `<img src="${CARD_BASE}full.webp" alt="AX-07R 游隼 3D 模型预览" />`;
 
     const modeToggle = document.createElement('div');
     modeToggle.className = 'ax07-mode-toggle';
@@ -517,29 +595,29 @@
     renderer.setPixelRatio(Math.min(global.devicePixelRatio || 1, 2));
     renderer.outputEncoding = T.sRGBEncoding;
     renderer.toneMapping = T.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 1.22;
     renderer.setClearColor(0x000000, 0);
     stage.insertBefore(renderer.domElement, fallback);
 
     const scene = new T.Scene();
     const camera = new T.PerspectiveCamera(36, 1.6, 0.1, 100);
 
-    // 柔和明亮的摄影棚三点布光
-    scene.add(new T.HemisphereLight(0xFFFFFF, 0xCBD5E1, 1.25));
-    const keyLight = new T.DirectionalLight(0xFFFFFF, 1.35);
+    // 明亮摄影棚四点布光，充分照亮深紫碳纤与离子绿涂装层次
+    scene.add(new T.HemisphereLight(0xFFFFFF, 0xCBD5E1, 1.55));
+    const keyLight = new T.DirectionalLight(0xFFFFFF, 1.55);
     keyLight.position.set(-7, 11, 9);
     scene.add(keyLight);
 
-    const fillLight = new T.DirectionalLight(0xE0F2FE, 0.65);
-    fillLight.position.set(8, 4, 6);
+    const fillLight = new T.DirectionalLight(0xE0F2FE, 0.85);
+    fillLight.position.set(8, 5, 7);
     scene.add(fillLight);
 
-    const rimLight = new T.DirectionalLight(0xE2E8F0, 0.72);
+    const rimLight = new T.DirectionalLight(0xE2E8F0, 0.95);
     rimLight.position.set(6, 7, -10);
     scene.add(rimLight);
 
-    const underLight = new T.DirectionalLight(0xF8FAFC, 0.42);
-    underLight.position.set(0, -6, 2);
+    const underLight = new T.DirectionalLight(0xF8FAFC, 0.65);
+    underLight.position.set(0, -7, 3);
     scene.add(underLight);
 
     const craftRig = new T.Group();
@@ -558,17 +636,9 @@
     let lastTime = performance.now();
     let loadSeq = 0;
 
-    let currentEquipped = Object.assign({}, DEFAULT_EQUIPPED, opts.equipped || readSavedEquipped());
-    let slotGroups = {
-      fuselage: null,
-      canopy: null,
-      canopyBasePos: null,
-      frame: null,
-      battery: null,
-      aero: null,
-      power: null,
-      pods: []
-    };
+    let currentEquipped = normalizeEquipped(opts.equipped || readSavedEquipped());
+    let currentLivery = resolveLiveryId(opts.livery || readSavedLivery());
+    let explodeTargets = [];
     let spinTargets = [];
 
     const btnAssembled = modeToggle.querySelector('[data-ax07-mode="assembled"]');
@@ -589,7 +659,7 @@
     }
 
     function updateCamera() {
-      const dist = (exploded ? 12.2 : 9.4) / zoom;
+      const dist = (exploded ? 12.6 : 9.2) / zoom;
       const clampedPitch = Math.max(-0.22, Math.min(1.22, pitch));
       const cp = Math.cos(clampedPitch);
       camera.position.set(
@@ -602,122 +672,49 @@
 
     function applyExplodeOffsets(t) {
       const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
-      if (slotGroups.canopy && slotGroups.canopyBasePos) {
-        slotGroups.canopy.position.set(
-          slotGroups.canopyBasePos.x - 0.30 * e,
-          slotGroups.canopyBasePos.y + 0.85 * e,
-          slotGroups.canopyBasePos.z
-        );
-      }
-      if (slotGroups.frame) {
-        slotGroups.frame.position.set(0, -0.82 * e, 0);
-      }
-      if (slotGroups.battery) {
-        slotGroups.battery.position.set(-1.12 * e, -0.45 * e, 0);
-      }
-      if (slotGroups.aero) {
-        slotGroups.aero.position.set(1.02 * e, 0.55 * e, 0);
-      }
-      if (slotGroups.power) {
-        slotGroups.power.position.set(THRUSTER_POS[0] + 0.96 * e, THRUSTER_POS[1], THRUSTER_POS[2]);
-      }
-      for (const pod of slotGroups.pods) {
-        pod.group.position.set(
-          pod.basePos[0] + pod.explode[0] * e,
-          pod.basePos[1] + pod.explode[1] * e,
-          pod.basePos[2] + pod.explode[2] * e
+      for (let i = 0; i < explodeTargets.length; i++) {
+        const item = explodeTargets[i];
+        item.node.position.set(
+          item.basePos.x + item.offset.x * e,
+          item.basePos.y + item.offset.y * e,
+          item.basePos.z + item.offset.z * e
         );
       }
     }
 
-    async function loadAssembly(eq) {
+    async function loadAssembly(eq, liveryId) {
       const seq = ++loadSeq;
-      const fuseId = eq.fuselage || 'f_std';
-      const rotorId = eq.rotors || 'r_std';
-      const batId = eq.battery || 'b_std';
-      const aeroId = eq.aero || 'a_std';
-      const powerId = eq.power || 'p_std';
-
-      const ids = [
-        fuseId,
-        'ax_frame',
-        batId,
-        aeroId,
-        powerId,
-        'ax_power',
-        rotorId,
-        `${rotorId}_reverse`
-      ];
+      const norm = normalizeEquipped(eq);
+      const liv = resolveLiveryId(liveryId || currentLivery);
+      const ids = SLOT_KEYS.map((slot) => norm[slot]);
+      const fbImg = fallback.querySelector('img');
+      if (fbImg) fbImg.src = `${LIVERY_BASES[liv].cards}full.webp`;
 
       try {
-        const buffers = await Promise.all(ids.map((id) => fetchGlbBuffer(id)));
+        const buffers = await Promise.all(ids.map((id) => fetchGlbBuffer(id, liv)));
         if (disposed || seq !== loadSeq) return;
-
-        const [
-          fuseBuf, frameBuf, batBuf, aeroBuf, powerBuf, liftMotorBuf, rotorNormBuf, rotorRevBuf
-        ] = buffers;
 
         while (craftRig.children.length > 0) {
           const old = craftRig.children[0];
           craftRig.remove(old);
           disposeObject(old);
         }
+        explodeTargets = [];
         spinTargets = [];
 
         const newRoot = new T.Group();
-        const fuseParsed = parseGlbHierarchy(fuseBuf, T);
-        const frameParsed = parseGlbHierarchy(frameBuf, T);
-        const batParsed = parseGlbHierarchy(batBuf, T);
-        const aeroParsed = parseGlbHierarchy(aeroBuf, T);
-        const powerParsed = parseGlbHierarchy(powerBuf, T);
-
-        // 机身与固定支架 (ax_frame) 合并归属机身装配单元
-        newRoot.add(fuseParsed.root);
-        newRoot.add(frameParsed.root);
-        newRoot.add(batParsed.root);
-        newRoot.add(aeroParsed.root);
-
-        powerParsed.root.position.set(THRUSTER_POS[0], THRUSTER_POS[1], THRUSTER_POS[2]);
-        newRoot.add(powerParsed.root);
-        for (const st of powerParsed.spinNodes) {
-          spinTargets.push({ node: st.node, axis: st.axis, speed: 12.0 });
-        }
-
-        const pods = [];
-        for (const spec of POD_SPECS) {
-          const podGroup = new T.Group();
-          podGroup.position.set(spec.pos[0], spec.pos[1], spec.pos[2]);
-
-          const rotorParsed = parseGlbHierarchy(spec.reverse ? rotorRevBuf : rotorNormBuf, T);
-          if (spec.rotY && rotorParsed.namedNodes.Duct) {
-            rotorParsed.namedNodes.Duct.rotation.y += spec.rotY;
+        for (let i = 0; i < buffers.length; i++) {
+          const parsed = parseGlbHierarchy(buffers[i], T);
+          newRoot.add(parsed.root);
+          for (let j = 0; j < parsed.explodeNodes.length; j++) {
+            explodeTargets.push(parsed.explodeNodes[j]);
           }
-          podGroup.add(rotorParsed.root);
-          for (const st of rotorParsed.spinNodes) {
-            spinTargets.push({ node: st.node, axis: st.axis, speed: 14.0 });
+          for (let j = 0; j < parsed.spinNodes.length; j++) {
+            spinTargets.push(parsed.spinNodes[j]);
           }
-
-          const motorParsed = parseGlbHierarchy(liftMotorBuf, T);
-          podGroup.add(motorParsed.root);
-
-          newRoot.add(podGroup);
-          pods.push({ group: podGroup, basePos: spec.pos, explode: spec.explode });
         }
 
         craftRig.add(newRoot);
-
-        const canopyNode = fuseParsed.namedNodes.Canopy || null;
-        slotGroups = {
-          fuselage: fuseParsed.root,
-          canopy: canopyNode,
-          canopyBasePos: canopyNode ? canopyNode.position.clone() : null,
-          frame: frameParsed.root,
-          battery: batParsed.root,
-          aero: aeroParsed.root,
-          power: powerParsed.root,
-          pods
-        };
-
         applyExplodeOffsets(explodeProgress);
         fallback.style.display = 'none';
         renderer.domElement.style.display = 'block';
@@ -725,12 +722,11 @@
         updateCamera();
         renderer.render(scene, camera);
       } catch (err) {
-        console.warn('[AF1AX07Viewer] 加载 AX-07 零件失败：', err);
+        console.warn('[AF1AX07Viewer] 加载 AX-07R 零件失败：', err);
         fallback.style.display = 'flex';
       }
     }
 
-    // 拖拽旋转交互（阻止冒泡到外层游戏画布，不劫持鼠标滚轮）
     let dragging = false;
     let lastX = 0;
     let lastY = 0;
@@ -815,33 +811,34 @@
     const syncFromGame = () => {
       if (!opts.syncStorage) return;
       const nextEq = readSavedEquipped();
-      const changed = Object.keys(DEFAULT_EQUIPPED).some((k) => nextEq[k] !== currentEquipped[k]);
+      const nextLiv = readSavedLivery();
+      const changed = (nextLiv !== currentLivery) || SLOT_KEYS.some((k) => nextEq[k] !== currentEquipped[k]);
       if (changed) {
         currentEquipped = nextEq;
-        loadAssembly(currentEquipped);
+        currentLivery = nextLiv;
+        loadAssembly(currentEquipped, currentLivery);
       }
     };
 
     const onCraftUpdated = (e) => {
       const d = e && e.detail;
       let nextEq = null;
+      const nextLiv = (d && d.livery) ? resolveLiveryId(d.livery) : currentLivery;
       if (d && d.equipped) {
-        nextEq = Object.assign({}, DEFAULT_EQUIPPED, d.equipped);
-      } else if (d && (d.fuselage || d.rotors || d.battery || d.aero || d.power)) {
-        nextEq = Object.assign({}, DEFAULT_EQUIPPED, {
-          fuselage: d.fuselage || currentEquipped.fuselage,
-          rotors: d.rotors || currentEquipped.rotors,
-          battery: d.battery || currentEquipped.battery,
-          aero: d.aero || currentEquipped.aero,
-          power: d.power || currentEquipped.power
-        });
+        nextEq = normalizeEquipped(d.equipped);
+      } else if (d && (d.body || d.rotor || d.drive || d.battery || d.aero || d.thrust || d.fuselage || d.rotors || d.power)) {
+        nextEq = normalizeEquipped(Object.assign({}, currentEquipped, d));
       }
       if (nextEq) {
-        const changed = Object.keys(DEFAULT_EQUIPPED).some((k) => nextEq[k] !== currentEquipped[k]);
+        const changed = (nextLiv !== currentLivery) || SLOT_KEYS.some((k) => nextEq[k] !== currentEquipped[k]);
         if (changed) {
           currentEquipped = nextEq;
-          loadAssembly(currentEquipped);
+          currentLivery = nextLiv;
+          loadAssembly(currentEquipped, currentLivery);
         }
+      } else if (nextLiv !== currentLivery) {
+        currentLivery = nextLiv;
+        loadAssembly(currentEquipped, currentLivery);
       } else {
         syncFromGame();
       }
@@ -891,10 +888,11 @@
     rafId = requestAnimationFrame(tick);
 
     return {
-      updateLoadout(eq) {
+      updateLoadout(eq, liveryId) {
         if (!eq) return;
-        currentEquipped = Object.assign({}, DEFAULT_EQUIPPED, eq);
-        loadAssembly(currentEquipped);
+        currentEquipped = normalizeEquipped(eq);
+        if (liveryId) currentLivery = resolveLiveryId(liveryId);
+        loadAssembly(currentEquipped, currentLivery);
       },
       setExploded(val) {
         exploded = Boolean(val);
@@ -944,6 +942,9 @@
 
   global.AF1AX07Viewer = {
     mount,
+    normalizeEquipped,
+    SLOT_KEYS,
+    DEFAULT_EQUIPPED,
     CARD_BASE,
     MODEL_BASE,
     MODEL_JS_BASE

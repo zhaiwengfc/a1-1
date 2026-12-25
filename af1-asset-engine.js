@@ -24,9 +24,9 @@
         rotationY: 0,
         skyColor: '#C8D0DC',
         style: 'architectural-white',
-        fogNear: 560,
-        fogFar: 1550,
-        cameraFar: 2200,
+        fogNear: 980,
+        fogFar: 2800,
+        cameraFar: 4200,
         hideFloorGrid: true
       },
       sz_bay: {
@@ -37,9 +37,9 @@
         rotationY: 0,
         skyColor: '#C8D0DC',
         style: 'architectural-white',
-        fogNear: 560,
-        fogFar: 1550,
-        cameraFar: 2200,
+        fogNear: 980,
+        fogFar: 2800,
+        cameraFar: 4200,
         hideFloorGrid: true
       },
       cq_8d: { name: '重庆8D立交', urls: [] },
