@@ -16,9 +16,9 @@
       ],
       "rotationY": 0,
       "skyColor": "#C8D0DC",
-      "fogNear": 560,
-      "fogFar": 1550,
-      "cameraFar": 2200,
+      "fogNear": 980,
+      "fogFar": 2800,
+      "cameraFar": 4200,
       "hideFloorGrid": true,
       "style": "architectural-white"
     },
@@ -36,9 +36,9 @@
       ],
       "rotationY": 0,
       "skyColor": "#C8D0DC",
-      "fogNear": 560,
-      "fogFar": 1550,
-      "cameraFar": 2200,
+      "fogNear": 980,
+      "fogFar": 2800,
+      "cameraFar": 4200,
       "hideFloorGrid": true,
       "style": "architectural-white"
     },
@@ -53,9 +53,9 @@
       ],
       "rotationY": 0,
       "skyColor": "#E8F1F8",
-      "fogNear": 620,
-      "fogFar": 1750,
-      "cameraFar": 2600,
+      "fogNear": 1050,
+      "fogFar": 3000,
+      "cameraFar": 4400,
       "hideFloorGrid": true
     },
     "zh_coast": {
@@ -69,9 +69,9 @@
       ],
       "rotationY": 0,
       "skyColor": "#E8F1F8",
-      "fogNear": 620,
-      "fogFar": 1750,
-      "cameraFar": 2600,
+      "fogNear": 1050,
+      "fogFar": 3000,
+      "cameraFar": 4400,
       "hideFloorGrid": true
     }
   },
