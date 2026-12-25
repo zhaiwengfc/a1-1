@@ -1,0 +1,338 @@
+[
+  {
+    "id": "body1",
+    "slot": "body",
+    "level": 1,
+    "model": "models/body1.glb",
+    "preview": "cards/body1.webp",
+    "animations": [
+      "Explode"
+    ],
+    "bytes": 1639096,
+    "trianglesUnique": 81943,
+    "category": "机身",
+    "rarity": "普通",
+    "name": "流线单体壳",
+    "description": "平滑肩罩，保留机鼻编号和大面积纯色机身。",
+    "livery": "arctic",
+    "liveryName": "冰川蓝"
+  },
+  {
+    "id": "rotor1",
+    "slot": "rotor",
+    "level": 1,
+    "model": "models/rotor1.glb",
+    "preview": "cards/rotor1.webp",
+    "animations": [
+      "Spin",
+      "Explode"
+    ],
+    "bytes": 327744,
+    "trianglesUnique": 13612,
+    "category": "旋翼",
+    "rarity": "普通",
+    "name": "四叶旋翼",
+    "description": "平滑护环，整套含四组旋翼。",
+    "livery": "arctic",
+    "liveryName": "冰川蓝"
+  },
+  {
+    "id": "drive1",
+    "slot": "drive",
+    "level": 1,
+    "model": "models/drive1.glb",
+    "preview": "cards/drive1.webp",
+    "animations": [
+      "Explode"
+    ],
+    "bytes": 72648,
+    "trianglesUnique": 2084,
+    "category": "电驱",
+    "rarity": "普通",
+    "name": "封闭电驱",
+    "description": "一体式电机与电调壳，底部设接口。",
+    "livery": "arctic",
+    "liveryName": "冰川蓝"
+  },
+  {
+    "id": "battery1",
+    "slot": "battery",
+    "level": 1,
+    "model": "models/battery1.glb",
+    "preview": "cards/battery1.webp",
+    "animations": [
+      "Explode"
+    ],
+    "bytes": 175616,
+    "trianglesUnique": 6698,
+    "category": "电池",
+    "rarity": "普通",
+    "name": "标准电池舱",
+    "description": "单块上盖，双端子及侧面锁扣。",
+    "livery": "arctic",
+    "liveryName": "冰川蓝"
+  },
+  {
+    "id": "aero1",
+    "slot": "aero",
+    "level": 1,
+    "model": "models/aero1.glb",
+    "preview": "cards/aero1.webp",
+    "animations": [
+      "Explode",
+      "Pitch",
+      "Yaw"
+    ],
+    "bytes": 224748,
+    "trianglesUnique": 8444,
+    "category": "气动",
+    "rarity": "普通",
+    "name": "短翼套件",
+    "description": "短前翼配小角度外倾双尾翼。",
+    "livery": "arctic",
+    "liveryName": "冰川蓝"
+  },
+  {
+    "id": "thrust1",
+    "slot": "thrust",
+    "level": 1,
+    "model": "models/thrust1.glb",
+    "preview": "cards/thrust1.webp",
+    "animations": [
+      "Spin",
+      "Explode"
+    ],
+    "bytes": 107764,
+    "trianglesUnique": 4278,
+    "category": "推进",
+    "rarity": "普通",
+    "name": "短筒尾推",
+    "description": "紧凑光面短涵道，五叶推进桨。",
+    "livery": "arctic",
+    "liveryName": "冰川蓝"
+  },
+  {
+    "id": "body2",
+    "slot": "body",
+    "level": 2,
+    "model": "models/body2.glb",
+    "preview": "cards/body2.webp",
+    "animations": [
+      "Explode"
+    ],
+    "bytes": 1697460,
+    "trianglesUnique": 84711,
+    "category": "机身",
+    "rarity": "稀有",
+    "name": "导流侧舱",
+    "description": "侧面增加导流边，肩罩带三道进气口。",
+    "livery": "arctic",
+    "liveryName": "冰川蓝"
+  },
+  {
+    "id": "rotor2",
+    "slot": "rotor",
+    "level": 2,
+    "model": "models/rotor2.glb",
+    "preview": "cards/rotor2.webp",
+    "animations": [
+      "Spin",
+      "Explode"
+    ],
+    "bytes": 372484,
+    "trianglesUnique": 15776,
+    "category": "旋翼",
+    "rarity": "稀有",
+    "name": "五叶旋翼",
+    "description": "中等后掠桨叶，双层护唇。",
+    "livery": "arctic",
+    "liveryName": "冰川蓝"
+  },
+  {
+    "id": "drive2",
+    "slot": "drive",
+    "level": 2,
+    "model": "models/drive2.glb",
+    "preview": "cards/drive2.webp",
+    "animations": [
+      "Explode"
+    ],
+    "bytes": 105584,
+    "trianglesUnique": 3092,
+    "category": "电驱",
+    "rarity": "稀有",
+    "name": "环肋电驱",
+    "description": "四圈水平散热肋，底部换成鳍片盖板。",
+    "livery": "arctic",
+    "liveryName": "冰川蓝"
+  },
+  {
+    "id": "battery2",
+    "slot": "battery",
+    "level": 2,
+    "model": "models/battery2.glb",
+    "preview": "cards/battery2.webp",
+    "animations": [
+      "Explode"
+    ],
+    "bytes": 187020,
+    "trianglesUnique": 6910,
+    "category": "电池",
+    "rarity": "稀有",
+    "name": "三段电池舱",
+    "description": "三块上盖，侧护板及底部加强带。",
+    "livery": "arctic",
+    "liveryName": "冰川蓝"
+  },
+  {
+    "id": "aero2",
+    "slot": "aero",
+    "level": 2,
+    "model": "models/aero2.glb",
+    "preview": "cards/aero2.webp",
+    "animations": [
+      "Explode",
+      "Pitch",
+      "Yaw"
+    ],
+    "bytes": 224740,
+    "trianglesUnique": 8444,
+    "category": "气动",
+    "rarity": "稀有",
+    "name": "后掠套件",
+    "description": "弯曲前翼和中等外倾的 V 尾。",
+    "livery": "arctic",
+    "liveryName": "冰川蓝"
+  },
+  {
+    "id": "thrust2",
+    "slot": "thrust",
+    "level": 2,
+    "model": "models/thrust2.glb",
+    "preview": "cards/thrust2.webp",
+    "animations": [
+      "Spin",
+      "Explode"
+    ],
+    "bytes": 127180,
+    "trianglesUnique": 5098,
+    "category": "推进",
+    "rarity": "稀有",
+    "name": "分段尾推",
+    "description": "八段包覆件和七叶推进桨。",
+    "livery": "arctic",
+    "liveryName": "冰川蓝"
+  },
+  {
+    "id": "body3",
+    "slot": "body",
+    "level": 3,
+    "model": "models/body3.glb",
+    "preview": "cards/body3.webp",
+    "animations": [
+      "Explode"
+    ],
+    "bytes": 1790696,
+    "trianglesUnique": 89183,
+    "category": "机身",
+    "rarity": "史诗",
+    "name": "双层侧翼",
+    "description": "肩部五道开口，侧舱双层导流片，座舱背部加强筋。",
+    "livery": "arctic",
+    "liveryName": "冰川蓝"
+  },
+  {
+    "id": "rotor3",
+    "slot": "rotor",
+    "level": 3,
+    "model": "models/rotor3.glb",
+    "preview": "cards/rotor3.webp",
+    "animations": [
+      "Spin",
+      "Explode"
+    ],
+    "bytes": 416312,
+    "trianglesUnique": 17764,
+    "category": "旋翼",
+    "rarity": "史诗",
+    "name": "六叶旋翼",
+    "description": "大后掠窄桨叶，金属分段护缘。",
+    "livery": "arctic",
+    "liveryName": "冰川蓝"
+  },
+  {
+    "id": "drive3",
+    "slot": "drive",
+    "level": 3,
+    "model": "models/drive3.glb",
+    "preview": "cards/drive3.webp",
+    "animations": [
+      "Explode"
+    ],
+    "bytes": 97184,
+    "trianglesUnique": 2812,
+    "category": "电驱",
+    "rarity": "史诗",
+    "name": "纵鳍电驱",
+    "description": "纵向银色散热鳍、外露铜管和底置电调。",
+    "livery": "arctic",
+    "liveryName": "冰川蓝"
+  },
+  {
+    "id": "battery3",
+    "slot": "battery",
+    "level": 3,
+    "model": "models/battery3.glb",
+    "preview": "cards/battery3.webp",
+    "animations": [
+      "Explode"
+    ],
+    "bytes": 201996,
+    "trianglesUnique": 7362,
+    "category": "电池",
+    "rarity": "史诗",
+    "name": "铜管电池舱",
+    "description": "双侧铜管、中央冷板和分层护边。",
+    "livery": "arctic",
+    "liveryName": "冰川蓝"
+  },
+  {
+    "id": "aero3",
+    "slot": "aero",
+    "level": 3,
+    "model": "models/aero3.glb",
+    "preview": "cards/aero3.webp",
+    "animations": [
+      "Explode",
+      "Pitch",
+      "Yaw"
+    ],
+    "bytes": 224720,
+    "trianglesUnique": 8444,
+    "category": "气动",
+    "rarity": "史诗",
+    "name": "展翼套件",
+    "description": "上翘前翼配宽展 V 尾，保留独立后缘活动舵面。",
+    "livery": "arctic",
+    "liveryName": "冰川蓝"
+  },
+  {
+    "id": "thrust3",
+    "slot": "thrust",
+    "level": 3,
+    "model": "models/thrust3.glb",
+    "preview": "cards/thrust3.webp",
+    "animations": [
+      "Spin",
+      "Explode"
+    ],
+    "bytes": 157156,
+    "trianglesUnique": 6338,
+    "category": "推进",
+    "rarity": "史诗",
+    "name": "钛环尾推",
+    "description": "十四片金属外甲、九叶推进桨及双层尾缘。",
+    "livery": "arctic",
+    "liveryName": "冰川蓝"
+  }
+]
