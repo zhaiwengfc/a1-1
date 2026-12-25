@@ -1,439 +1,302 @@
 [
   {
-    "id": "ax_fuselage",
-    "cat": "fuselage",
-    "name": "单体壳与座舱",
-    "brandCode": "AX",
-    "speedAdd": 0,
-    "bodyHex": 16199944,
-    "accentHex": 16054012,
-    "triangles": 68535,
-    "size": [
-      5.32,
-      1.103,
-      1.392
-    ]
+    "id": "body1",
+    "slot": "body",
+    "level": 1,
+    "model": "models/body1.glb",
+    "preview": "cards/body1.webp",
+    "animations": [
+      "Explode"
+    ],
+    "bytes": 1526172,
+    "trianglesUnique": 75918,
+    "category": "机身",
+    "rarity": "普通",
+    "name": "流线单体壳",
+    "description": "平滑肩罩，保留机鼻编号和大面积深紫机身。"
   },
   {
-    "id": "ax_rotors",
-    "cat": "rotors",
-    "name": "涵道旋翼",
-    "brandCode": "AX",
-    "speedAdd": 0,
-    "bodyHex": 16199944,
-    "accentHex": 16054012,
-    "triangles": 11834,
-    "size": [
-      1.9439,
-      0.3325,
-      1.94
-    ]
+    "id": "rotor1",
+    "slot": "rotor",
+    "level": 1,
+    "model": "models/rotor1.glb",
+    "preview": "cards/rotor1.webp",
+    "animations": [
+      "Spin",
+      "Explode"
+    ],
+    "bytes": 320844,
+    "trianglesUnique": 13260,
+    "category": "旋翼",
+    "rarity": "普通",
+    "name": "四叶旋翼",
+    "description": "深色平滑护环，整套含四组旋翼。"
   },
   {
-    "id": "ax_battery",
-    "cat": "battery",
-    "name": "电池盒",
-    "brandCode": "AX",
-    "speedAdd": 0,
-    "bodyHex": 16199944,
-    "accentHex": 16054012,
-    "triangles": 7124,
-    "size": [
-      2.331,
-      0.347,
-      0.813
-    ]
+    "id": "drive1",
+    "slot": "drive",
+    "level": 1,
+    "model": "models/drive1.glb",
+    "preview": "cards/drive1.webp",
+    "animations": [
+      "Explode"
+    ],
+    "bytes": 72620,
+    "trianglesUnique": 2084,
+    "category": "电驱",
+    "rarity": "普通",
+    "name": "封闭电驱",
+    "description": "一体式电机与电调壳，底部设接口。"
   },
   {
-    "id": "ax_aero",
-    "cat": "aero",
-    "name": "尾翼总成",
-    "brandCode": "AX",
-    "speedAdd": 0,
-    "bodyHex": 16199944,
-    "accentHex": 16054012,
-    "triangles": 2118,
-    "size": [
-      2.012,
-      0.831,
-      1.562
-    ]
+    "id": "battery1",
+    "slot": "battery",
+    "level": 1,
+    "model": "models/battery1.glb",
+    "preview": "cards/battery1.webp",
+    "animations": [
+      "Explode"
+    ],
+    "bytes": 175592,
+    "trianglesUnique": 6698,
+    "category": "电池",
+    "rarity": "普通",
+    "name": "标准电池舱",
+    "description": "单块上盖，双端子及侧面锁扣。"
   },
   {
-    "id": "ax_power",
-    "cat": "power",
-    "name": "升力电机",
-    "brandCode": "AX",
-    "speedAdd": 0,
-    "bodyHex": 16199944,
-    "accentHex": 16054012,
-    "triangles": 10930,
-    "size": [
-      0.314,
-      0.251,
-      0.314
-    ]
+    "id": "aero1",
+    "slot": "aero",
+    "level": 1,
+    "model": "models/aero1.glb",
+    "preview": "cards/aero1.webp",
+    "animations": [
+      "Explode",
+      "Pitch",
+      "Yaw"
+    ],
+    "bytes": 225088,
+    "trianglesUnique": 8452,
+    "category": "气动",
+    "rarity": "普通",
+    "name": "短翼套件",
+    "description": "短前翼配小角度外倾双尾翼。"
   },
   {
-    "id": "ax_frame",
-    "cat": "frame",
-    "name": "支臂与滑橇",
-    "brandCode": "AX",
-    "speedAdd": 0,
-    "bodyHex": 16199944,
-    "accentHex": 16054012,
-    "triangles": 11648,
-    "size": [
-      3.932,
-      0.7162,
-      1.528
-    ]
+    "id": "thrust1",
+    "slot": "thrust",
+    "level": 1,
+    "model": "models/thrust1.glb",
+    "preview": "cards/thrust1.webp",
+    "animations": [
+      "Spin",
+      "Explode"
+    ],
+    "bytes": 107728,
+    "trianglesUnique": 4278,
+    "category": "推进",
+    "rarity": "普通",
+    "name": "短筒尾推",
+    "description": "紧凑光面短涵道，五叶推进桨。"
   },
   {
-    "id": "f_std",
-    "cat": "fuselage",
-    "name": "AF1 标准亮黄单体壳",
-    "brand": "AF1 厂队",
-    "brandCode": "AF1",
-    "pattern": "stripe",
-    "bodyHex": 16436245,
-    "accentHex": 14427686,
-    "speedAdd": 0,
-    "price": 800,
-    "obtain": "buy",
-    "desc": "均衡轻量化碳纤机身",
-    "triangles": 68535,
-    "size": [
-      5.32,
-      1.103,
-      1.392
-    ]
+    "id": "body2",
+    "slot": "body",
+    "level": 2,
+    "model": "models/body2.glb",
+    "preview": "cards/body2.webp",
+    "animations": [
+      "Explode"
+    ],
+    "bytes": 1585736,
+    "trianglesUnique": 78686,
+    "category": "机身",
+    "rarity": "稀有",
+    "name": "导流侧舱",
+    "description": "侧面增加导流边，绿色肩罩带三道进气口。"
   },
   {
-    "id": "f_sky",
-    "cat": "fuselage",
-    "name": "苍穹天际蓝竞赛壳",
-    "brand": "AF1 厂队",
-    "brandCode": "AF1",
-    "pattern": "chevron",
-    "bodyHex": 959977,
-    "accentHex": 16436245,
-    "speedAdd": 2,
-    "price": 1100,
-    "obtain": "buy",
-    "desc": "高刚性蓝涂装机身",
-    "triangles": 68535,
-    "size": [
-      5.32,
-      1.103,
-      1.392
-    ]
+    "id": "rotor2",
+    "slot": "rotor",
+    "level": 2,
+    "model": "models/rotor2.glb",
+    "preview": "cards/rotor2.webp",
+    "animations": [
+      "Spin",
+      "Explode"
+    ],
+    "bytes": 366324,
+    "trianglesUnique": 15424,
+    "category": "旋翼",
+    "rarity": "稀有",
+    "name": "五叶旋翼",
+    "description": "中等后掠桨叶，紫色双层护唇。"
   },
   {
-    "id": "f_dji",
-    "cat": "fuselage",
-    "name": "大疆黑金碳纤联名壳",
-    "brand": "大疆联名",
-    "brandCode": "DJI",
-    "pattern": "carbon",
-    "bodyHex": 1976635,
-    "accentHex": 16096779,
-    "speedAdd": 8,
-    "price": 2400,
-    "obtain": "buy",
-    "desc": "品牌特供 · 极速 +8 km/h",
-    "triangles": 68535,
-    "size": [
-      5.32,
-      1.103,
-      1.392
-    ]
+    "id": "drive2",
+    "slot": "drive",
+    "level": 2,
+    "model": "models/drive2.glb",
+    "preview": "cards/drive2.webp",
+    "animations": [
+      "Explode"
+    ],
+    "bytes": 106292,
+    "trianglesUnique": 3092,
+    "category": "电驱",
+    "rarity": "稀有",
+    "name": "环肋电驱",
+    "description": "四圈水平散热肋，底部换成鳍片盖板。"
   },
   {
-    "id": "f_xpeng",
-    "cat": "fuselage",
-    "name": "汇天熔岩橙冠军壳",
-    "brand": "汇天限定",
-    "brandCode": "XP",
-    "pattern": "bolt",
-    "bodyHex": 15357964,
-    "accentHex": 16317180,
-    "speedAdd": 12,
-    "price": 0,
-    "obtain": "quest",
-    "reqRaces": 1,
-    "desc": "完赛 1 站免费领取 · 极速 +12",
-    "triangles": 68535,
-    "size": [
-      5.32,
-      1.103,
-      1.392
-    ]
+    "id": "battery2",
+    "slot": "battery",
+    "level": 2,
+    "model": "models/battery2.glb",
+    "preview": "cards/battery2.webp",
+    "animations": [
+      "Explode"
+    ],
+    "bytes": 186992,
+    "trianglesUnique": 6910,
+    "category": "电池",
+    "rarity": "稀有",
+    "name": "三段电池舱",
+    "description": "三块上盖，侧护板及底部加强带。"
   },
   {
-    "id": "r_std",
-    "cat": "rotors",
-    "name": "标准静音碳纤旋翼组",
-    "brand": "AF1 常规",
-    "brandCode": "AF1",
-    "pattern": "ring",
-    "bodyHex": 3359061,
-    "accentHex": 9741240,
-    "vfxHex": 6583435,
-    "speedAdd": 0,
-    "price": 700,
-    "obtain": "buy",
-    "desc": "四水平静态气动桨盘",
-    "triangles": 11834,
-    "size": [
-      1.9439,
-      0.3325,
-      1.94
-    ]
+    "id": "aero2",
+    "slot": "aero",
+    "level": 2,
+    "model": "models/aero2.glb",
+    "preview": "cards/aero2.webp",
+    "animations": [
+      "Explode",
+      "Pitch",
+      "Yaw"
+    ],
+    "bytes": 225064,
+    "trianglesUnique": 8452,
+    "category": "气动",
+    "rarity": "稀有",
+    "name": "后掠套件",
+    "description": "弯曲前翼和中等外倾的 V 尾。"
   },
   {
-    "id": "r_gold",
-    "cat": "rotors",
-    "name": "金焰流光全息旋翼环",
-    "brand": "特效限定",
-    "brandCode": "FX",
-    "pattern": "halo",
-    "bodyHex": 1976635,
-    "accentHex": 16436245,
-    "vfxHex": 15381256,
-    "speedAdd": 0,
-    "price": 1800,
-    "obtain": "buy",
-    "desc": "明黄流光特效 · 零数值加成",
-    "triangles": 14234,
-    "size": [
-      1.944,
-      0.3325,
-      1.944
-    ]
+    "id": "thrust2",
+    "slot": "thrust",
+    "level": 2,
+    "model": "models/thrust2.glb",
+    "preview": "cards/thrust2.webp",
+    "animations": [
+      "Spin",
+      "Explode"
+    ],
+    "bytes": 127888,
+    "trianglesUnique": 5098,
+    "category": "推进",
+    "rarity": "稀有",
+    "name": "分段尾推",
+    "description": "八段紫色包覆件和七叶推进桨。"
   },
   {
-    "id": "r_dji",
-    "cat": "rotors",
-    "name": "大疆低噪高升力碳桨",
-    "brand": "大疆联名",
-    "brandCode": "DJI",
-    "pattern": "aero",
-    "bodyHex": 988970,
-    "accentHex": 959977,
-    "vfxHex": 959977,
-    "speedAdd": 6,
-    "price": 2200,
-    "obtain": "buy",
-    "desc": "过弯稳定 · 极速 +6 km/h",
-    "triangles": 14234,
-    "size": [
-      1.944,
-      0.3325,
-      1.944
-    ]
+    "id": "body3",
+    "slot": "body",
+    "level": 3,
+    "model": "models/body3.glb",
+    "preview": "cards/body3.webp",
+    "animations": [
+      "Explode"
+    ],
+    "bytes": 1678956,
+    "trianglesUnique": 83158,
+    "category": "机身",
+    "rarity": "史诗",
+    "name": "双层侧翼",
+    "description": "肩部五道开口，侧舱双层导流片，座舱背部加强筋。"
   },
   {
-    "id": "r_plasma",
-    "cat": "rotors",
-    "name": "深空紫电脉冲旋翼环",
-    "brand": "特效限定",
-    "brandCode": "FX",
-    "pattern": "plasma",
-    "bodyHex": 1973067,
-    "accentHex": 11032055,
-    "vfxHex": 9647082,
-    "speedAdd": 0,
-    "price": 0,
-    "obtain": "quest",
-    "reqWins": 1,
-    "desc": "夺冠 1 次领取 · 紫电光环",
-    "triangles": 15098,
-    "size": [
-      1.944,
-      0.3325,
-      1.944
-    ]
+    "id": "rotor3",
+    "slot": "rotor",
+    "level": 3,
+    "model": "models/rotor3.glb",
+    "preview": "cards/rotor3.webp",
+    "animations": [
+      "Spin",
+      "Explode"
+    ],
+    "bytes": 410372,
+    "trianglesUnique": 17484,
+    "category": "旋翼",
+    "rarity": "史诗",
+    "name": "六叶旋翼",
+    "description": "大后掠窄桨叶，银色分段护缘和三道识别刻线。"
   },
   {
-    "id": "b_std",
-    "cat": "battery",
-    "name": "赛用均衡固态电芯包",
-    "brand": "AF1 常规",
-    "brandCode": "AF1",
-    "pattern": "cells",
-    "bodyHex": 3359061,
-    "accentHex": 15381256,
-    "speedAdd": 0,
-    "price": 900,
-    "obtain": "buy",
-    "desc": "稳定放电 · 衰减均衡",
-    "triangles": 7124,
-    "size": [
-      2.331,
-      0.347,
-      0.813
-    ]
+    "id": "drive3",
+    "slot": "drive",
+    "level": 3,
+    "model": "models/drive3.glb",
+    "preview": "cards/drive3.webp",
+    "animations": [
+      "Explode"
+    ],
+    "bytes": 97156,
+    "trianglesUnique": 2812,
+    "category": "电驱",
+    "rarity": "史诗",
+    "name": "纵鳍电驱",
+    "description": "纵向银色散热鳍、外露铜管和底置电调。"
   },
   {
-    "id": "b_ehang",
-    "cat": "battery",
-    "name": "亿航高密度长航电芯",
-    "brand": "亿航联名",
-    "brandCode": "EH",
-    "pattern": "grid",
-    "bodyHex": 223649,
-    "accentHex": 3718648,
-    "speedAdd": 5,
-    "price": 2000,
-    "obtain": "buy",
-    "desc": "品牌特供 · 低发热 +5 km/h",
-    "triangles": 7388,
-    "size": [
-      2.331,
-      0.347,
-      0.813
-    ]
+    "id": "battery3",
+    "slot": "battery",
+    "level": 3,
+    "model": "models/battery3.glb",
+    "preview": "cards/battery3.webp",
+    "animations": [
+      "Explode"
+    ],
+    "bytes": 201972,
+    "trianglesUnique": 7362,
+    "category": "电池",
+    "rarity": "史诗",
+    "name": "铜管电池舱",
+    "description": "双侧铜管、中央冷板和分层护边。"
   },
   {
-    "id": "b_pro",
-    "cat": "battery",
-    "name": "S级 厂队高倍率电芯",
-    "brand": "AF1 厂队",
-    "brandCode": "S+",
-    "pattern": "bolt",
-    "bodyHex": 10033947,
-    "accentHex": 16436245,
-    "speedAdd": 11,
-    "price": 3200,
-    "obtain": "buy",
-    "desc": "极致爆发放电 · +11 km/h",
-    "triangles": 7388,
-    "size": [
-      2.331,
-      0.347,
-      0.813
-    ]
+    "id": "aero3",
+    "slot": "aero",
+    "level": 3,
+    "model": "models/aero3.glb",
+    "preview": "cards/aero3.webp",
+    "animations": [
+      "Explode",
+      "Pitch",
+      "Yaw"
+    ],
+    "bytes": 225052,
+    "trianglesUnique": 8452,
+    "category": "气动",
+    "rarity": "史诗",
+    "name": "展翼套件",
+    "description": "上翘前翼配宽展 V 尾，保留黑色后缘活动舵面。"
   },
   {
-    "id": "a_std",
-    "cat": "aero",
-    "name": "标准鲨鱼鳍导流套件",
-    "brand": "AF1 常规",
-    "brandCode": "AF1",
-    "pattern": "stripe",
-    "bodyHex": 16436245,
-    "accentHex": 1976635,
-    "speedAdd": 0,
-    "price": 750,
-    "obtain": "buy",
-    "desc": "标配双侧碳纤减速板",
-    "triangles": 2118,
-    "size": [
-      2.012,
-      0.831,
-      1.562
-    ]
-  },
-  {
-    "id": "a_xpeng",
-    "cat": "aero",
-    "name": "汇天低阻风洞导流罩",
-    "brand": "汇天联名",
-    "brandCode": "XP",
-    "pattern": "chevron",
-    "bodyHex": 15357964,
-    "accentHex": 988970,
-    "speedAdd": 9,
-    "price": 2300,
-    "obtain": "buy",
-    "desc": "尾流减阻优化 · +9 km/h",
-    "triangles": 2166,
-    "size": [
-      2.012,
-      0.831,
-      1.602
-    ]
-  },
-  {
-    "id": "a_apex",
-    "cat": "aero",
-    "name": "AF1 冠军低风阻尾翼",
-    "brand": "赛事限定",
-    "brandCode": "PRO",
-    "pattern": "gold",
-    "bodyHex": 988970,
-    "accentHex": 16436245,
-    "speedAdd": 10,
-    "price": 0,
-    "obtain": "quest",
-    "reqRaces": 2,
-    "desc": "完赛 2 站免费领取 · +10",
-    "triangles": 2190,
-    "size": [
-      2.012,
-      0.831,
-      1.602
-    ]
-  },
-  {
-    "id": "p_std",
-    "cat": "power",
-    "name": "标准变距反推尾桨毂",
-    "brand": "AF1 常规",
-    "brandCode": "AF1",
-    "pattern": "ring",
-    "bodyHex": 3359061,
-    "accentHex": 13358561,
-    "speedAdd": 0,
-    "price": 1000,
-    "obtain": "buy",
-    "desc": "+28°正推 / -18°反推制动",
-    "triangles": 22392,
-    "size": [
-      0.712,
-      0.495,
-      0.486
-    ]
-  },
-  {
-    "id": "p_race",
-    "cat": "power",
-    "name": "A级 竞赛高速尾推总成",
-    "brand": "AF1 竞赛",
-    "brandCode": "A+",
-    "pattern": "stripe",
-    "bodyHex": 1976635,
-    "accentHex": 15680580,
-    "speedAdd": 10,
-    "price": 2600,
-    "obtain": "buy",
-    "desc": "极速响应 · +10 km/h",
-    "triangles": 24156,
-    "size": [
-      0.721,
-      0.504,
-      0.504
-    ]
-  },
-  {
-    "id": "p_fact",
-    "cat": "power",
-    "name": "S级 厂队超导变距总成",
-    "brand": "大疆联名",
-    "brandCode": "DJI",
-    "pattern": "gold",
-    "bodyHex": 988970,
-    "accentHex": 16436245,
-    "speedAdd": 18,
-    "price": 4200,
-    "obtain": "buy",
-    "desc": "巅峰推重比 · +18 km/h",
-    "triangles": 27712,
-    "size": [
-      0.721,
-      0.495,
-      0.486
-    ]
+    "id": "thrust3",
+    "slot": "thrust",
+    "level": 3,
+    "model": "models/thrust3.glb",
+    "preview": "cards/thrust3.webp",
+    "animations": [
+      "Spin",
+      "Explode"
+    ],
+    "bytes": 158860,
+    "trianglesUnique": 6386,
+    "category": "推进",
+    "rarity": "史诗",
+    "name": "钛环尾推",
+    "description": "十四片银色外甲、九叶推进桨及双层尾缘。"
   }
 ]
