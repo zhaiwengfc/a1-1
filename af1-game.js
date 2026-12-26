@@ -23,6 +23,128 @@
   const TRACK_Y_SCALE = 1.8;
   const TRACK_ALT_BASE = 122;
   const CRAFT_WORLD_SCALE = 0.34;
+  const BAY07_GLB_URL = './game-assets/pit/AF1-Bay07.glb';
+  const CRAFT_GEAR_OFFSET = 0.21; // 固定接地基准（AX-07R Full min.y=-0.6095 × 0.34 ≈ 0.2072）
+  let bay07TemplatePromise = null;
+
+  function loadBay07Template() {
+    if (bay07TemplatePromise) return bay07TemplatePromise;
+    if (!window.AF1AssetEngine || typeof window.AF1AssetEngine.loadGLB !== 'function') {
+      return Promise.resolve(null);
+    }
+    bay07TemplatePromise = window.AF1AssetEngine.loadGLB([BAY07_GLB_URL], { name: 'AF1_Bay07_Template' })
+      .catch((err) => {
+        console.warn('[AF1Game] Bay 07 模型加载失败，保留占位维修站：', err);
+        bay07TemplatePromise = null;
+        return null;
+      });
+    return bay07TemplatePromise;
+  }
+
+  function cloneGroupMaterials(group) {
+    const mats = [];
+    if (!group) return mats;
+    group.traverse((o) => {
+      if (o && o.isMesh && o.material) {
+        if (Array.isArray(o.material)) {
+          o.material = o.material.map((m) => (m && typeof m.clone === 'function' ? m.clone() : m));
+          o.material.forEach((m) => { if (m) mats.push(m); });
+        } else if (typeof o.material.clone === 'function') {
+          o.material = o.material.clone();
+          mats.push(o.material);
+        }
+      }
+    });
+    return mats;
+  }
+
+  function attachBay07ToRig(bay, bayRig, cfg, expectedCircuitId) {
+    loadBay07Template().then((tpl) => {
+      if (!tpl || builtCircuitId !== expectedCircuitId || !bay.parent) return;
+      const model = tpl.clone(true);
+      model.name = 'AF1_Bay07_Instance_' + cfg.id;
+      bay.add(model);
+      bay.updateWorldMatrix(true, true);
+
+      const anchor = model.getObjectByName('LANDING_ANCHOR');
+      if (anchor) {
+        const up = new THREE.Vector3(0, 1, 0).transformDirection(anchor.matrixWorld);
+        const deck = anchor.getWorldPosition(new THREE.Vector3());
+        const target = deck.clone().addScaledVector(up, CRAFT_GEAR_OFFSET);
+        bayRig.bayTopPos.copy(target);
+        bayRig.deckWorldPos = deck;
+      }
+      bayRig.deckLocalY = 2.75;
+
+      // 隐藏占位正方体与旧顶面光环，调整脉冲环与队标高度以贴合 Bay 07 甲板（Y=2.75）
+      if (bayRig.cubeMesh) bayRig.cubeMesh.visible = false;
+      if (bayRig.teamStripe) bayRig.teamStripe.visible = false;
+      if (bayRig.padRing) bayRig.padRing.visible = false;
+      if (bayRig.swapRing) bayRig.swapRing.position.y = 2.95;
+      if (bayRig.signMesh) bayRig.signMesh.position.set(0, 7.8, 0);
+
+      // 独立克隆队色与三色信号灯材质，避免后续多站串色
+      const teamMats = cloneGroupMaterials(model.getObjectByName('TEAM_COLOR'));
+      teamMats.forEach((m) => {
+        if (m.color) m.color.setHex(cfg.hex);
+        if (m.emissive) {
+          m.emissive.setHex(cfg.hex);
+          m.emissiveIntensity = cfg.isPlayer ? 0.55 : 0.3;
+        }
+      });
+
+      const sigRedMats = cloneGroupMaterials(model.getObjectByName('SIGNAL_RED'));
+      const sigYellowMats = cloneGroupMaterials(model.getObjectByName('SIGNAL_YELLOW'));
+      const sigGreenMats = cloneGroupMaterials(model.getObjectByName('SIGNAL_GREEN'));
+
+      const arms = ['FL', 'FR', 'RL', 'RR'].map((prefix) => {
+        const shoulder = model.getObjectByName(prefix + '_Shoulder');
+        const elbow = model.getObjectByName(prefix + '_Elbow');
+        const wrist = model.getObjectByName(prefix + '_Wrist');
+        const tool = model.getObjectByName(prefix + '_Tool');
+        return {
+          shoulder,
+          elbow,
+          wrist,
+          tool,
+          shoulderRestX: shoulder ? shoulder.rotation.x : 0,
+          elbowRestX: elbow ? elbow.rotation.x : 0,
+          wristRestX: wrist ? wrist.rotation.x : 0
+        };
+      });
+
+      const lift = model.getObjectByName('BATTERY_LIFT');
+      bayRig.bay07 = {
+        model,
+        arms,
+        lift,
+        liftRestY: lift ? lift.position.y : 2.75,
+        liftLoweredY: 2.20,
+        armBlend: 0,
+        sigRedMats,
+        sigYellowMats,
+        sigGreenMats,
+        lastSignal: ''
+      };
+    });
+  }
+
+  function setBay07Signal(b7, mode) {
+    if (!b7 || b7.lastSignal === mode) return;
+    b7.lastSignal = mode;
+    const apply = (mats, on, hex) => {
+      for (let i = 0; i < mats.length; i++) {
+        const m = mats[i];
+        if (m.emissive) {
+          m.emissive.setHex(on ? hex : 0x111827);
+          m.emissiveIntensity = on ? 1.85 : 0.05;
+        }
+      }
+    };
+    apply(b7.sigRedMats, mode === 'red', 0xEF4444);
+    apply(b7.sigYellowMats, mode === 'yellow', 0xFACC15);
+    apply(b7.sigGreenMats, mode === 'green', 0x22C55E);
+  }
 
   // 4 条风格迥异的巡回分站立体赛道（按分站自动轮换）
   const CIRCUITS = [
@@ -546,6 +668,7 @@
   }
 
   function savePersistentState(includeRace = false) {
+    if (window.AF1Director && typeof window.AF1Director.isIsolated === 'function' && window.AF1Director.isIsolated()) return;
     const now = new Date();
     const hh = String(now.getHours()).padStart(2, '0');
     const mm = String(now.getMinutes()).padStart(2, '0');
@@ -1329,19 +1452,25 @@
       swapRing.visible = false;
       bay.add(swapRing);
 
-      pitBayRigs.set(cfg.id, {
+      const bayRigObj = {
         cubeMesh,
         cubeMat,
+        teamStripe,
+        padRing,
         swapRing,
         swapRingMat,
         padMat,
+        signMesh: null,
         basePadOpacity: cfg.isPlayer ? 0.95 : 0.65,
         baseEmissiveIntensity: cfg.isPlayer ? 0.35 : 0.18,
         bayCenterPos,
         bayTopPos,
         cubeSize,
+        deckLocalY: cubeSize,
+        bay07: null,
         angle
-      });
+      };
+      pitBayRigs.set(cfg.id, bayRigObj);
 
       if (cfg.isPlayer) {
         const pCan = document.createElement('canvas');
@@ -1363,8 +1492,13 @@
         );
         signMesh.position.set(0, cubeSize + 5.8, 0);
         bay.add(signMesh);
+        bayRigObj.signMesh = signMesh;
       }
       circuitDynamicGroup.add(bay);
+      // 首轮联调：优先将 CDO 交付的 Bay 07 实体模型接入玩家主机维修站（p0）
+      if (cfg.isPlayer) {
+        attachBay07ToRig(bay, bayRigObj, cfg, circuit.id);
+      }
     });
   }
 
@@ -1647,6 +1781,11 @@
     if (!wrap || !renderer || !camera) return;
     const w = Math.max(1, wrap.clientWidth);
     const h = Math.max(1, wrap.clientHeight);
+    const hd = Boolean(window.AF1Director && typeof window.AF1Director.isHdMode === 'function' && window.AF1Director.isHdMode());
+    const pr = hd
+      ? Math.min(4, Math.max(window.devicePixelRatio || 1, 1080 / Math.max(320, w)))
+      : Math.min(window.devicePixelRatio || 1, 2);
+    renderer.setPixelRatio(pr);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h, false);
@@ -1805,16 +1944,18 @@
         }
       }
 
-      // 环形正方体维修站作业与放飞等待状态脉冲动画
+      // 环形正方体维修站 & Bay 07 机械臂/升降换电/三色信号灯实时驱动
       const bayRig = pitBayRigs.get(p.id);
       if (bayRig) {
+        const isApproaching = p.inPit && p.pitPhase === 'approach';
         const isServicing = p.inPit && p.pitPhase === 'service';
         const isWaitingRelease = p.inPit && p.pitPhase === 'release_wait';
+        const baseRingY = bayRig.bay07 ? (bayRig.deckLocalY || 2.75) + 0.35 : (bayRig.cubeSize || 10.5) + 1.2;
         bayRig.swapRing.visible = isServicing || isWaitingRelease;
         if (isServicing || isWaitingRelease) {
           const sPulse = 0.88 + pulse * 0.38;
           bayRig.swapRing.scale.setScalar(sPulse);
-          bayRig.swapRing.position.y = (bayRig.cubeSize || 10.5) + 1.2 + pulse * 2.2;
+          bayRig.swapRing.position.y = baseRingY + pulse * (bayRig.bay07 ? 1.2 : 2.2);
           bayRig.swapRingMat.color.setHex(isWaitingRelease ? 0x38BDF8 : (p.isPlayer ? 0xFACC15 : 0x4ADE80));
           bayRig.swapRingMat.opacity = 0.88 - pulse * 0.36;
           bayRig.padMat.opacity = 1.0;
@@ -1822,6 +1963,29 @@
         } else {
           bayRig.padMat.opacity = bayRig.basePadOpacity;
           bayRig.cubeMat.emissiveIntensity = bayRig.baseEmissiveIntensity;
+        }
+        if (bayRig.bay07) {
+          const b7 = bayRig.bay07;
+          const sigMode = isWaitingRelease ? 'red' : (isServicing || isApproaching ? 'yellow' : 'green');
+          setBay07Signal(b7, sigMode);
+
+          const targetBlend = isServicing ? 1 : 0;
+          b7.armBlend += (targetBlend - b7.armBlend) * Math.min(1, dt * 4.5);
+          const bl = b7.armBlend;
+          for (let aIdx = 0; aIdx < b7.arms.length; aIdx++) {
+            const arm = b7.arms[aIdx];
+            const workWave = isServicing ? Math.sin(nowMs * 0.0085 + aIdx * 1.4) * 0.065 : 0;
+            if (arm.shoulder) arm.shoulder.rotation.x = arm.shoulderRestX + bl * 0.26 + workWave;
+            if (arm.elbow) arm.elbow.rotation.x = arm.elbowRestX - bl * 0.34 - workWave * 0.7;
+            if (arm.wrist) arm.wrist.rotation.x = arm.wristRestX + bl * 0.16;
+            if (arm.tool && isServicing) arm.tool.rotation.y += dt * 6.8;
+          }
+          if (b7.lift) {
+            const liftTargetY = isServicing
+              ? b7.liftRestY - (b7.liftRestY - b7.liftLoweredY) * (0.5 + 0.5 * Math.sin(nowMs * 0.0045))
+              : b7.liftRestY;
+            b7.lift.position.y += (liftTargetY - b7.lift.position.y) * Math.min(1, dt * 5.0);
+          }
         }
       }
     });
@@ -1928,7 +2092,18 @@
       state.camHeight += (state.targetCamHeight - state.camHeight) * Math.min(1, dt * 7);
       const overviewBlend = Math.max(0, Math.min(1, (state.camHeight - 360) / 260));
       const overviewCenter = new THREE.Vector3(0, TRACK_ALT_BASE + 8, 24);
-      if (playerPilot) {
+      const dirFocus = (window.AF1Director && typeof window.AF1Director.getFocusTarget === 'function')
+        ? window.AF1Director.getFocusTarget()
+        : 'player';
+      const dirOrbit = (window.AF1Director && typeof window.AF1Director.getOrbitSpeed === 'function')
+        ? window.AF1Director.getOrbitSpeed()
+        : 0;
+      if (dirOrbit && !state.draggingManagerCam) {
+        state.managerYaw += dt * dirOrbit;
+      }
+      if (dirFocus === 'pit' && pitHubCenter) {
+        desiredLook.copy(pitHubCenter);
+      } else if (playerPilot) {
         const { pos } = getPilot3DTransform(playerPilot);
         desiredLook.lerpVectors(pos, overviewCenter, overviewBlend);
       } else {
@@ -4130,7 +4305,15 @@
     const dt = Math.min(0.05, Math.max(0, (now - state.lastTs) / 1000));
     state.lastTs = now;
 
-    updateSimulation(dt);
+    const dirScale = (window.AF1Director && typeof window.AF1Director.getTimeScale === 'function')
+      ? window.AF1Director.getTimeScale()
+      : null;
+    if (dirScale === null) {
+      updateSimulation(dt);
+    } else if (dirScale > 0) {
+      const baseSpd = Math.max(0.01, state.simSpeed || 1);
+      updateSimulation(dt * (dirScale / baseSpd));
+    }
     update3DScene(dt, now);
 
     if (state.viewMode === 'race') {
@@ -4289,7 +4472,100 @@
     }
   }
 
+  let directorIsolationSnapshot = null;
+
+  function enterDirectorIsolation() {
+    if (directorIsolationSnapshot) return;
+    try {
+      directorIsolationSnapshot = JSON.parse(JSON.stringify({
+        round: state.round,
+        selectedLeague: state.selectedLeague,
+        selectedCircuitId: state.selectedCircuitId,
+        racesCompleted: state.racesCompleted,
+        winsCount: state.winsCount,
+        coins: state.coins,
+        checkedInDate: state.checkedInDate,
+        claimedQuests: state.claimedQuests,
+        activeLivery: state.activeLivery,
+        startCompound: state.startCompound,
+        pitSelectedComp: state.pitSelectedComp,
+        inventory: state.inventory,
+        craftLoadout: state.craftLoadout,
+        seasonPoints: state.seasonPoints
+      }));
+    } catch (e) {
+      directorIsolationSnapshot = null;
+    }
+  }
+
+  function exitDirectorIsolation() {
+    if (!directorIsolationSnapshot) return;
+    try {
+      const snap = directorIsolationSnapshot;
+      directorIsolationSnapshot = null;
+      state.round = snap.round;
+      state.selectedLeague = snap.selectedLeague;
+      state.selectedCircuitId = snap.selectedCircuitId;
+      state.racesCompleted = snap.racesCompleted;
+      state.winsCount = snap.winsCount;
+      state.coins = snap.coins;
+      state.checkedInDate = snap.checkedInDate;
+      state.claimedQuests = snap.claimedQuests;
+      state.activeLivery = snap.activeLivery;
+      state.startCompound = snap.startCompound;
+      state.pitSelectedComp = snap.pitSelectedComp;
+      state.inventory = snap.inventory;
+      state.craftLoadout = snap.craftLoadout;
+      state.seasonPoints = snap.seasonPoints;
+      if (typeof syncCraftVisualsTo3D === 'function') syncCraftVisualsTo3D();
+      if (typeof renderLobbyUI === 'function') renderLobbyUI();
+      if (typeof syncPlayerCardUI === 'function') syncPlayerCardUI();
+    } catch (e) {
+      directorIsolationSnapshot = null;
+    }
+  }
+
+  function getDirectorCamera() {
+    return {
+      camMode: state.camMode,
+      camHeight: state.camHeight,
+      targetCamHeight: state.targetCamHeight,
+      managerYaw: state.managerYaw,
+      managerPitch: state.managerPitch,
+      raceCamDist: state.raceCamDist,
+      targetRaceCamDist: state.targetRaceCamDist
+    };
+  }
+
+  function setDirectorCamera(s) {
+    if (!s) return;
+    if (s.camMode) setCameraMode(s.camMode);
+    if (typeof s.camHeight === 'number') state.camHeight = s.camHeight;
+    if (typeof s.targetCamHeight === 'number') state.targetCamHeight = s.targetCamHeight;
+    if (typeof s.managerYaw === 'number') state.managerYaw = s.managerYaw;
+    if (typeof s.managerPitch === 'number') state.managerPitch = s.managerPitch;
+    if (typeof s.raceCamDist === 'number') state.raceCamDist = s.raceCamDist;
+    if (typeof s.targetRaceCamDist === 'number') state.targetRaceCamDist = s.targetRaceCamDist;
+  }
+
+  function resetDirectorCamera() {
+    setCameraMode('manager');
+    state.targetCamHeight = 140;
+    state.camHeight = 140;
+    state.managerYaw = -0.68;
+    state.managerPitch = 0.56;
+    state.targetRaceCamDist = 12;
+    state.raceCamDist = 12;
+  }
+
   window.AF1Game = {
+    enterDirectorIsolation,
+    exitDirectorIsolation,
+    getDirectorCamera,
+    setDirectorCamera,
+    resetDirectorCamera,
+    getCanvas: () => (renderer ? renderer.domElement : null),
+    renderOnce: () => { if (renderer && scene && camera) renderer.render(scene, camera); },
     mount,
     init: mount,
     pause,

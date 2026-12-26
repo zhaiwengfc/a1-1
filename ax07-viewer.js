@@ -512,6 +512,8 @@
     });
   }
 
+  const activeInstances = new Set();
+
   function mount(containerOrId, options) {
     const T = global.THREE;
     const container = typeof containerOrId === 'string'
@@ -627,6 +629,8 @@
     let pitch = opts.defaultPitch;
     let zoom = opts.defaultZoom;
     let autoRotate = Boolean(opts.autoRotate);
+    let autoRotateSpeed = 0.42;
+    let hdMode = Boolean(global.AF1Director && typeof global.AF1Director.isHdMode === 'function' && global.AF1Director.isHdMode());
     let spinRotors = Boolean(opts.spinRotors);
     let exploded = Boolean(opts.exploded);
     let explodeProgress = exploded ? 1 : 0;
@@ -795,6 +799,10 @@
       const rect = stage.getBoundingClientRect ? stage.getBoundingClientRect() : null;
       const w = Math.max(200, Math.round((rect && rect.width) || stage.clientWidth || container.clientWidth || 500));
       const h = Math.max(180, Math.round((rect && rect.height) || stage.clientHeight || container.clientHeight || 300));
+      const pr = hdMode
+        ? Math.min(4, Math.max(global.devicePixelRatio || 1, 1080 / Math.max(320, w)))
+        : Math.min(global.devicePixelRatio || 1, 2);
+      renderer.setPixelRatio(pr);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h, false);
@@ -856,7 +864,7 @@
       lastTime = now;
 
       if (autoRotate && !dragging) {
-        yaw += dt * 0.42;
+        yaw += dt * autoRotateSpeed;
       }
 
       const targetExplode = exploded ? 1 : 0;
@@ -887,7 +895,7 @@
     loadAssembly(currentEquipped);
     rafId = requestAnimationFrame(tick);
 
-    return {
+    const api = {
       updateLoadout(eq, liveryId) {
         if (!eq) return;
         currentEquipped = normalizeEquipped(eq);
@@ -920,7 +928,48 @@
       },
       syncFromGame,
       resize,
+      getCameraState() {
+        return { yaw, pitch, zoom, exploded };
+      },
+      setCameraState(s) {
+        if (!s) return;
+        if (typeof s.yaw === 'number') yaw = s.yaw;
+        if (typeof s.pitch === 'number') pitch = s.pitch;
+        if (typeof s.zoom === 'number') zoom = s.zoom;
+        if (typeof s.exploded === 'boolean') exploded = s.exploded;
+        syncUI();
+        updateCamera();
+      },
+      setAutoRotate(speed) {
+        const sp = Number(speed) || 0;
+        if (sp > 0) {
+          autoRotate = true;
+          autoRotateSpeed = sp;
+        } else {
+          autoRotate = false;
+          autoRotateSpeed = 0.42;
+        }
+        syncUI();
+      },
+      setHdMode(flag) {
+        hdMode = Boolean(flag);
+        resize();
+      },
+      resetCamera() {
+        yaw = opts.defaultYaw;
+        pitch = opts.defaultPitch;
+        zoom = opts.defaultZoom;
+        exploded = false;
+        autoRotate = Boolean(opts.autoRotate);
+        autoRotateSpeed = 0.42;
+        syncUI();
+        updateCamera();
+      },
+      getCanvas() {
+        return renderer ? renderer.domElement : null;
+      },
       dispose() {
+        activeInstances.delete(api);
         disposed = true;
         active = false;
         if (rafId) cancelAnimationFrame(rafId);
@@ -938,10 +987,13 @@
         container.innerHTML = '';
       }
     };
+    activeInstances.add(api);
+    return api;
   }
 
   global.AF1AX07Viewer = {
     mount,
+    getInstances: () => Array.from(activeInstances),
     normalizeEquipped,
     SLOT_KEYS,
     DEFAULT_EQUIPPED,

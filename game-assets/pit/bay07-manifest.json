@@ -1,0 +1,78 @@
+{
+  "file": "AF1-Bay07.glb",
+  "bytes": 1143084,
+  "revision": "integration-01",
+  "base": "v162",
+  "up": "+Y",
+  "forward": "+Z",
+  "origin": "bottom-center",
+  "scale": [
+    1,
+    1,
+    1
+  ],
+  "anchor": {
+    "name": "LANDING_ANCHOR",
+    "position": [
+      0,
+      2.75,
+      0
+    ],
+    "rotation": [
+      0,
+      0,
+      0,
+      1
+    ],
+    "scale": [
+      1,
+      1,
+      1
+    ],
+    "reference": "fixed deck center, no aircraft offset"
+  },
+  "controls": [
+    "TEAM_COLOR",
+    "SIGNAL_RED",
+    "SIGNAL_YELLOW",
+    "SIGNAL_GREEN",
+    "ARM_FL",
+    "FL_Shoulder",
+    "FL_Elbow",
+    "FL_Wrist",
+    "FL_Tool",
+    "ARM_FR",
+    "FR_Shoulder",
+    "FR_Elbow",
+    "FR_Wrist",
+    "FR_Tool",
+    "ARM_RL",
+    "RL_Shoulder",
+    "RL_Elbow",
+    "RL_Wrist",
+    "RL_Tool",
+    "ARM_RR",
+    "RR_Shoulder",
+    "RR_Elbow",
+    "RR_Wrist",
+    "RR_Tool",
+    "BATTERY_LIFT"
+  ],
+  "armJointAxes": {
+    "Shoulder": "X",
+    "Elbow": "X",
+    "Wrist": "X",
+    "Tool": "Y"
+  },
+  "liftLocalY": {
+    "rest": 2.75,
+    "lowered": 2.2
+  },
+  "signals": {
+    "RED": "held",
+    "YELLOW": "servicing",
+    "GREEN": "ready, release requires game authorization"
+  },
+  "triangles": 25037,
+  "primitives": 26
+}
