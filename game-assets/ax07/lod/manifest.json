@@ -2,55 +2,55 @@
   {
     "skin": "Arctic",
     "level": "Full",
-    "file": "models/AX-07R-Arctic-Full.glb",
+    "file": "AX-07R-Arctic-Full.glb",
     "bytes": 2782020
   },
   {
     "skin": "Arctic",
     "level": "Near",
-    "file": "models/AX-07R-Arctic-Near.glb",
+    "file": "AX-07R-Arctic-Near.glb",
     "bytes": 159652
   },
   {
     "skin": "Arctic",
     "level": "Race",
-    "file": "models/AX-07R-Arctic-Race.glb",
+    "file": "AX-07R-Arctic-Race.glb",
     "bytes": 41472
   },
   {
     "skin": "Dive",
     "level": "Full",
-    "file": "models/AX-07R-Dive-Full.glb",
+    "file": "AX-07R-Dive-Full.glb",
     "bytes": 2707008
   },
   {
     "skin": "Dive",
     "level": "Near",
-    "file": "models/AX-07R-Dive-Near.glb",
+    "file": "AX-07R-Dive-Near.glb",
     "bytes": 159144
   },
   {
     "skin": "Dive",
     "level": "Race",
-    "file": "models/AX-07R-Dive-Race.glb",
+    "file": "AX-07R-Dive-Race.glb",
     "bytes": 41940
   },
   {
     "skin": "Ion",
     "level": "Full",
-    "file": "models/AX-07R-Ion-Full.glb",
+    "file": "AX-07R-Ion-Full.glb",
     "bytes": 2666828
   },
   {
     "skin": "Ion",
     "level": "Near",
-    "file": "models/AX-07R-Ion-Near.glb",
+    "file": "AX-07R-Ion-Near.glb",
     "bytes": 165060
   },
   {
     "skin": "Ion",
     "level": "Race",
-    "file": "models/AX-07R-Ion-Race.glb",
+    "file": "AX-07R-Ion-Race.glb",
     "bytes": 43252
   }
 ]
