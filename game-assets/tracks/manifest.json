@@ -1,0 +1,188 @@
+{
+  "version": "open-04",
+  "scale": 1,
+  "up": "+Y",
+  "forward": "+Z",
+  "entryU": 0.84,
+  "returnU": 0.03,
+  "hubRadius": 38.5,
+  "mainParameter": "v164 reference arc fraction",
+  "gateY": 152,
+  "deckY": 120.75,
+  "records": [
+    {
+      "file": "tracks/sz_bay.glb",
+      "bytes": 4879672,
+      "triangles": 83452,
+      "id": "sz_bay",
+      "name": "深圳湾高速环",
+      "arrival": {
+        "topY": 194,
+        "bendRadius": 22,
+        "turnStart": 0.7985410951128182,
+        "verticalStart": 0.9261480397663753,
+        "gate": [
+          -46.02132395310376,
+          152,
+          234.8778822399463
+        ],
+        "arcLength": 51.9309166959631,
+        "seconds": 3.95
+      },
+      "departure": {
+        "horizontalTurnRadius": 42,
+        "turnDegrees": 106.88718121603826,
+        "straightXZ": 104.05430590442495,
+        "shaft": 8,
+        "pulloutRadius": 22,
+        "lowY": 90,
+        "launchXZ": [
+          -0.9275716070196609,
+          0.3736454386861476
+        ],
+        "length": 206.79806532553653,
+        "returnU": 0.03,
+        "seconds": 6.45
+      },
+      "hub": [
+        -46.02132395310376,
+        118,
+        234.8778822399463
+      ],
+      "pathFile": "tracks/sz_bay.json"
+    },
+    {
+      "file": "tracks/cq_8d.glb",
+      "bytes": 4984152,
+      "triangles": 85128,
+      "id": "cq_8d",
+      "name": "重庆 8D 立体环",
+      "arrival": {
+        "topY": 194,
+        "bendRadius": 22,
+        "turnStart": 0.8060565002814698,
+        "verticalStart": 0.9289030800757905,
+        "gate": [
+          -27.53241685017011,
+          152,
+          237.34896548167143
+        ],
+        "arcLength": 51.930916695963084,
+        "seconds": 3.95
+      },
+      "departure": {
+        "horizontalTurnRadius": 42,
+        "turnDegrees": 94.15275646921432,
+        "straightXZ": 124.1630064451442,
+        "shaft": 8,
+        "pulloutRadius": 22,
+        "lowY": 90,
+        "launchXZ": [
+          -0.9581321481027154,
+          0.2863263640883886
+        ],
+        "length": 218.0318079379725,
+        "returnU": 0.03,
+        "seconds": 6.45
+      },
+      "hub": [
+        -27.53241685017011,
+        118,
+        237.34896548167143
+      ],
+      "pathFile": "tracks/cq_8d.json"
+    },
+    {
+      "file": "tracks/sh_bund.glb",
+      "bytes": 4893168,
+      "triangles": 83764,
+      "id": "sh_bund",
+      "name": "上海滨江长直道",
+      "arrival": {
+        "topY": 194,
+        "bendRadius": 22,
+        "turnStart": 0.7980070369475744,
+        "verticalStart": 0.9259522616626268,
+        "gate": [
+          -55.08495798811923,
+          152,
+          238.10218590668242
+        ],
+        "arcLength": 51.930916695963106,
+        "seconds": 3.95
+      },
+      "departure": {
+        "horizontalTurnRadius": 42,
+        "turnDegrees": 110.44407864448576,
+        "straightXZ": 98.77704320584888,
+        "shaft": 8,
+        "pulloutRadius": 22,
+        "lowY": 90,
+        "launchXZ": [
+          -0.9080261117213032,
+          0.41891357155419445
+        ],
+        "length": 204.21341632087865,
+        "returnU": 0.03,
+        "seconds": 6.45
+      },
+      "hub": [
+        -55.08495798811923,
+        118,
+        238.10218590668242
+      ],
+      "pathFile": "tracks/sh_bund.json"
+    },
+    {
+      "file": "tracks/zh_coast.glb",
+      "bytes": 4875812,
+      "triangles": 83376,
+      "id": "zh_coast",
+      "name": "珠海金湾海风环",
+      "arrival": {
+        "topY": 194,
+        "bendRadius": 22,
+        "turnStart": 0.7982004516316867,
+        "verticalStart": 0.9260231647262946,
+        "gate": [
+          -38.40282164336385,
+          152,
+          235.26951722009434
+        ],
+        "arcLength": 51.930916695963035,
+        "seconds": 3.95
+      },
+      "departure": {
+        "horizontalTurnRadius": 42,
+        "turnDegrees": 100.01902526193204,
+        "straightXZ": 112.1588742333557,
+        "shaft": 8,
+        "pulloutRadius": 22,
+        "lowY": 90,
+        "launchXZ": [
+          -0.9430440426801479,
+          0.33266790281823594
+        ],
+        "length": 210.05650703873016,
+        "returnU": 0.03,
+        "seconds": 6.45
+      },
+      "hub": [
+        -38.40282164336385,
+        118,
+        235.26951722009434
+      ],
+      "pathFile": "tracks/zh_coast.json"
+    },
+    {
+      "file": "pit/AF1-Bay07-Distant.glb",
+      "bytes": 76704,
+      "triangles": 1496
+    },
+    {
+      "file": "pit/AF1-Bay07.glb",
+      "bytes": 1173176,
+      "triangles": 25509
+    }
+  ]
+}

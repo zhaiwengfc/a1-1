@@ -51,3 +51,9 @@
 ## 六、最新模块与实机联调参数（v163–v164）
 - **宣传录制模块（`af1-director.js`）**：对普通访客 100% 隐形，支持 `?director=1` 与 `Shift + D` 激活、`H` 隐藏控制条；通过 `AF1Game` / `AF1AX07Viewer` 钩子实现 `1080×1920` 高清像素比、时间冻结/变速、3 组持久化机位（A/B/C）与存档快照隔离。
 - **Bay 07 单站实机接入（`game-assets/pit/AF1-Bay07.glb`）**：当前已接入玩家 `p0` 维修站，`LANDING_ANCHOR` 世界甲板高度 `Y = 120.75`，AX-07R 固定接地偏移 `CRAFT_GEAR_OFFSET = 0.21`（停靠世界坐标 `Y = 120.96`）；机械臂（`ARM_FL/FR/RL/RR`）、换电升降台（`BATTERY_LIFT` `2.75 ↔ 2.20`）与三色信号灯（`SIGNAL_RED/YELLOW/GREEN`）均由游戏引擎实时驱动并独立克隆材质。
+
+## Open Circuit 04 赛道与两级维修站资产规范（v166）
+
+- **赛道目录**：`game-assets/tracks/{sh_bund,sz_bay,cq_8d,zh_coast}.glb` 与同名 `.json`、`manifest.json`（`version: "open-04"`，`+Y` 向上，顶点色 `COLOR_0`，`hubRadius = 38.5`，`gateY = 152`，`deckY = 120.75`）。
+- **两级维修站**：主赛场 12 站默认加载 `game-assets/pit/AF1-Bay07-Distant.glb`（75 KB / 1,496 面）；触发竖屏英雄画面时，玩家站位实时切换为高精度 `game-assets/pit/AF1-Bay07.glb`（1.17 MB / 25,509 面，保留 `LANDING_ANCHOR`、`TEAM_COLOR`、三色信号灯、四组机械臂与 `BATTERY_LIFT`）。
+- **城市背景隔离**：`game-assets/maps/` 仅保留已验收的上海、深圳白模；重庆、珠海 `registry.json` 的 `maps.*.urls` 保持为空数组，待成熟背景模型交付后再行接入。

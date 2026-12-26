@@ -1,5 +1,5 @@
 {
-  "version": "1.0",
+  "version": "1.1",
   "description": "AF1 外部 3D 资产统一注册表（新增 ChatGPT 制作的 3D 赛道地图或机型时，只需把 .glb 放入对应目录并在此登记，无需改写加载器代码）",
   "maps": {
     "sh_bund": {
@@ -81,5 +81,30 @@
       "modelsDir": "./game-assets/ax07/models/",
       "cardsDir": "./game-assets/ax07/cards/"
     }
+  },
+  "tracks": {
+    "version": "open-04",
+    "manifest": "./game-assets/tracks/manifest.json",
+    "sh_bund": {
+      "glb": "./game-assets/tracks/sh_bund.glb",
+      "routes": "./game-assets/tracks/sh_bund.json"
+    },
+    "sz_bay": {
+      "glb": "./game-assets/tracks/sz_bay.glb",
+      "routes": "./game-assets/tracks/sz_bay.json"
+    },
+    "cq_8d": {
+      "glb": "./game-assets/tracks/cq_8d.glb",
+      "routes": "./game-assets/tracks/cq_8d.json"
+    },
+    "zh_coast": {
+      "glb": "./game-assets/tracks/zh_coast.glb",
+      "routes": "./game-assets/tracks/zh_coast.json"
+    }
+  },
+  "pit": {
+    "highDetail": "./game-assets/pit/AF1-Bay07.glb",
+    "distant": "./game-assets/pit/AF1-Bay07-Distant.glb",
+    "manifest": "./game-assets/pit/bay07-manifest.json"
   }
 }

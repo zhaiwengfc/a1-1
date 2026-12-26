@@ -1,8 +1,8 @@
 {
   "file": "AF1-Bay07.glb",
-  "bytes": 1143084,
-  "revision": "integration-01",
-  "base": "v162",
+  "bytes": 1173176,
+  "revision": "open-02",
+  "base": "v164",
   "up": "+Y",
   "forward": "+Z",
   "origin": "bottom-center",
@@ -69,10 +69,10 @@
     "lowered": 2.2
   },
   "signals": {
-    "RED": "held",
-    "YELLOW": "servicing",
-    "GREEN": "ready, release requires game authorization"
+    "RED": "awaiting clearance",
+    "YELLOW": "approach or service",
+    "GREEN": "idle or cleared"
   },
-  "triangles": 25037,
-  "primitives": 26
+  "triangles": 25509,
+  "primitives": 27
 }

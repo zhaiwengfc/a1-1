@@ -24,8 +24,12 @@
   const TRACK_ALT_BASE = 122;
   const CRAFT_WORLD_SCALE = 0.34;
   const BAY07_GLB_URL = './game-assets/pit/AF1-Bay07.glb';
+  const BAY07_DISTANT_GLB_URL = './game-assets/pit/AF1-Bay07-Distant.glb';
+  const OPEN_TRACK_BASE_URL = './game-assets/tracks/';
   const CRAFT_GEAR_OFFSET = 0.21; // 固定接地基准（AX-07R Full min.y=-0.6095 × 0.34 ≈ 0.2072）
   let bay07TemplatePromise = null;
+  let bay07DistantTemplatePromise = null;
+  const openTrackBundlePromises = new Map();
 
   function loadBay07Template() {
     if (bay07TemplatePromise) return bay07TemplatePromise;
@@ -39,6 +43,74 @@
         return null;
       });
     return bay07TemplatePromise;
+  }
+
+  function loadBay07DistantTemplate() {
+    if (bay07DistantTemplatePromise) return bay07DistantTemplatePromise;
+    if (!window.AF1AssetEngine || typeof window.AF1AssetEngine.loadGLB !== 'function') {
+      return Promise.resolve(null);
+    }
+    bay07DistantTemplatePromise = window.AF1AssetEngine.loadGLB([BAY07_DISTANT_GLB_URL], { name: 'AF1_Bay07_Distant_Template' })
+      .catch((err) => {
+        console.warn('[AF1Game] 远景维修站模型加载失败，回退占位维修站：', err);
+        bay07DistantTemplatePromise = null;
+        return null;
+      });
+    return bay07DistantTemplatePromise;
+  }
+
+  function loadOpenTrackBundle(circuitId) {
+    if (!circuitId || !window.AF1AssetEngine || typeof window.AF1AssetEngine.loadGLB !== 'function') {
+      return Promise.resolve(null);
+    }
+    if (openTrackBundlePromises.has(circuitId)) return openTrackBundlePromises.get(circuitId);
+    const glbUrl = OPEN_TRACK_BASE_URL + circuitId + '.glb';
+    const jsonUrl = OPEN_TRACK_BASE_URL + circuitId + '.json';
+    const p = Promise.all([
+      window.AF1AssetEngine.loadGLB([glbUrl], { name: 'AF1_OpenTrack_' + circuitId }),
+      fetch(jsonUrl, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null))
+    ]).then(([glb, data]) => {
+      if (!glb || !data || !data.routes || !Array.isArray(data.bays)) return null;
+      return { glb, data };
+    }).catch((err) => {
+      console.warn('[AF1Game] Open Circuit 04 赛道资产加载失败，保留程序化赛道：', circuitId, err);
+      openTrackBundlePromises.delete(circuitId);
+      return null;
+    });
+    openTrackBundlePromises.set(circuitId, p);
+    return p;
+  }
+
+  function attachDistantBayToRig(bay, bayRig, cfg, expectedCircuitId) {
+    loadBay07DistantTemplate().then((tpl) => {
+      if (!tpl || builtCircuitId !== expectedCircuitId || !bay.parent) return;
+      const model = tpl.clone(true);
+      model.name = 'AF1_Bay07_Distant_' + cfg.id;
+      model.traverse((o) => {
+        if (o && o.isMesh && o.geometry && o.geometry.attributes && o.geometry.attributes.color && o.material) {
+          o.material.vertexColors = true;
+        }
+      });
+      bay.add(model);
+      bay.updateWorldMatrix(true, true);
+      bayRig.distantModel = model;
+      bayRig.deckLocalY = 2.75;
+      if (!bayRig.bay07) {
+        const anchor = model.getObjectByName('LANDING_ANCHOR');
+        if (anchor) {
+          const up = new THREE.Vector3(0, 1, 0).transformDirection(anchor.matrixWorld);
+          const deck = anchor.getWorldPosition(new THREE.Vector3());
+          bayRig.bayTopPos.copy(deck.clone().addScaledVector(up, CRAFT_GEAR_OFFSET));
+          bayRig.deckWorldPos = deck;
+        }
+      }
+      const highOn = Boolean(bayRig.bay07 && bayRig.bay07.model && bayRig.bay07.model.visible);
+      model.visible = !highOn;
+      if (bayRig.cubeMesh) bayRig.cubeMesh.visible = false;
+      if (bayRig.teamStripe) bayRig.teamStripe.visible = false;
+      if (bayRig.padRing) bayRig.padRing.visible = false;
+      if (bayRig.signMesh) bayRig.signMesh.position.y = 7.8;
+    });
   }
 
   function cloneGroupMaterials(group) {
@@ -76,12 +148,8 @@
       }
       bayRig.deckLocalY = 2.75;
 
-      // 隐藏占位正方体与旧顶面光环，调整脉冲环与队标高度以贴合 Bay 07 甲板（Y=2.75）
-      if (bayRig.cubeMesh) bayRig.cubeMesh.visible = false;
-      if (bayRig.teamStripe) bayRig.teamStripe.visible = false;
-      if (bayRig.padRing) bayRig.padRing.visible = false;
-      if (bayRig.swapRing) bayRig.swapRing.position.y = 2.95;
-      if (bayRig.signMesh) bayRig.signMesh.position.set(0, 7.8, 0);
+      // 默认主赛场保持轻量化简化维修站，触发英雄画面（进站特写）时再实时切为高精度 Bay 07
+      model.visible = false;
 
       // 独立克隆队色与三色信号灯材质，避免后续多站串色
       const teamMats = cloneGroupMaterials(model.getObjectByName('TEAM_COLOR'));
@@ -144,6 +212,171 @@
     apply(b7.sigRedMats, mode === 'red', 0xEF4444);
     apply(b7.sigYellowMats, mode === 'yellow', 0xFACC15);
     apply(b7.sigGreenMats, mode === 'green', 0x22C55E);
+  }
+
+  function setBay07HighDetail(bayRig, highDetail) {
+    if (!bayRig || !bayRig.bay07) return;
+    const on = Boolean(highDetail);
+    bayRig.bay07.model.visible = on;
+    if (bayRig.distantModel) {
+      bayRig.distantModel.visible = !on;
+      if (bayRig.cubeMesh) bayRig.cubeMesh.visible = false;
+      if (bayRig.teamStripe) bayRig.teamStripe.visible = false;
+      if (bayRig.padRing) bayRig.padRing.visible = false;
+      if (bayRig.signMesh) bayRig.signMesh.position.y = 7.8;
+    } else {
+      if (bayRig.cubeMesh) bayRig.cubeMesh.visible = !on;
+      if (bayRig.teamStripe) bayRig.teamStripe.visible = !on;
+      if (bayRig.padRing) bayRig.padRing.visible = !on;
+      if (bayRig.signMesh) {
+        bayRig.signMesh.position.y = on ? 7.8 : ((bayRig.cubeSize || 10.5) + 5.8);
+      }
+    }
+  }
+
+  // 主画面维修阶段电影级运镜状态（无额外画中画、不强制切视角，专注提升主赛场跟随质量）
+  const pitCamSmoothFwd = new THREE.Vector3(0, 0, 1);
+  let pitCamSmoothFwdInit = false;
+  let pitCamLastPhase = '';
+  let pitCamPhaseElapsed = 0;
+
+  function computeMainPitFollowCamera(playerPilot, dt, d) {
+    const { pos, tan } = getPilot3DTransform(playerPilot);
+    const fwd = tan.clone().normalize();
+
+    // 维护稳定的水平前向基准，彻底消除垂直下潜/垂降时的万向节抖动与视角翻转
+    const horizFwd = new THREE.Vector3(fwd.x, 0, fwd.z);
+    if (horizFwd.lengthSq() > 0.015) {
+      horizFwd.normalize();
+      if (!pitCamSmoothFwdInit) {
+        pitCamSmoothFwd.copy(horizFwd);
+        pitCamSmoothFwdInit = true;
+      } else {
+        pitCamSmoothFwd.lerp(horizFwd, 1 - Math.exp(-5.5 * dt)).normalize();
+      }
+    } else if (!pitCamSmoothFwdInit) {
+      pitCamSmoothFwd.set(0, 0, 1);
+      pitCamSmoothFwdInit = true;
+    }
+
+    const phase = playerPilot.pitPhase || 'entry';
+    if (phase !== pitCamLastPhase) {
+      pitCamLastPhase = phase;
+      pitCamPhaseElapsed = 0;
+    } else {
+      pitCamPhaseElapsed += dt;
+    }
+
+    const side = new THREE.Vector3().crossVectors(pitCamSmoothFwd, worldUp);
+    if (side.lengthSq() < 1e-4) side.set(1, 0, 0);
+    side.normalize();
+
+    const bayRig = pitBayRigs.get(playerPilot.id);
+    const bayTop = (bayRig && bayRig.bayTopPos) ? bayRig.bayTopPos : pos;
+    const hub = pitHubCenter || pos;
+    const outDir = new THREE.Vector3(bayTop.x - hub.x, 0, bayTop.z - hub.z);
+    if (outDir.lengthSq() < 1e-4) outDir.set(1, 0, 0);
+    outDir.normalize();
+    const bayRight = new THREE.Vector3().crossVectors(worldUp, outDir).normalize();
+
+    // 保留玩家滚轮缩放手感（d ∈ [0, 42] 映射为柔和的景别系数）
+    const zoomScale = 0.78 + (Math.max(0, Math.min(42, d)) / 42) * 0.58;
+    const vertness = Math.min(1, Math.abs(fwd.y));
+
+    const camPos = new THREE.Vector3();
+    const lookPos = pos.clone();
+    let fov = 50;
+    let posRate = 5.2;
+    let lookRate = 8.5;
+
+    if (phase === 'entry') {
+      // 阶段 1：高架分岔水平进站 → 90° 弯折 → 垂直中心井下行
+      const backDist = (10.5 + vertness * 5.2) * zoomScale;
+      const sideShift = (3.0 + vertness * 5.6) * zoomScale;
+      const upShift = (3.8 + vertness * 6.0) * zoomScale;
+      camPos.copy(pos)
+        .addScaledVector(pitCamSmoothFwd, -backDist)
+        .addScaledVector(side, sideShift)
+        .add(new THREE.Vector3(0, upShift, 0));
+      lookPos.copy(pos).addScaledVector(fwd, 5.5);
+      fov = 52 - vertness * 3;
+      posRate = 5.8;
+      lookRate = 9.5;
+    } else if (phase === 'approach') {
+      // 阶段 2：中心分流口 → 等距曲线对准 Bay 07 降落
+      const t = Math.max(0, Math.min(1, playerPilot.pitSubProgress || 0));
+      const ease = t * t * (3 - 2 * t);
+      const rOut = (11.5 - ease * 1.4) * zoomScale;
+      const rSide = (9.2 - ease * 1.6) * zoomScale;
+      const hUp = (7.2 - ease * 2.4) * zoomScale;
+      camPos.copy(bayTop)
+        .addScaledVector(outDir, rOut)
+        .addScaledVector(bayRight, rSide)
+        .add(new THREE.Vector3(0, hUp, 0));
+      lookPos.lerpVectors(pos, bayTop, 0.25 + ease * 0.45);
+      lookPos.y += 0.35;
+      fov = 46;
+      posRate = 4.6;
+      lookRate = 8.2;
+    } else if (phase === 'service') {
+      // 阶段 3：Bay 07 停稳换电作业（四机械臂 + 换电升降台 + 黄灯）
+      const arcAngle = 0.58 - Math.min(1, pitCamPhaseElapsed * 0.22) * 0.96;
+      const r = 10.6 * zoomScale;
+      const radVec = outDir.clone().multiplyScalar(Math.cos(arcAngle))
+        .addScaledVector(bayRight, Math.sin(arcAngle));
+      camPos.copy(bayTop)
+        .addScaledVector(radVec, r)
+        .add(new THREE.Vector3(0, 4.4 * zoomScale, 0));
+      lookPos.copy(bayTop).add(new THREE.Vector3(0, 0.55, 0));
+      fov = 43;
+      posRate = 4.0;
+      lookRate = 7.5;
+    } else if (phase === 'release_wait') {
+      // 阶段 4：换电完毕悬停站顶 + 红灯等待官方放飞许可
+      camPos.copy(bayTop)
+        .addScaledVector(outDir, 11.4 * zoomScale)
+        .addScaledVector(bayRight, -5.0 * zoomScale)
+        .add(new THREE.Vector3(0, 3.6 * zoomScale, 0));
+      lookPos.lerpVectors(pos, hub, 0.14);
+      lookPos.y = pos.y - 0.35;
+      fov = 45;
+      posRate = 4.4;
+      lookRate = 8.0;
+    } else if (phase === 'exit_funnel') {
+      // 阶段 5：绿灯放飞 → 切入中心蓝色下潜出口
+      const t = Math.max(0, Math.min(1, playerPilot.pitSubProgress || 0));
+      camPos.copy(pos)
+        .addScaledVector(outDir, (9.4 - t * 1.5) * zoomScale)
+        .addScaledVector(bayRight, (5.2 - t * 1.8) * zoomScale)
+        .add(new THREE.Vector3(0, (5.8 + t * 1.8) * zoomScale, 0));
+      lookPos.copy(pos).addScaledVector(fwd, 4.2);
+      fov = 49;
+      posRate = 5.4;
+      lookRate = 9.0;
+    } else {
+      // 阶段 6：单弧离站下潜（Y=120 → Y=90）→ 爬升加速汇入主赛道 u=0.03
+      const u = Math.max(0, Math.min(1, playerPilot.pitProgress || 0));
+      const exitBlend = Math.max(0, Math.min(1, (u - 0.65) / 0.35));
+      const backDist = ((10.8 + vertness * 4.0) * zoomScale) * (1 - exitBlend) + Math.max(8, d) * exitBlend;
+      const sideShift = (-4.4 * (1 - exitBlend) * (0.45 + vertness * 0.55)) * zoomScale;
+      const upShift = ((3.4 + vertness * 5.2) * zoomScale) * (1 - exitBlend) + (0.42 + d * 0.21) * exitBlend;
+      camPos.copy(pos)
+        .addScaledVector(pitCamSmoothFwd, -backDist)
+        .addScaledVector(side, sideShift)
+        .add(new THREE.Vector3(0, upShift, 0));
+      lookPos.copy(pos).addScaledVector(fwd, 6.0 + exitBlend * 22.0);
+      fov = 53 + exitBlend * (64 - (d / 42) * 6 - 53);
+      posRate = 6.2 + exitBlend * 3.5;
+      lookRate = 9.5 + exitBlend * 4.0;
+    }
+
+    return {
+      camPos,
+      lookPos,
+      fov,
+      posLerp: 1 - Math.exp(-posRate * dt),
+      lookLerp: 1 - Math.exp(-lookRate * dt)
+    };
   }
 
   // 4 条风格迥异的巡回分站立体赛道（按分站自动轮换）
@@ -1099,8 +1332,12 @@
 
     circuitDynamicGroup.add(buildCircuitLandmarks(circuit.id));
 
+    const proceduralTrackGroup = new THREE.Group();
+    proceduralTrackGroup.name = 'AF1_ProceduralTrack_' + circuit.id;
+    circuitDynamicGroup.add(proceduralTrackGroup);
+
     const TRACK_RADIUS = 15.0 * TRACK_XZ_SCALE; // 33.0：等比例放大 2.2 倍比赛空域管桶
-    circuitDynamicGroup.add(new THREE.Mesh(
+    proceduralTrackGroup.add(new THREE.Mesh(
       new THREE.TubeGeometry(trackCurve, 280, TRACK_RADIUS, 24, true),
       new THREE.MeshPhysicalMaterial({
         color: circuit.glassHex,
@@ -1134,7 +1371,7 @@
         ));
       }
       const railCurve = new THREE.CatmullRomCurve3(pts, true);
-      circuitDynamicGroup.add(new THREE.Mesh(new THREE.TubeGeometry(railCurve, 200, 0.52, 6, true), railMat));
+      proceduralTrackGroup.add(new THREE.Mesh(new THREE.TubeGeometry(railCurve, 200, 0.52, 6, true), railMat));
     });
 
     // 极简半透明边界环
@@ -1148,7 +1385,7 @@
       const ring = new THREE.Mesh(ribGeo, stdRibMat);
       ring.position.copy(pt);
       ring.lookAt(pt.clone().add(tan));
-      circuitDynamicGroup.add(ring);
+      proceduralTrackGroup.add(ring);
 
       if (i % 6 === 0) {
         const pylonH = Math.max(1, pt.y - TRACK_RADIUS);
@@ -1157,7 +1394,7 @@
           new THREE.MeshStandardMaterial({ color: 0xCBD5E1, transparent: true, opacity: 0.24 })
         );
         pylon.position.set(pt.x, pylonH * 0.5, pt.z);
-        circuitDynamicGroup.add(pylon);
+        proceduralTrackGroup.add(pylon);
       }
     }
 
@@ -1263,11 +1500,11 @@
       depthWrite: false
     });
     const yellowTubeR = 5.4 * S; // 11.88
-    circuitDynamicGroup.add(new THREE.Mesh(
+    proceduralTrackGroup.add(new THREE.Mesh(
       new THREE.TubeGeometry(pitEntryCurve, 64, yellowTubeR, 16, false),
       yellowGlassMat
     ));
-    circuitDynamicGroup.add(new THREE.Mesh(
+    proceduralTrackGroup.add(new THREE.Mesh(
       new THREE.TubeGeometry(pitEntryCurve, 64, 0.62, 8, false),
       new THREE.MeshBasicMaterial({ color: 0xFACC15, transparent: true, opacity: 0.72 })
     ));
@@ -1279,7 +1516,7 @@
       const rib = new THREE.Mesh(new THREE.TorusGeometry(yellowTubeR + 0.2, 0.36, 8, 28), yellowRibMat);
       rib.position.copy(rp);
       rib.lookAt(rp.clone().add(rt));
-      circuitDynamicGroup.add(rib);
+      proceduralTrackGroup.add(rib);
     });
 
     // 2. 黄色可降落范围外环 + 环形平台基底 + 中心蓝色虚线圈（维修离开赛道入口）
@@ -1337,7 +1574,7 @@
     blueShaftWall.position.y = -9.0;
     pitPlazaGroup.add(blueShaftWall);
 
-    circuitDynamicGroup.add(pitPlazaGroup);
+    proceduralTrackGroup.add(pitPlazaGroup);
 
     // 3. 蓝色半透明玻璃「维修离开赛道」（单向单机通道：从中心蓝圈垂直下潜 -> 底层U弯 -> 向上加速汇入主赛道 u=0.03）
     const exitStart = pitHubCenter.clone().add(new THREE.Vector3(0, 2.0, 0));
@@ -1363,11 +1600,11 @@
       side: THREE.DoubleSide,
       depthWrite: false
     });
-    circuitDynamicGroup.add(new THREE.Mesh(
+    proceduralTrackGroup.add(new THREE.Mesh(
       new THREE.TubeGeometry(pitExitCurve, 72, blueTubeR, 16, false),
       blueGlassMat
     ));
-    circuitDynamicGroup.add(new THREE.Mesh(
+    proceduralTrackGroup.add(new THREE.Mesh(
       new THREE.TubeGeometry(pitExitCurve, 72, 0.55, 8, false),
       new THREE.MeshBasicMaterial({ color: 0x38BDF8, transparent: true, opacity: 0.80 })
     ));
@@ -1378,7 +1615,7 @@
       const rib = new THREE.Mesh(new THREE.TorusGeometry(blueTubeR + 0.2, 0.32, 8, 24), blueRibMat);
       rib.position.copy(rp);
       rib.lookAt(rp.clone().add(rt));
-      circuitDynamicGroup.add(rib);
+      proceduralTrackGroup.add(rib);
     });
 
     // 预约/进站动态引导光带（同时高亮黄进+蓝出路径）
@@ -1466,6 +1703,10 @@
         bayCenterPos,
         bayTopPos,
         cubeSize,
+        bayGroup: bay,
+        distantModel: null,
+        approachCurve: null,
+        clearCurve: null,
         deckLocalY: cubeSize,
         bay07: null,
         angle
@@ -1495,9 +1736,87 @@
         bayRigObj.signMesh = signMesh;
       }
       circuitDynamicGroup.add(bay);
-      // 首轮联调：优先将 CDO 交付的 Bay 07 实体模型接入玩家主机维修站（p0）
+      // 全站接入 CDO 轻量化远景维修站（AF1-Bay07-Distant.glb），玩家站位叠加高精度 Bay 07 供英雄画面实时切换
+      attachDistantBayToRig(bay, bayRigObj, cfg, circuit.id);
       if (cfg.isPlayer) {
         attachBay07ToRig(bay, bayRigObj, cfg, circuit.id);
+      }
+    });
+
+    // 异步接入 CDO Open Circuit 04 高精度赛道模型与等距进站/单弧离站路径（保留既有城市背景，不引入未成熟背景地图）
+    const expectedCircuitId = circuit.id;
+    loadOpenTrackBundle(expectedCircuitId).then((bundle) => {
+      if (!bundle || !bundle.glb || !bundle.data || builtCircuitId !== expectedCircuitId || !circuitDynamicGroup) return;
+      const trackModel = bundle.glb.clone(true);
+      trackModel.name = 'AF1_OpenCircuit04_' + expectedCircuitId;
+      trackModel.traverse((o) => {
+        if (o && o.isMesh && o.geometry && o.geometry.attributes && o.geometry.attributes.color && o.material) {
+          o.material.vertexColors = true;
+        }
+      });
+      proceduralTrackGroup.visible = false;
+      circuitDynamicGroup.add(trackModel);
+
+      const d = bundle.data;
+      if (d.routes && Array.isArray(d.routes.main) && d.routes.main.length > 4) {
+        const rawMain = d.routes.main;
+        const mainPts = (rawMain.length > 2 ? rawMain.slice(0, -1) : rawMain).map((p) => new THREE.Vector3(p[0], p[1], p[2]));
+        trackCurve = new THREE.CatmullRomCurve3(mainPts, true);
+        const newSfPt = trackCurve.getPointAt(0);
+        const newSfTan = trackCurve.getTangentAt(0);
+        sfGroup.position.copy(newSfPt);
+        sfGroup.lookAt(newSfPt.clone().add(newSfTan));
+      }
+      if (Array.isArray(d.hub) && d.hub.length >= 3) {
+        pitHubCenter = new THREE.Vector3(d.hub[0], d.hub[1], d.hub[2]);
+      }
+      if (d.routes && Array.isArray(d.routes.entry) && d.routes.entry.length >= 2) {
+        pitEntryCurve = new THREE.CatmullRomCurve3(d.routes.entry.map((p) => new THREE.Vector3(p[0], p[1], p[2])), false);
+        pitCurve = pitEntryCurve;
+      }
+      if (d.routes && Array.isArray(d.routes.exit) && d.routes.exit.length >= 2) {
+        pitExitCurve = new THREE.CatmullRomCurve3(d.routes.exit.map((p) => new THREE.Vector3(p[0], p[1], p[2])), false);
+      }
+      if (pitGuideLine && pitEntryCurve && pitExitCurve) {
+        while (pitGuideLine.children.length > 0) {
+          pitGuideLine.remove(pitGuideLine.children[0]);
+        }
+        pitGuideLine.add(new THREE.Mesh(
+          new THREE.TubeGeometry(pitEntryCurve, 96, 1.35, 8, false),
+          new THREE.MeshBasicMaterial({ color: 0xFACC15, transparent: true, opacity: 0.92 })
+        ));
+        pitGuideLine.add(new THREE.Mesh(
+          new THREE.TubeGeometry(pitExitCurve, 96, 1.25, 8, false),
+          new THREE.MeshBasicMaterial({ color: 0x0EA5E9, transparent: true, opacity: 0.92 })
+        ));
+      }
+      if (Array.isArray(d.bays) && d.bays.length >= PILOT_ROSTER.length) {
+        PILOT_ROSTER.forEach((cfg, idx) => {
+          const bData = d.bays[idx];
+          const bayRig = pitBayRigs.get(cfg.id);
+          if (!bData || !bayRig || !bayRig.bayGroup) return;
+          const bx = bData.position[0], by = bData.position[1], bz = bData.position[2];
+          bayRig.bayGroup.position.set(bx, by, bz);
+          bayRig.bayGroup.lookAt(pitHubCenter.x, pitHubCenter.y, pitHubCenter.z);
+          bayRig.bayGroup.updateWorldMatrix(true, true);
+          bayRig.bayCenterPos.set(bx, by, bz);
+          if (Array.isArray(bData.approach) && bData.approach.length >= 2) {
+            bayRig.approachCurve = new THREE.CatmullRomCurve3(bData.approach.map((p) => new THREE.Vector3(p[0], p[1], p[2])), false);
+          }
+          if (Array.isArray(bData.clear) && bData.clear.length >= 2) {
+            bayRig.clearCurve = new THREE.CatmullRomCurve3(bData.clear.map((p) => new THREE.Vector3(p[0], p[1], p[2])), false);
+          }
+          const anchorOwner = (bayRig.bay07 && bayRig.bay07.model) || bayRig.distantModel;
+          const anchor = anchorOwner ? anchorOwner.getObjectByName('LANDING_ANCHOR') : null;
+          if (anchor) {
+            const up = new THREE.Vector3(0, 1, 0).transformDirection(anchor.matrixWorld);
+            const deck = anchor.getWorldPosition(new THREE.Vector3());
+            bayRig.bayTopPos.copy(deck.clone().addScaledVector(up, CRAFT_GEAR_OFFSET));
+            bayRig.deckWorldPos = deck;
+          } else {
+            bayRig.bayTopPos.set(bx, by + 2.75 + CRAFT_GEAR_OFFSET, bz);
+          }
+        });
       }
     });
   }
@@ -1805,6 +2124,9 @@
       }
       if (p.pitPhase === 'approach') {
         const t = Math.max(0, Math.min(1, p.pitSubProgress || 0));
+        if (bayRig && bayRig.approachCurve) {
+          return { pos: bayRig.approachCurve.getPointAt(t).clone(), tan: bayRig.approachCurve.getTangentAt(t).clone() };
+        }
         const ease = t * t * (3 - 2 * t);
         const pos = new THREE.Vector3().lerpVectors(entryEnd, bayTop, ease);
         pos.y += Math.sin(t * Math.PI) * 4.8;
@@ -1834,6 +2156,9 @@
       if (p.pitPhase === 'exit_funnel') {
         // 获得官方放飞许可后，从正方体上方切入中心蓝色圈并俯冲进入蓝色离开隧道
         const t = Math.max(0, Math.min(1, p.pitSubProgress || 0));
+        if (bayRig && bayRig.clearCurve) {
+          return { pos: bayRig.clearCurve.getPointAt(t).clone(), tan: bayRig.clearCurve.getTangentAt(t).clone() };
+        }
         const ease = t * t * (3 - 2 * t);
         const startHover = bayTop.clone();
         startHover.y += 4.2;
@@ -2046,51 +2371,53 @@
     let lookLerp = Math.min(1, dt * 8.0);
     let hideSelfTag = false;
 
-    if (playerPilot && playerPilot.inPit && (playerPilot.pitPhase === 'service' || playerPilot.pitPhase === 'release_wait')) {
-      // 进站维修与等待官方放飞期间：俯视斜角特写，同时看清自家正方体维修站与中心蓝色放飞入口
-      const { pos } = getPilot3DTransform(playerPilot);
-      const hub = pitHubCenter || pos;
-      const outDir = new THREE.Vector3(pos.x - hub.x, 0, pos.z - hub.z);
-      if (outDir.lengthSq() < 1e-4) outDir.set(1, 0, 0);
-      outDir.normalize();
-      desiredCam.set(
-        pos.x + outDir.x * 38,
-        pos.y + 30,
-        pos.z + outDir.z * 38
-      );
-      desiredLook.set((pos.x + hub.x) * 0.5, hub.y + 6.0, (pos.z + hub.z) * 0.5);
-      desiredFov = 44;
-      posLerp = Math.min(1, dt * 5.0);
-      lookLerp = Math.min(1, dt * 7.5);
-    } else if (state.camMode === 'race' && playerPilot) {
+    const playerInPit = Boolean(playerPilot && playerPilot.inPit && !playerPilot.dnf && state.viewMode === 'race');
+    if (!playerInPit) {
+      pitCamSmoothFwdInit = false;
+      pitCamLastPhase = '';
+      pitCamPhaseElapsed = 0;
+    }
+
+    if (state.camMode === 'race' && playerPilot) {
       state.raceCamDist += (state.targetRaceCamDist - state.raceCamDist) * Math.min(1, dt * 9.0);
       const d = Math.max(0, Math.min(42, state.raceCamDist));
-      const { pos, tan } = getPilot3DTransform(playerPilot);
-      const fwd = tan.clone().normalize();
+      if (playerInPit) {
+        // 维修阶段主画面优化运镜：6 阶段无抖动跟随（进站垂降、等距降落、Bay 07 作业弧线、红绿灯放飞、单弧回场）
+        const pitShot = computeMainPitFollowCamera(playerPilot, dt, d);
+        desiredCam.copy(pitShot.camPos);
+        desiredLook.copy(pitShot.lookPos);
+        desiredFov = pitShot.fov;
+        posLerp = pitShot.posLerp;
+        lookLerp = pitShot.lookLerp;
+        hideSelfTag = false;
+      } else {
+        const { pos, tan } = getPilot3DTransform(playerPilot);
+        const fwd = tan.clone().normalize();
 
-      // d = 0: 驾驶员座舱第一人称；d = 42: 后退至可看清完整 2.2x 管桶直径与城市天际线
-      const cockpitFactor = Math.max(0, 1 - d / 2.2);
-      const forwardShift = cockpitFactor * 0.32;
-      const upOffset = 0.42 + d * 0.21;
-      const lookAheadDist = 48 - d * 0.35;
+        // d = 0: 驾驶员座舱第一人称；d = 42: 后退至可看清完整 2.2x 管桶直径与城市天际线
+        const cockpitFactor = Math.max(0, 1 - d / 2.2);
+        const forwardShift = cockpitFactor * 0.32;
+        const upOffset = 0.42 + d * 0.21;
+        const lookAheadDist = 48 - d * 0.35;
 
-      desiredCam.set(
-        pos.x - fwd.x * (d - forwardShift),
-        pos.y + upOffset,
-        pos.z - fwd.z * (d - forwardShift)
-      );
-      desiredLook.set(
-        pos.x + fwd.x * lookAheadDist,
-        pos.y + 0.28 + d * 0.04,
-        pos.z + fwd.z * lookAheadDist
-      );
-      desiredFov = 64 - (d / 42) * 6;
-      posLerp = Math.min(1, dt * (d < 2.8 ? 18.0 : 11.0));
-      lookLerp = Math.min(1, dt * 15.0);
-      hideSelfTag = d < 2.6;
+        desiredCam.set(
+          pos.x - fwd.x * (d - forwardShift),
+          pos.y + upOffset,
+          pos.z - fwd.z * (d - forwardShift)
+        );
+        desiredLook.set(
+          pos.x + fwd.x * lookAheadDist,
+          pos.y + 0.28 + d * 0.04,
+          pos.z + fwd.z * lookAheadDist
+        );
+        desiredFov = 64 - (d / 42) * 6;
+        posLerp = Math.min(1, dt * (d < 2.8 ? 18.0 : 11.0));
+        lookLerp = Math.min(1, dt * 15.0);
+        hideSelfTag = d < 2.6;
+      }
     } else {
       state.camHeight += (state.targetCamHeight - state.camHeight) * Math.min(1, dt * 7);
-      const overviewBlend = Math.max(0, Math.min(1, (state.camHeight - 360) / 260));
+      const rawOverviewBlend = Math.max(0, Math.min(1, (state.camHeight - 360) / 260));
       const overviewCenter = new THREE.Vector3(0, TRACK_ALT_BASE + 8, 24);
       const dirFocus = (window.AF1Director && typeof window.AF1Director.getFocusTarget === 'function')
         ? window.AF1Director.getFocusTarget()
@@ -2105,7 +2432,19 @@
         desiredLook.copy(pitHubCenter);
       } else if (playerPilot) {
         const { pos } = getPilot3DTransform(playerPilot);
-        desiredLook.lerpVectors(pos, overviewCenter, overviewBlend);
+        if (playerInPit) {
+          // 俯瞰模式下进站期间：不强制切视角，柔和锁定主机与 Bay 07 焦点，防止高空漂移脱靶
+          const bayRig = pitBayRigs.get(playerPilot.id);
+          const pitTarget = (playerPilot.pitPhase === 'service' && bayRig && bayRig.bayTopPos)
+            ? bayRig.bayTopPos
+            : pos;
+          const pitOverviewBlend = rawOverviewBlend * 0.22;
+          desiredLook.lerpVectors(pitTarget, overviewCenter, pitOverviewBlend);
+          lookLerp = 1 - Math.exp(-7.5 * dt);
+          posLerp = 1 - Math.exp(-5.8 * dt);
+        } else {
+          desiredLook.lerpVectors(pos, overviewCenter, rawOverviewBlend);
+        }
       } else {
         desiredLook.copy(overviewCenter);
       }
@@ -2155,6 +2494,12 @@
       if (!pl.dnf && lodSt.marker > 0.02) anyLodMarker = true;
     });
 
+    const p0BayRig = pitBayRigs.get('p0');
+    if (p0BayRig) {
+      const dirPitFocus = Boolean(window.AF1Director && typeof window.AF1Director.getFocusTarget === 'function' && window.AF1Director.getFocusTarget() === 'pit');
+      const camNearBay = Boolean(p0BayRig.bayCenterPos && camera.position.distanceTo(p0BayRig.bayCenterPos) < 95);
+      setBay07HighDetail(p0BayRig, playerInPit || dirPitFocus || camNearBay);
+    }
     renderer.render(scene, camera);
 
     const tagEl = $('af1GameTagP0');
@@ -2162,7 +2507,7 @@
     const rig = craftMeshes.get('p0');
     if (wrap && tagEl && rig) {
       const w = wrap.clientWidth, h = wrap.clientHeight;
-      const isOverviewDots = (state.camMode === 'manager' && state.camHeight >= 340 && !(playerPilot && playerPilot.inPit && (playerPilot.pitPhase === 'service' || playerPilot.pitPhase === 'release_wait')));
+      const isOverviewDots = (state.camMode === 'manager' && state.camHeight >= 340);
       if (dotsWrap) {
         if (isOverviewDots || anyLodMarker) {
           if (dotsWrap.childElementCount !== state.pilots.length) {

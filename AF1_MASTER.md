@@ -1,6 +1,6 @@
 # AF1 项目总纲与发展进度（AF1_MASTER）
 
-> 最后更新：2026-12-26（当前线上版本：`v164`）
+> 最后更新：2026-12-26（当前线上版本：`v167`）
 > 线上地址：https://zhaiwengfc.github.io/a1-1/
 > 仓库地址：https://github.com/zhaiwengfc/a1-1
 
