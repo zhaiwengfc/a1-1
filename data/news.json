@@ -1,20 +1,160 @@
 {
   "meta": {
-    "lastUpdatedDate": "2026-12-27",
-    "lastCrawlSlot": "2026-12-27 07:00 CST",
+    "lastUpdatedDate": "2026-12-28",
+    "lastCrawlSlot": "2026-12-28 06:00 CST",
     "lastNewsroomSlot": "2026-12-27 09:00 CST",
-    "topCategoryToday": "competition",
+    "topCategoryToday": "supply",
     "categoryImportanceScores": {
-      "competition": 92,
-      "supply": 89,
-      "product": 87,
-      "policy": 85
+      "supply": 88,
+      "policy": 84,
+      "product": 76,
+      "competition": 73
     },
-    "totalArticles": 233,
-    "lastUpdated": "2026-12-27T09:00:00+08:00",
-    "latestDate": "2026-12-27"
+    "totalArticles": 237,
+    "lastUpdated": "2026-12-28T06:00:00+08:00",
+    "latestDate": "2026-12-28"
   },
   "articles": [
+    {
+      "id": "crawl-20261228-supply",
+      "title": "全倾转飞机为何要定制电机和电池？蜻蜓翼行披露 QT2000 试飞进展",
+      "category": "supply",
+      "date": "2026-12-28",
+      "publishTime": "06:00",
+      "source": "硬氪（36氪）",
+      "author": "硬氪（36氪）",
+      "isOfficial": false,
+      "isNewsroomDaily": false,
+      "importance": 88,
+      "readTime": "1 分钟阅读",
+      "tags": [
+        "eVTOL",
+        "全倾转旋翼",
+        "电机",
+        "电池",
+        "QT2000"
+      ],
+      "summary": "蜻蜓翼行创始人陶国权在12月27日刊出的专访中介绍，样机已从垂直飞行推进到倾转过渡试飞。为适应不同飞行状态，主机厂与本土供应商联合开发关键部件。",
+      "body": [
+        "同一套动力装置，起飞时向上托举飞机，进入平飞后向前提供推力。对五座全倾转旋翼飞机 QT2000 来说，从悬停转入前飞，是检验动力系统与飞控能否协调工作的关键一步。",
+        "陶国权在硬氪专访中解释，现有标准件难以完全满足全倾转机型的特殊工况。高性能电机和高比能电池等部件，目前多由主机厂与本土厂商共同定制。接下来的试飞还要验证高速平飞特性，团队将继续提高部件可靠性、减轻整机重量并开展长时间飞行测试。",
+        "硬氪12月27日11时报道，蜻蜓翼行近日完成数千万元 Pre-A+ 轮融资，投资方包括中关村资本、航投集团和顺德科创。资金将支持样机迭代、关键科目试飞及适航验证等工作。报道未披露融资交割日或首次倾转过渡试飞日期。"
+      ],
+      "sources": [
+        {
+          "title": "北航系团队做全倾转eVTOL，对标Joby Aviation、半年再获数千万融资｜硬氪首发",
+          "url": "https://eu.36kr.com/zh/p/4128879541675783"
+        }
+      ]
+    },
+    {
+      "id": "crawl-20261228-policy",
+      "title": "驾车带无人机进京被查，北京警方提醒过境也要检查行李",
+      "category": "policy",
+      "date": "2026-12-28",
+      "publishTime": "06:00",
+      "source": "平安北京、北京市政府门户网站",
+      "author": "平安北京、北京市政府门户网站",
+      "isOfficial": false,
+      "isNewsroomDaily": false,
+      "importance": 84,
+      "readTime": "1 分钟阅读",
+      "tags": [
+        "北京",
+        "无人机",
+        "管制空域",
+        "跨城运输"
+      ],
+      "summary": "北京警方12月27日披露一起进京检查案例。对普通旅客来说，即便全程不开机，只要行程进入北京，也要留意对携带无人机及核心部件的限制。",
+      "body": [
+        "据12月27日的警方通报，房山民警12月18日在进京检查站查获一名驾车携带无人机进京的男子。警方对其作出没收器具并处罚款的行政处罚，通报未列明本案罚款金额。",
+        "修订后的《北京市无人驾驶航空器管理规定》已于11月15日施行。第三条将全市行政区域划为无人驾驶航空器管制空域，并单独规定禁止运输、携带无人驾驶航空器及其核心部件进入北京。第六条对符合条件并经安全评估的特殊保障情形另有安排。",
+        "警方提醒，行程途经北京或在北京中转也要考虑这项规定。自驾出发、乘车换乘或办理寄递前，先核对路线及携带、寄送的物品。"
+      ],
+      "sources": [
+        {
+          "title": "警示！明知故犯，一男子被查处！",
+          "url": "https://www.thepaper.cn/newsDetail_forward_34796275"
+        },
+        {
+          "title": "北京市无人驾驶航空器管理规定",
+          "url": "https://www.beijing.gov.cn/zhengce/dfxfg/202609/t20260914_4862677.html"
+        },
+        {
+          "title": "北京警方：又有1人明知政策，仍携带无人机进京，被依法查处",
+          "url": "https://news.ifeng.com/c/8zCR1i15xLA"
+        }
+      ]
+    },
+    {
+      "id": "crawl-20261228-product",
+      "title": "YIVTOL 公布单座电动飞行器 S-ZERO PLUS 游艇甲板起降演示",
+      "category": "product",
+      "date": "2026-12-28",
+      "publishTime": "06:00",
+      "source": "YIVTOL",
+      "author": "YIVTOL",
+      "isOfficial": false,
+      "isNewsroomDaily": false,
+      "importance": 76,
+      "readTime": "1 分钟阅读",
+      "tags": [
+        "单座eVTOL",
+        "S-ZERO",
+        "PLUS",
+        "海上起降"
+      ],
+      "summary": "YIVTOL 在12月27日发布的演示中展示了 S-ZERO PLUS 在游艇甲板上起飞和降落的过程。公司未说明飞行的具体日期。",
+      "body": [
+        "据 YIVTOL 官网披露，试飞员 Jillis Slinger 驾驶单座电动垂直起降飞行器 S-ZERO PLUS，在一艘大型游艇上完成起飞和降落。",
+        "甲板留给飞行员调整落点的空间有限。厂商指出，海面气流和船体运动还会增加操纵难度，考验飞控和动力系统的响应能力。",
+        "这次发布展示了现有机型在海上环境中的一次应用。公告没有列出试飞时的风速、船速或落点偏差，尚无法据此判断它能在哪些海况下重复完成起降。"
+      ],
+      "sources": [
+        {
+          "title": "World First | YIVTOL Completes eVTOL Takeoff and Landing on a Superyacht, Opening New Horizons for Personal Aviation",
+          "url": "https://www.yivtol.com/newsinfo/yivtol-superyacht-evtol-takeoff-landing.html"
+        },
+        {
+          "title": "YIVTOL S-ZERO PLUS completes eVTOL takeoff and landing on superyacht",
+          "url": "https://skyrisingnews.com/news/yivtol-s-zero-plus-completes-evtol-takeoff-and-1000754/"
+        }
+      ]
+    },
+    {
+      "id": "crawl-20261228-competition",
+      "title": "重庆青少年无人机大赛在梁平举行，七个项目考操控也考编程",
+      "category": "competition",
+      "date": "2026-12-28",
+      "publishTime": "06:00",
+      "source": "重庆日报",
+      "author": "重庆日报",
+      "isOfficial": false,
+      "isNewsroomDaily": false,
+      "importance": 73,
+      "readTime": "1 分钟阅读",
+      "tags": [
+        "重庆梁平",
+        "青少年无人机",
+        "编程飞行",
+        "障碍赛"
+      ],
+      "summary": "12月26日至27日，重庆市第三届青少年无人机大赛在梁平举行。比赛设七个项目，涵盖编程飞行、模拟飞行和星际穿越等。",
+      "body": [
+        "《重庆日报》12月27日刊发的现场照片记录了前一天的障碍赛。选手在梁平区西部低空之城会客厅操控无人机穿越障碍。",
+        "除了现场操控，赛事还考查选手的编程能力和团队协作。赛场旁同步设置“少年航空营”科普体验区，参加活动的青少年也能接触航空科技。"
+      ],
+      "sources": [
+        {
+          "title": "旋翼逐梦 重庆青少年无人机大赛开赛",
+          "url": "https://epaper.cqrb.cn/cqrb/2026-12/27/002/content_rb_368220.htm"
+        },
+        {
+          "title": "旋翼逐梦 重庆青少年无人机大赛开赛",
+          "url": "https://www.cqnews.net/c/6169/7882/web/content_1586643661022760960.html"
+        }
+      ]
+    },
     {
       "id": "a1-newsroom-20261227-0900",
       "title": "DRA成都站300余名飞手对决银杏赛道：从“空中F1”看低空竞速如何跑通大众消费与人才底座",
@@ -11802,6 +11942,33 @@
       "isNewsroomDaily": true
     },
     {
+      "id": "sup-ind-1",
+      "category": "supply",
+      "isOfficial": false,
+      "title": "一架eVTOL从研发图纸到商业载客：专用条件审定下的飞控系统（FCC）与核心零部件验证门槛",
+      "author": "飞行汽车之家",
+      "date": "2026-10-28",
+      "readTime": "5 分钟阅读",
+      "summary": "聚焦亿航 EH216-S、峰飞 V2000CG 与小鹏汇天 X3-F 等型号的专用条件审定路径，解析飞控系统多余度容错设计的工程化要求。",
+      "body": [
+        "一架 eVTOL 从概念图纸走向商业载客，核心在于其供应链零部件能否通过民航局严苛的符合性验证。由于 eVTOL 融合了多旋翼、复合翼或倾转旋翼等新型构型，中国民航局采取了“一事一议”制定专用条件（Special Conditions）的审定策略。",
+        "无论是亿航 EH216-S、峰飞 V2000CG 还是小鹏汇天 X3-F，其专用条件均对飞行控制系统（FCC）、推进系统失效隔离以及碳纤维复合材料结构疲劳寿命提出了明确指标。",
+        "这要求上游供应链企业不仅具备规模化量产能力，更必须建立符合航空 DO-178C（机载软件）和 DO-254（机载电子硬件）标准的正向研发与适航取证追溯体系。"
+      ],
+      "tags": [
+        "适航专用条件",
+        "飞控冗余",
+        "航空零部件",
+        "工程验证"
+      ],
+      "sources": [
+        {
+          "title": "飞行汽车之家：一架eVTOL从研发图纸到商业载客要跨过多少道坎",
+          "url": "https://flyingcarevtol.com/news/4576"
+        }
+      ]
+    },
+    {
       "id": "pol-ind-1",
       "category": "policy",
       "isOfficial": false,
@@ -11837,63 +12004,6 @@
       ]
     },
     {
-      "id": "sup-ind-1",
-      "category": "supply",
-      "isOfficial": false,
-      "title": "一架eVTOL从研发图纸到商业载客：专用条件审定下的飞控系统（FCC）与核心零部件验证门槛",
-      "author": "飞行汽车之家",
-      "date": "2026-10-28",
-      "readTime": "5 分钟阅读",
-      "summary": "聚焦亿航 EH216-S、峰飞 V2000CG 与小鹏汇天 X3-F 等型号的专用条件审定路径，解析飞控系统多余度容错设计的工程化要求。",
-      "body": [
-        "一架 eVTOL 从概念图纸走向商业载客，核心在于其供应链零部件能否通过民航局严苛的符合性验证。由于 eVTOL 融合了多旋翼、复合翼或倾转旋翼等新型构型，中国民航局采取了“一事一议”制定专用条件（Special Conditions）的审定策略。",
-        "无论是亿航 EH216-S、峰飞 V2000CG 还是小鹏汇天 X3-F，其专用条件均对飞行控制系统（FCC）、推进系统失效隔离以及碳纤维复合材料结构疲劳寿命提出了明确指标。",
-        "这要求上游供应链企业不仅具备规模化量产能力，更必须建立符合航空 DO-178C（机载软件）和 DO-254（机载电子硬件）标准的正向研发与适航取证追溯体系。"
-      ],
-      "tags": [
-        "适航专用条件",
-        "飞控冗余",
-        "航空零部件",
-        "工程验证"
-      ],
-      "sources": [
-        {
-          "title": "飞行汽车之家：一架eVTOL从研发图纸到商业载客要跨过多少道坎",
-          "url": "https://flyingcarevtol.com/news/4576"
-        }
-      ]
-    },
-    {
-      "id": "comp-ind-1",
-      "category": "competition",
-      "isOfficial": false,
-      "title": "“创业江苏”科技创业大赛低空经济专项赛与中国创交会低空产业大赛参赛条件及知识产权规范汇总",
-      "author": "创业江苏科技创业大赛官网 · 低空界",
-      "date": "2026-10-18",
-      "readTime": "4 分钟阅读",
-      "summary": "梳理长三角与大湾区区域性低空经济专项赛的核心准入条款：参赛项目需具备高成长性与自主知识产权，重点征集新型无人机、eVTOL 关键部组件及低空智联管控软件。",
-      "body": [
-        "随着长三角与珠三角低空产业集群发展提速，多项区域性专项赛事密集开启项目征集。以“创业江苏”科技创业大赛低空经济专项赛及中国创交会首届低空经济产业创新创业大赛为例，赛事明确要求参赛项目需具有创新性和高成长性，拥有清晰自主知识产权且无产权纠纷。",
-        "通过专项赛路演优胜的企业，不仅可获得省市级科技创新创业资金支持，还能优先纳入地方低空经济应用场景首购首用推广目录。"
-      ],
-      "tags": [
-        "创业江苏专项赛",
-        "中国创交会",
-        "参赛要求",
-        "项目路演"
-      ],
-      "sources": [
-        {
-          "title": "第十二届“创业江苏”科技创业大赛低空经济专项赛指南",
-          "url": "https://bjultra.com/seeks/87173025191050"
-        },
-        {
-          "title": "低空界：中国创交会低空经济产业创新创业大赛",
-          "url": "https://www.dikongjie.com/competition/7/"
-        }
-      ]
-    },
-    {
       "id": "prod-ind-1",
       "category": "product",
       "isOfficial": false,
@@ -11925,6 +12035,36 @@
         {
           "title": "亿航EH216-S与旅航者X2参数对比",
           "url": "https://www.feiauto.com/tt/426.html"
+        }
+      ]
+    },
+    {
+      "id": "comp-ind-1",
+      "category": "competition",
+      "isOfficial": false,
+      "title": "“创业江苏”科技创业大赛低空经济专项赛与中国创交会低空产业大赛参赛条件及知识产权规范汇总",
+      "author": "创业江苏科技创业大赛官网 · 低空界",
+      "date": "2026-10-18",
+      "readTime": "4 分钟阅读",
+      "summary": "梳理长三角与大湾区区域性低空经济专项赛的核心准入条款：参赛项目需具备高成长性与自主知识产权，重点征集新型无人机、eVTOL 关键部组件及低空智联管控软件。",
+      "body": [
+        "随着长三角与珠三角低空产业集群发展提速，多项区域性专项赛事密集开启项目征集。以“创业江苏”科技创业大赛低空经济专项赛及中国创交会首届低空经济产业创新创业大赛为例，赛事明确要求参赛项目需具有创新性和高成长性，拥有清晰自主知识产权且无产权纠纷。",
+        "通过专项赛路演优胜的企业，不仅可获得省市级科技创新创业资金支持，还能优先纳入地方低空经济应用场景首购首用推广目录。"
+      ],
+      "tags": [
+        "创业江苏专项赛",
+        "中国创交会",
+        "参赛要求",
+        "项目路演"
+      ],
+      "sources": [
+        {
+          "title": "第十二届“创业江苏”科技创业大赛低空经济专项赛指南",
+          "url": "https://bjultra.com/seeks/87173025191050"
+        },
+        {
+          "title": "低空界：中国创交会低空经济产业创新创业大赛",
+          "url": "https://www.dikongjie.com/competition/7/"
         }
       ]
     }
