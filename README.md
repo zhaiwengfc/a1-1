@@ -24,4 +24,6 @@ python -m http.server 8000 --bind 127.0.0.1
 
 ## 团队协作
 
-网站工程、设计和营销各自负责独立工作。请先读[项目总纲](AF1_MASTER.md)确认分工与现状，再按需查看[本次变化](CHANGELOG.md)及[交付规范](TECHNICAL.md)。内容维护使用 ChatGPT 定时任务，时间和分工见项目总纲。旧 GitHub Actions 自动更新工作流已取消，站内录制功能已弃用。
+网站工程、设计和营销在同一项目的独立对话中工作。请先读[项目总纲](AF1_MASTER.md)、[更新日志](CHANGELOG.md)和[技术说明](TECHNICAL.md)。设计副总裁只读访问仓库，从[入职走查](AF1_MASTER.md#设计副总裁入职)开始。设计方案经 CEO 确认后[交给网站工程副总裁](TECHNICAL.md#设计交接流程)集成和发布。
+
+内容维护使用 ChatGPT 定时任务，时间和分工见项目总纲。旧 GitHub Actions 自动更新工作流已取消，站内录制功能已弃用。
