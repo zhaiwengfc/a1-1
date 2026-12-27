@@ -1,59 +1,60 @@
-# AF1 技术架构与 3D 资产接入规范（TECHNICAL）
+# AF1 技术架构与设计资产交接
 
-> 最后更新：2026-12-26｜维护人：CTO（Gemini）
-> 本文档面向 CDO 与工程侧，统一前端架构、3D 尺度基准、模型导出规范与发版红线。
+**v168 · 2026-12-27**　网站工程副总裁维护　·　[项目总纲](AF1_MASTER.md)　·　[更新日志](CHANGELOG.md)
 
-## 一、前端技术栈与核心目录
+## 运行与模块
 
-- **部署形态**：纯静态单页门户（GitHub Pages），零后端依赖、零构建打包步骤，浏览器原生运行。
-- **核心引擎**：`three.min.js`（Three.js r128）、零外部依赖自研二进制 GLB 解析器（`af1-asset-engine.js` / `ax07-auto-lod.js`）。
-- **核心文件职责**：
-  - `index.html`：主站结构、三大板块视图、商城与对比器、内置首屏 15 篇新闻快照。
-  - `data/news.json`：全量低空资讯与「AF1新闻部」文章库（UTF-8 JSON）。
-  - `af1-game.js`：AF1 3D 竞速游戏主引擎（赛道、立体环形维修区、AI、双视角镜头、存档）。
-  - `ax07-viewer.js`：车库 6 大类模块化整机/拆解与 3 款涂装 3D 展示器。
-  - `ax07-auto-lod.js`：比赛 4 档动态 LOD 切换与几何共享缓存引擎。
-  - `af1-asset-engine.js` & `game-assets/registry.json`：外部城市白模与赛道资产注册表。
+GitHub Pages 在 `/a1-1/` 下托管静态单页，入口为 [index.html](index.html)。使用相对路径，保留 `.nojekyll`。无需构建。Three.js r128 随站提供，Tailwind 3.4.17 经 CDN 加载。部分商品图片来自外站，账户与反馈依赖 Supabase。
 
-## 二、3D 世界尺度与坐标基准（重要）
+| 需求 | 维护位置 | 要点 |
+| --- | --- | --- |
+| 导航、搜索、文章阅读与商城 | [index.html](index.html) | `bootAf1Portal` 初始化，`applyRouteFromHash` 解析深链接，`switchModule` 切换板块。进入游戏时挂载或恢复，离开时暂停。 |
+| 资讯、商品与赛事 | [data/](data/) | HTTP 预览和正式站通过 `syncFromRemoteJson` 加载三份 JSON。赛事保留订阅和通知，`#tv` 进入信息站的比赛信息。 |
+| 账号、备份与存档 | [af1-auth.js](af1-auth.js) | Supabase Auth 与 PostgREST。同步收藏、对比、套餐、已读通知、阅读记录、赛事订阅、搜索历史和游戏存档。保留 JSON 导入导出及并发更新检查。 |
+| 竞速、镜头、进站与赛季 | [af1-game.js](af1-game.js)、[af1-game.css](af1-game.css) | 入口 `AF1Game`。保留 `af1_game_save_v1` 及旧存档迁移逻辑。 |
+| 3D 加载与展示 | [af1-asset-engine.js](af1-asset-engine.js)、[资源注册表](game-assets/registry.json) | GLB 解析与场景资源管理。`af1-craft-3d.js` 提供程序化模型，`ax07-viewer.js` 负责首页和车库，`ax07-auto-lod.js` 控制比赛模型精度。 |
 
-为确保飞行器、维修站与城市地标比例协调，新资产制作请统一对齐以下基准：
+## 资讯数据如何保存
 
-| 维度 | 现行工程基准 | 说明 |
-| :--- | :--- | :--- |
-| 城市白模比例 | `1 真实米 = 0.24 世界单位` | 原始 GLB 按真实米导出（如东方明珠 `468m` → 场景高 `112.3`；深圳湾春笋 `392m` → 场景高 `94.2`）。 |
-| 飞行器尺寸 | 原始翼展约 `5.7m`，比赛中按 `0.34` 缩放 | 场景内实际翼展 `~1.94` 单位，贴近亿航 EH216-S 等载人 eVTOL 与真实建筑比例。 |
-| 主赛道高度与管径 | 基准高度 `Y = 122`，管桶半径 `33.0` | 彻底高于城市建筑群，爬升段最高 `Y = 176–222`。 |
-| 立体环形维修区 | 枢纽高度 `Y = 118`，外环半径 `53.9` | 12 座维修站均匀分布于半径 `38.5` 圆环；中心蓝色离开口半径 `18.5`，单向蓝色隧道半径 `8.5`（最低下潜至 `Y ≈ 92`）。 |
-| 单座维修站占位尺寸 | 当前正方体边长 `10.5` | 顶面停机坪光环外径 `7.6`，可供翼展 `1.94` 的飞行器充裕起降。 |
+| 文件 | v168 的内容 | 用途 |
+| --- | --- | --- |
+| [data/news.json](data/news.json) | 233 篇，233 个独立 ID | HTTP 模式下的完整资讯库 |
+| [data/news_archive.js](data/news_archive.js) | 与新闻 JSON 内容一致 | 同版归档副本，两份合计仍是 233 篇 |
+| [index.html](index.html) | `INITIAL_ARTICLES` 为前 15 篇 | 首屏快照。与 INITIAL_NEWS_META 一起随全量数据更新 |
 
-## 三、3D 模型（GLB）交付规范（CDO → CTO）
+**08:00 站内展示**　特稿使用带时区的 `publishAt`，例如 `2026-12-28T08:00:00+08:00`，另保留 `publishTime` 为 `08:00`。旧文章和即时资讯无须增加该字段。首屏、远端 JSON 和离线归档均先筛选已到发布时间的文章，再用于卡片、搜索、阅读与深链接。首页兼容 `window.AF1_NEWS_ARCHIVE` 和 `window.__AF1_NEWS_ARCHIVE__`。完整 3D 预览仍请使用 HTTP。
 
-1. **格式与材质**：标准二进制 `.glb`，优先使用 PBR 标准材质或顶点色，避免依赖外部独立贴图路径；透明玻璃材质请独立命名材质（含 `glass` / `canopy` 便于引擎识别）。
-2. **坐标与朝向**：Y 轴向上（Y-Up），模型几何中心对齐原点，底面贴合 `Y = 0`（维修站/建筑）或机身重心在原点（飞行器，机头朝向统一）。
-3. **体积与复用红线**：
-   - **单座共用维修站（如 Bay 07 实例化 12 座）**：建议控制在 **`500 KB – 1.2 MB`** 以内，开启网格精简，便于 12 处同屏实例化渲染。
-   - **比赛 LOD 套件**：保持 3 档结构——`Race`（`< 60 KB`）、`Near`（`< 200 KB`）、`Full`（`< 3 MB`），命名格式为 `AX-07R-{Skin}-{Level}.glb`。
-   - **manifest.json 路径规范**：`file` 字段必须填写**相对于该 `manifest.json` 所在目录的准确路径**（若同级存放则直接写文件名，不加多余前缀）。
-4. **锚点节点约定（`LANDING_ANCHOR` · 正式生效）**：
-   - 所有维修站 GLB（含 Bay 07）均需包含一个独立空节点，严格命名为 **`LANDING_ANCHOR`**（本引擎 GLB 解析器原生保留空节点的 `name` 与变换矩阵）。
-   - **坐标基准**：`LANDING_ANCHOR` 精确位于停机坪甲板上表面正中心，仅代表甲板接触面基准；**飞行器自身起落架/机身高度偏移由游戏引擎统一叠加**，以兼容未来多机型停靠。
-   - **朝向与缩放**：局部 `+Y` 垂直甲板向上，局部 `+Z` 指向飞行器停靠后的机头朝向（面向环形维修区正中心蓝色放飞口），保持 `scale = [1, 1, 1]`。
-   - **引擎读取方式**：实例化挂载并完成 `lookAt(pitHubCenter)` 后，通过 `bay.getObjectByName('LANDING_ANCHOR').getWorldPosition(outVec)` 实时获取精确停机坪世界坐标。
-5. **动画节点约定**：若维修站含机械臂、信号灯或升降台等动态部件，请保持独立子 Node 命名（如 `arm_1`~`arm_4`、`signal_light`、`battery_lift`），方便 `af1-game.js` 按节点名驱动动画。
+已打开的页面在北京时间 08:00（UTC 零点）检查本地数据并重新获取资讯，后台标签页重新可见时补查。显示依据访客设备时钟，受时钟误差、浏览器休眠、网络和部署延迟影响。仓库和静态 JSON 公开可读，提前提交即可能被直接访问。不得预置保密稿件。
 
-## 四、质量保障与发版规范
+**旧工作流已取消**　[工作流文件](.github/workflows/a1_auto_pipeline.yml)和 [Python 脚本](scripts/)留作历史参考。旧采集脚本使用 `other_articles[:40]` 截取旧文。在 v168 隔离副本上模拟下一日，40 篇旧文加 4 篇资讯、1 篇特稿，结果为 45 篇。原始数据与线上内容未变化。
 
-- 每次打包发布前，所有 `.js` 文件及 `index.html` 内联 `<script>` 必须全部通过 `node --check` 语法校验。
-- 压缩包根目录附带 `本地预览.bat` 供本地一键验收，上传 GitHub 时不上传该批处理文件。
-- GitHub 网页端单次上传上限为 **100 个文件**、单文件上限 **25 MB**；增量变更超过 100 个文件时，必须按目录拆分批次上传。
+**后续内容更新**　先读取主分支全量数据，按 ID 合并新增和修订。核对旧 ID 无意外缺失、新 ID 唯一、实际篇数与元数据一致。同步归档和首页快照，包括日期。抽查新旧文章直达链接，同一批内容重复运行不应产生副本。任务时间见[项目总纲](AF1_MASTER.md)。商城更新同时核对 `MALL_PRODUCTS`、品牌筛选和 `PRODUCT_KEYWORD_RULES`，保留已有商品 ID 与资讯内容。
 
-## 六、最新模块与实机联调参数（v163–v164）
-- **宣传录制模块（`af1-director.js`）**：对普通访客 100% 隐形，支持 `?director=1` 与 `Shift + D` 激活、`H` 隐藏控制条；通过 `AF1Game` / `AF1AX07Viewer` 钩子实现 `1080×1920` 高清像素比、时间冻结/变速、3 组持久化机位（A/B/C）与存档快照隔离。
-- **Bay 07 单站实机接入（`game-assets/pit/AF1-Bay07.glb`）**：当前已接入玩家 `p0` 维修站，`LANDING_ANCHOR` 世界甲板高度 `Y = 120.75`，AX-07R 固定接地偏移 `CRAFT_GEAR_OFFSET = 0.21`（停靠世界坐标 `Y = 120.96`）；机械臂（`ARM_FL/FR/RL/RR`）、换电升降台（`BATTERY_LIFT` `2.75 ↔ 2.20`）与三色信号灯（`SIGNAL_RED/YELLOW/GREEN`）均由游戏引擎实时驱动并独立克隆材质。
+## 设计资产定位
 
-## Open Circuit 04 赛道与两级维修站资产规范（v166）
+| 已交付成果 | 文件与使用方式 |
+| --- | --- |
+| 商城 21 款飞行器 | [商品数据](data/mall_products.json)与[模型清单](aircraft/manifest.json)按商品 ID 对应。`aircraft/models/<id>.glb` 与 `aircraft/previews/<id>.webp` 供主站使用。主站直接加载模型，独立展厅是另一个入口。 |
+| AX-07R 游隼 | [离子绿](game-assets/ax07/manifest.json)、[俯冲橙](game-assets/ax07/dive/manifest.json)、[冰川蓝](game-assets/ax07/arctic/manifest.json)。每套含机身、旋翼、电驱、电池、气动件和尾部推进器，每类 3 级。共 54 个零件模型和 57 张卡片，含 3 张整机图。 |
+| 比赛精度 | [LOD 清单](game-assets/ax07/lod/manifest.json)含 9 个模型。每套涂装有 Race、Near、Full 三级模型，远处另用 Marker 标记。加载器按画面投影尺寸切换。 |
+| 四站赛道 | [Open Circuit 04](game-assets/tracks/manifest.json) 中 `sh_bund`、`sz_bay`、`cq_8d`、`zh_coast` 各有同名 GLB 和 JSON。后者包含飞行路径、12 个站位及进离站曲线。例见[上海站](game-assets/tracks/sh_bund.json)。 |
+| 城市背景 | [城市白模](game-assets/maps/)只用于上海和深圳。重庆、珠海的 `maps.*.urls` 为空，保留天空背景。 |
+| Bay 07 维修站 | [维修站清单](game-assets/pit/bay07-manifest.json)。12 个站位复用 `AF1-Bay07-Distant.glb`。玩家站位在进站或镜头距离小于 95 个世界单位时可切换 `AF1-Bay07.glb`。主画面跟拍，v165 的强制切镜和竖屏画中画已在 v167 撤回。 |
 
-- **赛道目录**：`game-assets/tracks/{sh_bund,sz_bay,cq_8d,zh_coast}.glb` 与同名 `.json`、`manifest.json`（`version: "open-04"`，`+Y` 向上，顶点色 `COLOR_0`，`hubRadius = 38.5`，`gateY = 152`，`deckY = 120.75`）。
-- **两级维修站**：主赛场 12 站默认加载 `game-assets/pit/AF1-Bay07-Distant.glb`（75 KB / 1,496 面）；触发竖屏英雄画面时，玩家站位实时切换为高精度 `game-assets/pit/AF1-Bay07.glb`（1.17 MB / 25,509 面，保留 `LANDING_ANCHOR`、`TEAM_COLOR`、三色信号灯、四组机械臂与 `BATTERY_LIFT`）。
-- **城市背景隔离**：`game-assets/maps/` 仅保留已验收的上海、深圳白模；重庆、珠海 `registry.json` 的 `maps.*.urls` 保持为空数组，待成熟背景模型交付后再行接入。
+以上数量按当前主站所用资源统计。仓库中未使用的旧资源暂时保留。
+
+## 3D 交付与对位
+
+- **模型导出**　采用二进制 GLB、Y 轴向上，优先 PBR 或顶点色。玻璃材质独立命名，使用 `glass` 或 `canopy`。建筑和维修站以底部中心为原点，赛机以机身重心为原点。可动部件保留独立节点。
+- **比例**　城市白模每米对应 0.24 世界单位。赛机比赛缩放系数 0.34，翼展约 1.94 世界单位。赛道以 `open-04` 的路径数据为准，模型与路径需成对交付。
+- **站位**　12 站分布半径 38.5，基座 Y 为 118，入口 Y 为 152，甲板 Y 为 120.75。主赛道分岔参数为 0.84，回场参数为 0.03。
+- **停靠锚点**　两级模型均保留 `LANDING_ANCHOR` 空节点，局部位置为 `[0, 2.75, 0]`，缩放为 `[1, 1, 1]`。+Y 垂直甲板，+Z 朝环心。工程侧读取世界坐标后沿法线加 0.21，游隼停靠高度为 120.96。模型内不要重复计入起落架偏移。
+- **动画**　高精度模型保留 `TEAM_COLOR`、`SIGNAL_RED/YELLOW/GREEN` 对应的三个信号节点、四组机械臂和 `BATTERY_LIFT`。详细节点名以清单为准。机械臂肩、肘、腕绕 X 轴，工具绕 Y 轴。升降台局部 Y 在 2.75 与 2.20 之间移动。
+- **体积与路径**　高精度站建议控制在 1.2 MB 以内。比赛模型沿用 `AX-07R-{Skin}-{Level}.glb`，Race、Near、Full 分别建议小于 60 KB、200 KB、3 MB。LOD 清单写相对清单目录的文件名。赛道清单的 `tracks/...` 相对 `game-assets/`，引擎按赛道 ID 加载同名文件。
+
+## 交付检查
+
+1. 从当前主分支核对差异，保留无关旧文件。变更 JS 时用 `node --check` 检查脚本及抽取后的内联脚本。
+2. 通过 HTTP 验证首页、文章直达、商城对比和游戏入口。涉及游戏时检查切换板块暂停、四站加载、换电、视角和存档兼容性。
+3. Windows 预览脚本供本地使用。新发布只提交需要更新的文件。同步项目总纲、技术说明与更新日志，区分已验证、待验收和已弃用内容。
+4. 站内宣传录制功能已弃用。保留 `af1-director.js` 及原有调用，宣传制作不依赖该功能。

@@ -1,16 +1,27 @@
-# AF1 · Aerial Formula 1 官方门户
+# AF1 · 空中方程式
 
-**AF1 (Aerial Formula 1)** 低空全产业信息平台与多旋翼竞速官方媒体门户，纯静态零后端架构，支持 GitHub Pages / Cloudflare Pages / EdgeOne Pages 一键部署，并内置 GitHub Actions 每日自动化采编流水线。
+[进入 AF1](https://zhaiwengfc.github.io/a1-1/)　·　[项目总纲](AF1_MASTER.md)　·　[更新日志](CHANGELOG.md)　·　[技术与资产规范](TECHNICAL.md)
 
-## 四大独立板块与核心能力
+AF1（Aerial Formula 1）把低空产业资讯、飞行器选型和多旋翼竞速放在同一个网站。以下为 2026-12-27 核对的 v168 版本。
 
-1. **低空信息站（专属工具：收藏夹 + Hero 3D 赛机展台）**：首屏集成共享 Three.js 3D 赛机展台，收录政策法规、创新与供应链信息、比赛信息、产品发布四大栏目及 `AF1新闻部` 每日深度特稿，支持文章标签点击筛选、交互式沙盘、站内收藏夹与深链接（`#article=<id>`）。
-2. **空中商城（专属工具：产品对比器）**：覆盖消费级无人机、工业级无人机与 eVTOL 飞行汽车产品库，支持四维筛选、产品标签一键筛选、多机型同屏参数对比（`#compare=<id1>,<id2>`）、商品深链接（`#product=<id>`）及官网直达。
-3. **赛事TV（专属工具：赛事订阅与通知中心）**：左侧三大类（世界范围 / 中国范围 / 科研类）+ 顶部橙色赛事横轨 + 赛事主视觉 + 赛程时间轴 + 参赛战队档案，支持顶栏通知中心订阅提醒及深链接（`#tv` / `#event=<id>` / `#team=<id>`）。
-4. **AF1 游戏（第四板块 · 本地托管 Three.js r128）**：独立模块化的 3D 多旋翼竞速策略模拟游戏（`af1-game.css`、`af1-craft-3d.js`、`af1-game.js`、`three.min.js`），支持桌面端单屏锁定、窄屏纵向滚动回退、切页 WebGL/音效自动休眠与主站静音开关双向同步，支持 `#game` 直达路由与独立本地存档（`af1_game_save_v1`）。
+| 入口 | 可以做什么 |
+| --- | --- |
+| [低空信息站](https://zhaiwengfc.github.io/a1-1/) | 阅读 233 篇文章，包含 67 篇 AF1新闻部文章。可按栏目或标签筛选、收藏文章、查看参考信源和拆解 AX-07R 赛机。 |
+| [空中商城](https://zhaiwengfc.github.io/a1-1/#mall) | 按用途、价格、机型和品牌筛选 21 款飞行器。可同屏对比 2 至 3 款机型、查看套装和 3D 外形，再前往厂商官网。 |
+| [AF1 游戏](https://zhaiwengfc.github.io/a1-1/#game) | 组装赛机、选择涂装，参加四站空中竞速。通过控制飞行节奏、选择电池和预约进站争取赛季积分。 |
 
-## 自动化更新管线
+赛事内容从「低空信息站 → 比赛信息」进入。收藏、对比和游戏进度可保存在本机，登录后可使用云端同步。
 
-- **每日资讯采编与特稿**：由 `.github/workflows/a1_auto_pipeline.yml` 驱动 `scripts/daily_crawler.py` 与 `scripts/daily_newsroom_writer.py` 自动更新 `data/news.json`。
-- **空中商城与赛事同步**：由 `scripts/daily_mall_updater.py` 与 `scripts/daily_events_updater.py` 维护 `data/mall_products.json` 与 `data/events.json`。
-- **双模式加载**：在线 HTTPS 环境下直接异步拉取最新 JSON（跳过离线兜底脚本以节省首屏流量）；本地 `file://` 直接打开时按需加载 `data/news_archive.js` 兜底展示完整历史资讯。
+## 本地预览
+
+在项目根目录启动静态服务器，然后打开 [本地首页](http://127.0.0.1:8000/)。
+
+```sh
+python -m http.server 8000 --bind 127.0.0.1
+```
+
+主站由 GitHub Pages 托管，无需打包。3D 比赛需要 WebGL，部分样式、商品图片和账号服务需要联网。本地打开首页会读取随包资讯归档，联调完整网站请使用 HTTP。
+
+## 团队协作
+
+网站工程、设计和营销各自负责独立工作。请先读[项目总纲](AF1_MASTER.md)确认分工与现状，再按需查看[本次变化](CHANGELOG.md)及[交付规范](TECHNICAL.md)。内容维护使用 ChatGPT 定时任务，时间和分工见项目总纲。旧 GitHub Actions 自动更新工作流已取消，站内录制功能已弃用。

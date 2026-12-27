@@ -2928,7 +2928,7 @@
     };
 
     // 3. 初始文章数据库
-    const INITIAL_NEWS_META = {"lastUpdatedDate": "2026-12-16", "lastCrawlSlot": "2026-12-16 07:00 CST", "lastNewsroomSlot": "2026-12-16 09:00 CST", "topCategoryToday": "policy", "categoryImportanceScores": {"policy": 97, "supply": 96, "product": 95, "competition": 93}, "totalArticles": 178};
+    const INITIAL_NEWS_META = {"lastUpdatedDate": "2026-12-27", "lastCrawlSlot": "2026-12-27 07:00 CST", "lastNewsroomSlot": "2026-12-27 09:00 CST", "topCategoryToday": "competition", "categoryImportanceScores": {"competition": 92, "supply": 89, "product": 87, "policy": 85}, "totalArticles": 233, "lastUpdated": "2026-12-27T09:00:00+08:00", "latestDate": "2026-12-27"};
     const INITIAL_ARTICLES = [
   {
     "id": "a1-newsroom-20261227-0900",
@@ -3615,6 +3615,12 @@
     ]
   }
 ];
+    // publishAt 带时区。仅控制网站展示，公开静态资源本身不保密。
+    function publishedArticles(articles, now = Date.now()) {
+      return articles.filter(a => !a.publishAt || Date.parse(a.publishAt) <= now);
+    }
+
+    let newsSource = { articles: INITIAL_ARTICLES, meta: INITIAL_NEWS_META };
     // 4. 全局应用状态
     const state = {
       activeModule: 'low-altitude',
@@ -3623,7 +3629,7 @@
       activeCategory: 'all',
       sourceFilter: 'all',
       searchQuery: '',
-      articles: [...INITIAL_ARTICLES],
+      articles: publishedArticles(INITIAL_ARTICLES),
       bookmarks: ['a1-newsroom-20261119-0900', 'prod-official-1'],
       activeArticleId: null
     };
@@ -7001,36 +7007,67 @@
     }
 
     // 7.6 静默拉取最新资讯(data/news.json)与空中商城产品库(data/mall_products.json)实现每日实时更新
-    async function syncFromRemoteJson() {
-      if (!location.protocol.startsWith('http') || location.hostname.includes('usercontent')) return;
-      const ts = String(Date.now());
-      const fetchJson = async (relPath) => {
-        const u = new URL(relPath, location.href);
-        u.searchParams.set('t', ts);
-        const r = await fetch(u.href, { cache: 'no-store' });
-        return r.ok ? r.json() : null;
-      };
-
-      const [newsRes, mallRes, evRes] = await Promise.allSettled([
-        fetchJson('data/news.json'),
-        fetchJson('data/mall_products.json'),
-        fetchJson('data/events.json')
-      ]);
-
-      if (newsRes.status === 'fulfilled' && newsRes.value && Array.isArray(newsRes.value.articles) && newsRes.value.articles.length > 0) {
-        state.articles = newsRes.value.articles;
-        updateHeroHeadline(newsRes.value.meta);
-        renderArticles();
-        renderNewsReadingDock();
-        // 若用户通过直达深链接进入历史文章且首屏兜底未包含，异步加载完成后自动补开
-        if (location.hash && location.hash.startsWith('#article=')) {
-          const targetId = decodeURIComponent(location.hash.slice('#article='.length));
-          const rm = document.getElementById('articleReaderModal');
-          if (rm && rm.classList.contains('hidden') && state.articles.some(a => a.id === targetId)) {
-            openArticleReader(targetId, { skipHistory: true });
-          }
+    function showPublishedNews(source) {
+      if (!source || !Array.isArray(source.articles) || !source.articles.length) return;
+      newsSource = source;
+      state.articles = publishedArticles(source.articles);
+      updateHeroHeadline(source.meta);
+      renderArticles();
+      renderNewsReadingDock();
+      if (globalSearchState.isOpen) renderGlobalSearch();
+      if (location.hash.startsWith('#article=')) {
+        let targetId;
+        try { targetId = decodeURIComponent(location.hash.slice(9)); } catch { return; }
+        const rm = document.getElementById('articleReaderModal');
+        if (rm && rm.classList.contains('hidden') && state.articles.some(a => a.id === targetId)) {
+          openArticleReader(targetId, { skipHistory: true });
         }
       }
+    }
+
+    const useRemoteNews = location.protocol.startsWith('http') && !location.hostname.includes('usercontent');
+    async function fetchPortalJson(path) {
+      const url = new URL(path, location.href);
+      url.searchParams.set('t', String(Date.now()));
+      const response = await fetch(url.href, { cache: 'no-store' });
+      return response.ok ? response.json() : null;
+    }
+
+    // 北京时间 08:00 即 UTC 零点。先展示已加载的特稿，再补取开页后才提交的内容。
+    function scheduleNewsRelease() {
+      const day = 86400000;
+      let lastDay = Math.floor(Date.now() / day);
+      let timer;
+      const check = () => {
+        clearTimeout(timer);
+        const now = Date.now();
+        const today = Math.floor(now / day);
+        const crossedEight = today > lastDay;
+        lastDay = today;
+        if (publishedArticles(newsSource.articles, now).length !== state.articles.length) {
+          showPublishedNews(newsSource);
+        }
+        if (crossedEight && useRemoteNews) {
+          fetchPortalJson('data/news.json').then(showPublishedNews).catch(() => {});
+        }
+        timer = setTimeout(check, Math.max(1, (today + 1) * day - now));
+      };
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) check();
+      });
+      window.addEventListener('pageshow', check);
+      check();
+    }
+
+    async function syncFromRemoteJson() {
+      if (!useRemoteNews) return;
+      const [newsRes, mallRes, evRes] = await Promise.allSettled([
+        fetchPortalJson('data/news.json'),
+        fetchPortalJson('data/mall_products.json'),
+        fetchPortalJson('data/events.json')
+      ]);
+
+      if (newsRes.status === 'fulfilled') showPublishedNews(newsRes.value);
 
       if (mallRes.status === 'fulfilled' && mallRes.value && Array.isArray(mallRes.value.products) && mallRes.value.products.length > 0) {
         MALL_PRODUCTS = mallRes.value.products;
@@ -9842,26 +9879,17 @@
     }
 
     function loadOfflineNewsArchiveIfNeeded() {
-      if (location.protocol.startsWith('http') && !location.hostname.includes('usercontent')) return;
-      if (window.__AF1_NEWS_ARCHIVE__) return;
+      if (useRemoteNews) return;
+      const getArchive = () => window.__AF1_NEWS_ARCHIVE__ || window.AF1_NEWS_ARCHIVE;
+      const loadArchive = () => showPublishedNews(getArchive());
+      if (getArchive()) return loadArchive();
       const s = document.createElement('script');
       s.src = 'data/news_archive.js';
-      s.onload = () => {
-        if (window.__AF1_NEWS_ARCHIVE__ && Array.isArray(window.__AF1_NEWS_ARCHIVE__.articles) && window.__AF1_NEWS_ARCHIVE__.articles.length > state.articles.length) {
-          state.articles = window.__AF1_NEWS_ARCHIVE__.articles;
-          if (window.__AF1_NEWS_ARCHIVE__.meta) updateHeroHeadline(window.__AF1_NEWS_ARCHIVE__.meta);
-          renderArticles();
-          renderNewsReadingDock();
-        }
-      };
+      s.onload = loadArchive;
       document.body.appendChild(s);
     }
 
     function bootAf1Portal() {
-      if (window.__AF1_NEWS_ARCHIVE__ && Array.isArray(window.__AF1_NEWS_ARCHIVE__.articles) && window.__AF1_NEWS_ARCHIVE__.articles.length > state.articles.length) {
-        state.articles = window.__AF1_NEWS_ARCHIVE__.articles;
-        if (window.__AF1_NEWS_ARCHIVE__.meta) updateHeroHeadline(window.__AF1_NEWS_ARCHIVE__.meta);
-      }
       initEvents();
       updateHeroHeadline(INITIAL_NEWS_META);
       initEventsTvHandlers();
@@ -9913,6 +9941,7 @@
         applyRouteFromHash(location.hash, true);
       }
       loadOfflineNewsArchiveIfNeeded();
+      scheduleNewsRelease();
       syncFromRemoteJson();
     }
     if (document.readyState === 'loading') {
