@@ -586,15 +586,71 @@
     stage.appendChild(tools);
     container.appendChild(stage);
 
+    // A non-WebGL browser can still inspect the actual equipped components.
+    const staticViewer = () => {
+      tools.remove();
+      stage.classList.add('af1-static-view');
+      let eq = normalizeEquipped(opts.equipped || readSavedEquipped());
+      let liv = resolveLiveryId(opts.livery || readSavedLivery());
+      let parts = false;
+      const buttons = modeToggle.querySelectorAll('button');
+      buttons[1].textContent = '零件';
+      function paint() {
+        const base = LIVERY_BASES[liv].cards;
+        buttons.forEach((b,i) => {
+          b.classList.toggle('is-on', Boolean(i) === parts);
+          b.setAttribute('aria-pressed', String(Boolean(i) === parts));
+        });
+        fallback.classList.toggle('parts', parts);
+        fallback.innerHTML = parts ? SLOT_KEYS.map((k,i) =>
+          '<figure><img src="'+base+eq[k]+'.webp" alt=""><figcaption>'+
+          ['机身','旋翼','电驱','电池','气动','尾推'][i]+'</figcaption></figure>').join('')
+          : '<img alt="游隼整机涂装示意图" src="'+base+'full.webp">';
+      }
+      function updateLoadout(next,skin) {
+        eq = normalizeEquipped(next);
+        liv = resolveLiveryId(skin);
+        paint();
+      }
+      function syncFromGame() {
+        if (opts.syncStorage) {
+          opts.equipped = readSavedEquipped(); opts.livery = readSavedLivery();
+          updateLoadout(opts.equipped,opts.livery);
+        }
+      }
+      buttons.forEach((b,i) => b.onclick = () => {parts=Boolean(i); paint();});
+      paint();
+      return {updateLoadout(next,skin){opts.equipped=next;opts.livery=skin;updateLoadout(next,skin);}, syncFromGame, setVisible(v){stage.hidden = !v;},
+        pause(){}, resume:syncFromGame, resize(){}, dispose(){stage.remove();},
+        setExploded(v){parts=!!v;paint();}, static:true};
+    };
+    if (opts.staticOnly || (AF1Graphics.lowData() && !opts.force3D)) {
+      const poster = staticViewer();
+      if (!opts.staticOnly) {
+        const load = document.createElement('button');
+        load.type = 'button';
+        load.className = 'af1-load-model';
+        load.textContent = '加载 3D';
+        stage.classList.add('af1-save-data');
+        stage.appendChild(load);
+        load.onclick = () => {
+          // Preserve the handle held by the portal when replacing the static stage.
+          const live = mount(container, {...opts, force3D:true});
+          if (live) Object.assign(poster,live,{static:!!live.static});
+        };
+      }
+      return poster;
+    }
+    const quality = AF1Graphics.adaptive();
     let renderer = null;
     try {
-      renderer = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+      renderer = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'default' });
     } catch (err) {
       console.warn('[AF1AX07Viewer] WebGL 不可用，降级为静态渲染图：', err);
-      return null;
+      return staticViewer();
     }
 
-    renderer.setPixelRatio(Math.min(global.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(quality.ratio());
     renderer.outputEncoding = T.sRGBEncoding;
     renderer.toneMapping = T.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.22;
@@ -635,10 +691,36 @@
     let exploded = Boolean(opts.exploded);
     let explodeProgress = exploded ? 1 : 0;
     let active = true;
+    let lost = false, loaded = false, onScreen = true;
+    const observer = typeof IntersectionObserver === 'undefined' ? null :
+      new IntersectionObserver(entries => { onScreen = entries[0].isIntersecting; });
+    if (observer) observer.observe(stage);
+    function showPreview(preview) {
+      renderer.domElement.style.display = preview ? 'none' : 'block';
+      fallback.style.display = preview ? 'flex' : 'none';
+      tools.style.display = modeToggle.style.display = preview ? 'none' : '';
+    }
+    renderer.domElement.addEventListener('webglcontextlost', e => {
+      e.preventDefault();
+      lost = true;
+      showPreview(true);
+    });
+    renderer.domElement.addEventListener('webglcontextrestored', () => {
+      lost = false;
+      showPreview(!loaded);
+      resize();
+    });
     let disposed = false;
     let rafId = null;
     let lastTime = performance.now();
-    let loadSeq = 0;
+    let loadSeq = 0, usingPreview = false, wantDetail = false, pending = '', displayed = '';
+    const detailButton = document.createElement('button');
+    detailButton.type = 'button';
+    detailButton.className = 'af1-load-model';
+    detailButton.textContent = '高清模型';
+    detailButton.hidden = true;
+    stage.appendChild(detailButton);
+    detailButton.onclick = () => { wantDetail = true; loadAssembly(currentEquipped,currentLivery); };
 
     let currentEquipped = normalizeEquipped(opts.equipped || readSavedEquipped());
     let currentLivery = resolveLiveryId(opts.livery || readSavedLivery());
@@ -654,6 +736,10 @@
     const btnReset = tools.querySelector('[data-ax07-btn="reset"]');
 
     function syncUI() {
+      if (exploded && (usingPreview || pending.includes('/near/'))) {
+        wantDetail = true;
+        loadAssembly(currentEquipped,currentLivery);
+      }
       btnAssembled.classList.toggle('is-on', !exploded);
       btnExploded.classList.toggle('is-on', exploded);
       btnSpin.classList.toggle('is-on', autoRotate);
@@ -663,7 +749,7 @@
     }
 
     function updateCamera() {
-      const dist = (exploded ? 12.6 : 9.2) / zoom;
+      const dist = (exploded && !usingPreview ? 12.6 : 9.2) / zoom;
       const clampedPitch = Math.max(-0.22, Math.min(1.22, pitch));
       const cp = Math.cos(clampedPitch);
       camera.position.set(
@@ -687,47 +773,62 @@
     }
 
     async function loadAssembly(eq, liveryId) {
-      const seq = ++loadSeq;
       const norm = normalizeEquipped(eq);
       const liv = resolveLiveryId(liveryId || currentLivery);
-      const ids = SLOT_KEYS.map((slot) => norm[slot]);
-      const fbImg = fallback.querySelector('img');
-      if (fbImg) fbImg.src = `${LIVERY_BASES[liv].cards}full.webp`;
-
+      const stock = SLOT_KEYS.every(k => norm[k] === DEFAULT_EQUIPPED[k]);
+      const simple = (AF1Graphics.light() || AF1Graphics.lowData()) && !hdMode &&
+        stock && !wantDetail && !exploded && location.protocol !== 'file:';
+      const ids = SLOT_KEYS.map(k => norm[k]);
+      const key = [liv, simple ? 'near' : 'full', ...ids].join('/');
+      if (key === pending || (!pending && key === displayed)) return;
+      const seq = ++loadSeq;
+      pending = key;
+      const oldPreview = loaded && usingPreview && displayed.startsWith(liv+'/') && stock;
+      detailButton.hidden = simple;
+      detailButton.disabled = true;
+      detailButton.textContent = '载入中…';
+      fallback.querySelector('img').src = LIVERY_BASES[liv].cards+'full.webp';
+      if (!oldPreview && loaded) { loaded=false; showPreview(true); }
+      const next = new T.Group(), offsets = [], spins = [];
       try {
-        const buffers = await Promise.all(ids.map((id) => fetchGlbBuffer(id, liv)));
-        if (disposed || seq !== loadSeq) return;
-
-        while (craftRig.children.length > 0) {
-          const old = craftRig.children[0];
-          craftRig.remove(old);
-          disposeObject(old);
+        const skin = {ion:'Ion',dive:'Dive',arctic:'Arctic'}[liv];
+        const buffers = simple
+          ? [await AF1Graphics.binary('./game-assets/ax07/lod/AX-07R-'+skin+'-Near.glb')]
+          : await Promise.all(ids.map(id => fetchGlbBuffer(id,liv)));
+        for (const buf of buffers) {
+          if (disposed || seq !== loadSeq) { disposeObject(next); return; }
+          const parsed = parseGlbHierarchy(buf, T);
+          next.add(parsed.root);
+          offsets.push(...parsed.explodeNodes);
+          spins.push(...parsed.spinNodes);
+          if (!simple && AF1Graphics.light()) await new Promise(resolve => setTimeout(resolve,0));
         }
-        explodeTargets = [];
-        spinTargets = [];
-
-        const newRoot = new T.Group();
-        for (let i = 0; i < buffers.length; i++) {
-          const parsed = parseGlbHierarchy(buffers[i], T);
-          newRoot.add(parsed.root);
-          for (let j = 0; j < parsed.explodeNodes.length; j++) {
-            explodeTargets.push(parsed.explodeNodes[j]);
-          }
-          for (let j = 0; j < parsed.spinNodes.length; j++) {
-            spinTargets.push(parsed.spinNodes[j]);
-          }
+        if (disposed || seq !== loadSeq) { disposeObject(next); return; }
+        while (craftRig.children.length) {
+          const old=craftRig.children[0]; craftRig.remove(old); disposeObject(old);
         }
-
-        craftRig.add(newRoot);
+        craftRig.add(next);
+        spinTargets = spins;
+        explodeTargets = offsets;
+        usingPreview = simple;
+        loaded = true;
+        displayed = key;
+        detailButton.hidden = !simple;
+        detailButton.textContent = '高清模型';
         applyExplodeOffsets(explodeProgress);
-        fallback.style.display = 'none';
-        renderer.domElement.style.display = 'block';
-        resize();
-        updateCamera();
-        renderer.render(scene, camera);
+        showPreview(lost);
+        if (!lost && active) { resize(); updateCamera(); renderer.render(scene,camera); }
       } catch (err) {
-        console.warn('[AF1AX07Viewer] 加载 AX-07R 零件失败：', err);
-        fallback.style.display = 'flex';
+        if (seq !== loadSeq || disposed) return;
+        console.warn('[AF1] 模型载入失败，保留预览',err);
+        pending = '';
+        if (simple) { wantDetail = true; return loadAssembly(norm,liv); }
+        if (!oldPreview) { loaded=false; displayed=''; showPreview(true); }
+        exploded=false;syncUI();
+        detailButton.hidden=false;
+        detailButton.textContent='重试加载';
+      } finally {
+        if (seq === loadSeq) {pending=''; detailButton.disabled=false;}
       }
     }
 
@@ -756,6 +857,7 @@
     renderer.domElement.addEventListener('pointerdown', onDown);
     global.addEventListener('pointermove', onMove);
     global.addEventListener('pointerup', onUp);
+    global.addEventListener('pointercancel', onUp);
 
     btnAssembled.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -801,7 +903,7 @@
       const h = Math.max(180, Math.round((rect && rect.height) || stage.clientHeight || container.clientHeight || 300));
       const pr = hdMode
         ? Math.min(4, Math.max(global.devicePixelRatio || 1, 1080 / Math.max(320, w)))
-        : Math.min(global.devicePixelRatio || 1, 2);
+        : quality.ratio();
       renderer.setPixelRatio(pr);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
@@ -817,7 +919,7 @@
     }
 
     const syncFromGame = () => {
-      if (!opts.syncStorage) return;
+      if (!active || !opts.syncStorage) return;
       const nextEq = readSavedEquipped();
       const nextLiv = readSavedLivery();
       const changed = (nextLiv !== currentLivery) || SLOT_KEYS.some((k) => nextEq[k] !== currentEquipped[k]);
@@ -829,6 +931,7 @@
     };
 
     const onCraftUpdated = (e) => {
+      if (!active) return; // Reconcile the saved loadout on resume.
       const d = e && e.detail;
       let nextEq = null;
       const nextLiv = (d && d.livery) ? resolveLiveryId(d.livery) : currentLivery;
@@ -860,6 +963,9 @@
     const tick = (now) => {
       if (!active || disposed) return;
       rafId = requestAnimationFrame(tick);
+      if (lost || !loaded || !onScreen || document.hidden) return;
+      if (!hdMode && AF1Graphics.light() && now-lastTime < 32) return;
+      if (quality.sample(now,hdMode)) resize();
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
 
@@ -867,7 +973,7 @@
         yaw += dt * autoRotateSpeed;
       }
 
-      const targetExplode = exploded ? 1 : 0;
+      const targetExplode = exploded && !usingPreview ? 1 : 0;
       if (Math.abs(explodeProgress - targetExplode) > 0.001) {
         explodeProgress += (targetExplode - explodeProgress) * Math.min(1, dt * 6.5);
         applyExplodeOffsets(explodeProgress);
@@ -891,6 +997,7 @@
     };
 
     syncUI();
+    showPreview(true);
     resize();
     loadAssembly(currentEquipped);
     rafId = requestAnimationFrame(tick);
@@ -908,7 +1015,7 @@
       },
       setVisible(val) {
         stage.style.display = val ? 'block' : 'none';
-        if (val) resize();
+        if (val) { api.resume(); resize(); } else api.pause();
       },
       pause() {
         active = false;
@@ -919,9 +1026,9 @@
       },
       resume() {
         if (disposed) return;
-        syncFromGame();
-        if (active) return;
+        if (active) { syncFromGame(); return; }
         active = true;
+        syncFromGame();
         lastTime = performance.now();
         resize();
         rafId = requestAnimationFrame(tick);
@@ -953,6 +1060,7 @@
       },
       setHdMode(flag) {
         hdMode = Boolean(flag);
+        if (hdMode && usingPreview) loadAssembly(currentEquipped,currentLivery);
         resize();
       },
       resetCamera() {
@@ -976,6 +1084,8 @@
         renderer.domElement.removeEventListener('pointerdown', onDown);
         global.removeEventListener('pointermove', onMove);
         global.removeEventListener('pointerup', onUp);
+        global.removeEventListener('pointercancel', onUp);
+        if (observer) observer.disconnect();
         if (opts.syncStorage) {
           global.removeEventListener('af1-game:craft-updated', onCraftUpdated);
           global.removeEventListener('storage', syncFromGame);

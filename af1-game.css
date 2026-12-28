@@ -473,3 +473,161 @@ body.af1-game-active #af1GameRightRace {
   0%   { transform: scale(1); opacity: 0.95; }
   100% { transform: scale(2.35); opacity: 0; }
 }
+
+/* AF1 v169 · keep touch controls in the visible part of the screen. */
+#af1GameCanvas, #af1MapCanvas { position:absolute; inset:0; width:100%;height:100%; touch-action:pan-y }
+#viewAf1Game canvas[hidden], #af1ShowRank { display:none }
+.af1-map-mode #af1GameCanvasWrap { cursor:default }
+.af1-static-view .ax07-fallback { background:#eff3f7; padding:48px 10px 8px }
+.af1-static-view .ax07-fallback img { max-height:100%;mix-blend-mode:multiply }
+.af1-static-view .ax07-fallback.parts {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));
+  gap:6px;padding:58px 12px 12px;
+}
+.af1-static-view figure { height:100%;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:white;border-radius:12px }
+.af1-static-view figure img { min-height:0;max-width:100%;height:calc(100% - 24px) }
+.af1-static-view figcaption { font-size:12px;line-height:22px;color:#344356;font-weight:700 }
+.af1-static-view::after { content:'2D 预览';position:absolute;top:21px;left:16px;z-index:3;color:#485a6c;font-size:12px;font-weight:700 }
+@media(max-width:1150px) {
+  #brandHomeBtn>div { display:none }
+  #mainSiteHeader>div { padding-inline:10px }
+  #brandHomeBtn { padding:5px 8px }
+  #globalSearchInput { width:125px }
+}
+@media(max-width:1023px) {
+  #mainSiteHeader>div>div:first-child {height:54px;gap:5px}
+  #mainSiteHeader>div>div:first-child>div:last-child {flex:1;min-width:0;gap:5px;justify-content:flex-end}
+  #globalSearchWrapper { flex:1;min-width:0;max-width:260px }
+  #globalSearchInput { font-size:16px;min-width:0;width:100%;padding-left:10px;padding-right:30px }
+  #globalSearchInput::placeholder {font-size:12px}
+  #mobileModuleBar {padding:5px 0 7px;gap:5px}
+  #mobileModuleBar button {min-height:38px;padding:0 3px}
+  #toggleNotifyBtn,#toggleSoundBtn,#af1AuthBtn {flex:none;min-height:38px;padding:4px 8px;gap:3px;font-size:12px}
+  #af1AuthBtnLabel {max-width:55px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #notificationPopover,#globalSearchModal {position:fixed;inset:52px 8px auto 8px;width:auto;max-height:72dvh;z-index:85}
+  body.af1-game-active #floatingContactBtn {display:none}
+  body.af1-game-active main {padding:8px 10px calc(12px + env(safe-area-inset-bottom))}
+  #viewAf1Game,#viewAf1Game .arcade-window,#viewAf1Game .af1-game-arena-grid {height:auto;flex:none;overflow:visible}
+  #viewAf1Game .af1-game-arena-grid {grid-template-columns:minmax(0,1fr);gap:9px}
+  #viewAf1Game .af1-game-arena-grid>* {grid-column:1/-1;height:auto;min-width:0}
+  #viewAf1Game #af1GameCenterCol {order:-1;padding:7px;gap:6px}
+  #viewAf1Game #af1GameCanvasWrap {flex:none;min-height:0;height:clamp(260px,36vh,420px)}
+  #viewAf1Game #af1GameRightCol {max-width:100%}
+  #viewAf1Game #af1GameRightLobby {padding:10px}
+  #viewAf1Game #af1GamePartsCatalogBody {flex:none;overflow:visible}
+  #viewAf1Game #af1GameLeftLobby {padding:8px;gap:7px}
+  #viewAf1Game #af1GameLiveryBar button,#viewAf1Game #af1GameDailyCheckIn {min-height:38px}
+  #viewAf1Game .fixed[id$="Modal"] {padding:9px}
+  #viewAf1Game .fixed[id$="Modal"]>div {max-height:95vh;max-height:95dvh;overflow:auto;overscroll-behavior:contain;padding:14px;gap:12px}
+  #viewAf1Game .fixed[id$="Modal"]>div>* {flex-shrink:0}
+  #af1GamePrepModal .grid {gap:5px}
+  #viewAf1Game.af1-game-race-mode #af1GameCanvasWrap {height:clamp(218px,calc(100dvh - 427px),500px)}
+  #viewAf1Game.af1-game-race-mode #af1GameCenterCol {padding:0}
+  #viewAf1Game #af1GameLeftRace {display:grid;grid-template-columns:1fr auto;align-items:center;padding:5px;gap:6px}
+  #viewAf1Game #af1GameLeftRace.hidden {display:none}
+  #af1GameLeftRace>div:first-child {padding:0;border:none}
+  #af1GameLeftRace #af1GameRoundBadge {display:none}
+  #af1GameRaceTopBtns button,#af1ShowRank {min-height:41px;font-size:13px;font-weight:700;padding:4px 11px}
+  #af1ShowRank {display:block;background:#edf2f7;border-radius:20px}
+  #af1GameTimingList {grid-column:1/-1}
+  #af1ShowRank[aria-expanded=false]+#af1GameTimingList {display:none}
+  #af1GameTimingList>div {min-height:32px}
+  #viewAf1Game #af1GameRightRace>.arcade-card {display:grid;grid-template-columns:1fr 1.25fr;gap:8px;padding:9px;overflow:visible}
+  #af1GameRightRace>.arcade-card>div:first-child {border:none;padding:0;gap:4px;justify-content:space-evenly}
+  #af1GameRightRace .af1-game-tabular.grid {gap:4px;padding:0}
+  #af1GameRightRace .af1-game-tabular.grid .relative {width:64px;height:64px}
+  #af1GameRightRace .af1-game-tabular.grid span:first-child {font-size:10px;line-height:12px}
+  #af1GameP0BatTxt,#af1GameP0PuTxt {font-size:13px;line-height:16px}
+  #af1GameP0Speed {font-size:26px}
+  #af1GameP0Speed+span {font-size:10px}
+  #af1GameRightRace>.arcade-card>div:nth-child(n+3) {grid-column:1/-1}
+  #af1GameRightRace>.arcade-card>div:last-child {display:flex;align-items:center;gap:8px}
+  #af1GameRightRace>.arcade-card>div:last-child>* {margin:0}
+  #af1GamePitCompGrid {flex:1;gap:4px}
+  #af1GameRightRace #af1GamePitToggleBtn {width:36%;white-space:normal}
+  #af1GameRightRace button {min-height:44px;padding:4px;font-size:14px}
+  #af1GamePitBlueprintBox {flex:1;min-width:0;padding:3px}
+  #af1GamePitBlueprintBox svg {display:none}
+  #af1GameLightsBox {padding:7px 9px;gap:4px}
+  #af1GameCanvasLapPill,#af1GameWeatherIconBox {top:10px;padding:3px 5px;gap:3px}
+  #af1GameCanvasLapPill {left:5px}
+  #af1GameWeatherIconBox {right:5px}
+  #af1GameCanvasLapPill span {font-size:11px}
+  #af1GameLapBanner {max-width:94%;white-space:normal;text-align:center}
+  .ax07-stage .ax07-tools button,.ax07-stage .ax07-mode-toggle button {min-width:38px;min-height:36px}
+}
+@media(max-width:375px) {
+  #mainSiteHeader>div {padding-inline:6px}
+  #brandHomeBtn {padding:3px}
+  #toggleNotifyBtn,#toggleSoundBtn,#af1AuthBtn {padding-inline:5px}
+  #mainSiteHeader #globalSearchInput::placeholder {color:transparent}
+  #af1GameRightRace #af1GameP0Comp {width:32px!important;height:32px!important}
+  #af1GameRightRace #af1GameP0Speed {font-size:21px}
+  #af1GameLightsBox span {width:8px;height:8px}
+  #af1GamePrepModal .grid-cols-4 {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(min-width:660px) and (max-width:1023px) and (orientation:landscape) {
+  #viewAf1Game.af1-game-race-mode .af1-game-arena-grid {grid-template-columns:minmax(0,1fr) minmax(304px,38%);grid-template-rows:auto 1fr}
+  #viewAf1Game.af1-game-race-mode #af1GameCenterCol {grid-column:1;grid-row:1/3}
+  #viewAf1Game.af1-game-race-mode #af1GameCanvasWrap {height:100%;min-height:max(255px,calc(100dvh - 126px))}
+  #viewAf1Game.af1-game-race-mode :is(#af1GameLeftAside,#af1GameRightCol) {grid-column:2}
+  #af1GameTimingList {max-height:120px;overflow:auto}
+}
+#mallMobileFilters,#af1TouchCamera {display:none}
+@media(max-width:1023px) {
+  #mallMobileFilters {display:block;border-radius:14px;background:white;border:1px solid #d8dfe9;padding:8px 14px;font-size:14px;font-weight:700;width:100%}
+  #mallMobileFilters[aria-expanded=false]~div:not(:last-child) {display:none}
+  #viewSkyMall .mall-filter-btn {min-height:36px}
+  #mallSearchInput {font-size:16px}
+  body:not(.af1-dir-clean) .af1-game-race-mode:not(.af1-map-mode) #af1TouchCamera {
+    display:flex;position:absolute;z-index:19;right:8px;bottom:8px;gap:4px;
+  }
+  #af1TouchCamera button {background:#fffffff2;color:#15283e;box-shadow:0 1px 6px #1e293b22;border-radius:18px;min-width:38px;height:38px;padding:0 10px;font-weight:700;font-size:16px}
+  #af1TouchCamera #af1CamSwitch {font-size:12px}
+  #viewAf1Game #af1GamePitCompGrid .arcade-btn-yellow {background:#fffbeb!important;border-color:#eab308!important}
+  #viewAf1Game :is(#af1GameOpenPrepBtn,#af1GameEnterRaceBtn,#af1GamePlayPauseBtn.arcade-btn-yellow) {background:#ffdf46!important;border-color:#f9ce21!important}
+  #viewAf1Game #af1GamePitToggleBtn {font-size:13px}
+  #viewAf1Game .af1-game-race-glass {backdrop-filter:none}
+  #viewAf1Game #af1GameLeftRace {overflow:visible}
+}
+@media(max-width:375px) {
+  #mainSiteHeader #globalSearchInput::placeholder {color:#747c89}
+  #mainSiteHeader #globalSearchInput {padding-left:7px}
+}
+/* A paused race frame must not bleed through the transparent garage viewer. */
+#viewAf1Game:not(.af1-game-race-mode) #af1GameCanvasWrap>canvas {visibility:hidden}
+
+/* Progressive mobile display and race mode selection */
+.af1-start-img {width:84%;height:auto;max-height:250px;object-fit:contain}
+.af1-load-model {position:absolute;z-index:19;top:13px;left:10px;padding:0 12px;min-height:38px;border:1px solid #d7dfe8;border-radius:22px;background:#fffffff2;font-size:12px;font-weight:700;color:#223149;box-shadow:0 2px 9px #23344d12}
+.af1-load-model:disabled {opacity:.8}
+.af1-save-data::after {display:none}
+#af1Boot:not([hidden]) {display:flex;gap:14px;align-items:center;justify-content:center;min-height:44vh;flex-direction:column;font-size:14px;color:#506078}
+#af1Boot:not([hidden])+#viewAf1Game {display:none}
+#af1Boot strong {padding:2px 16px;font-size:25px;color:#172338;font-weight:950;font-style:italic;background:#ffdf46;transform:skew(-10deg)}
+#af1Boot button {border:1px solid #d6dfe8;border-radius:20px;padding:8px 18px;background:white}
+.af1-mode {display:grid;gap:6px}
+.af1-mode>div {display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:18px;background:#eef2f7}
+.af1-mode button {border-radius:14px;font-size:14px;color:#536278;min-height:40px;font-weight:700}
+.af1-mode button[aria-pressed=true] {background:white;color:#172337;box-shadow:0 1px 6px #182e491a}
+.af1-mode button:disabled {opacity:.45}
+#af1ModeHint {text-align:center;font-size:12px;color:#536176}
+@media(max-width:1023px) {
+  #af1GamePrepModal .af1-game-circuit-btn {min-width:0}
+  #af1GamePrepModal .af1-game-circuit-btn span {font-size:11px}
+}
+/* Keep the choice and start button together when a phone turns sideways. */
+@media (min-width:600px) and (max-height:530px) and (orientation:landscape) {
+  #viewAf1Game #af1GamePrepModal>div {
+    display:grid;grid-template-columns:minmax(0,3fr) minmax(0,4fr);
+    max-width:780px;max-height:95vh;max-height:95dvh;overflow:auto;
+    gap:10px 16px;padding:12px 16px;
+  }
+  #af1GamePrepModal>div>:is(:first-child,#af1GameEnterRaceBtn) {grid-column:1/-1}
+  #af1GamePrepModal .grid button {padding:6px 2px;min-width:0}
+  #af1GamePrepModal .af1-mode {align-content:center}
+}
+@media (max-width:360px) and (max-height:620px) {
+  #viewAf1Game #af1GamePrepModal>div {gap:7px;padding:10px 14px}
+  #af1GamePrepModal .grid button {padding-block:7px}
+}

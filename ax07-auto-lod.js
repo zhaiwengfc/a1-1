@@ -203,11 +203,7 @@
     if (parsedCache.has(key)) return parsedCache.get(key);
 
     const url = `${LOD_MODEL_BASE}AX-07R-${safeSkin}-${level}.glb`;
-    const promise = fetch(url)
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
-        return res.arrayBuffer();
-      })
+    const promise = global.AF1Graphics.binary(url)
       .then((buf) => parseGlbScene(buf, T))
       .catch((err) => {
         parsedCache.delete(key);

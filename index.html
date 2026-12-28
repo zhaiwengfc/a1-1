@@ -4,43 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AF1 · Aerial Formula 1 | 低空信息站 · 空中商城 · AF1 游戏</title>
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script>
-    if (typeof tailwind !== 'undefined') tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: [
-              '-apple-system',
-              'BlinkMacSystemFont',
-              '"SF Pro Display"',
-              '"SF Pro Text"',
-              '"PingFang SC"',
-              '"Hiragino Sans GB"',
-              '"Heiti SC"',
-              '"Microsoft YaHei"',
-              '"Helvetica Neue"',
-              'Helvetica',
-              'Arial',
-              'sans-serif'
-            ],
-          },
-          colors: {
-            a1: {
-              bg: '#FFFFFF',
-              panel: '#FFFFFF',
-              card: '#FFFFFF',
-              border: 'rgba(0, 0, 0, 0.08)',
-              cyan: '#06B6D4',
-              blue: '#0071E3',
-              gold: '#FEF08A',
-              emerald: '#10B981'
-            }
-          }
-        }
-      }
-    }
-  </script>
+  <link rel="stylesheet" href="./af1-base.css">
   <style>
     :root {
       --apple-font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Heiti SC", "Microsoft YaHei", "Helvetica Neue", Helvetica, Arial, sans-serif;
@@ -1355,12 +1319,9 @@
       left: 20px;
     }
   </style>
+  <script src="./af1-graphics.js" defer></script>
   <script src="./three.min.js" defer></script>
-  <script src="./af1-asset-engine.js" defer></script>
-  <script src="./af1-craft-3d.js" defer></script>
   <script src="./ax07-viewer.js" defer></script>
-  <script src="./ax07-auto-lod.js" defer></script>
-  <script src="./af1-game.js" defer></script>
   <script src="./af1-auth.js" defer></script>
   <script src="./af1-director.js" defer></script>
 </head>
@@ -1471,7 +1432,7 @@
             </div>
           </div>
 
-          <button id="toggleSoundBtn" type="button" class="arcade-btn arcade-btn-cream px-3 py-1.5 rounded-xl text-xs sm:text-sm flex items-center gap-1.5 whitespace-nowrap" title="切换交互音效">
+          <button id="toggleSoundBtn" aria-label="切换音效" type="button" class="arcade-btn arcade-btn-cream px-3 py-1.5 rounded-xl text-xs sm:text-sm flex items-center gap-1.5 whitespace-nowrap" title="切换交互音效">
             <span id="soundLabelSpan">音效</span>
           </button>
 
@@ -1536,7 +1497,7 @@
               data-reserved-slot="af1-game-aircraft-3d"
               aria-label="AF1 飞行器 3D 模型展台"
               class="w-full flex-1 min-h-[260px] sm:min-h-[300px] lg:min-h-[340px] flex items-center justify-center relative overflow-hidden rounded-2xl"
-            ></div>
+            ><img class="af1-start-img" alt="AX-07R 游隼" width="432" height="285" loading="lazy" src="./game-assets/ax07/cards/full.webp"></div>
           </div>
 
           <!-- 右侧 5 列：双篇 AF1新闻部 置顶文章紧凑小窗（与左侧首屏等高对齐） -->
@@ -1709,6 +1670,7 @@
       <section class="arcade-window bg-white rounded-2xl p-4 sm:p-5 space-y-4">
         <!-- 四行多维分类筛选器 -->
         <div class="bg-[#FBFBFD] border border-black/[0.08] rounded-[18px] px-3.5 py-3 sm:px-4 sm:py-3.5 space-y-2">
+          <button id="mallMobileFilters" type="button" aria-expanded="false" aria-controls="mallFilterUsage mallFilterPrice mallFilterType mallFilterBrand">展开筛选</button>
           <!-- 第一行：行业用途 -->
           <div class="flex flex-col sm:flex-row sm:items-center gap-1.5">
             <div class="flex flex-wrap items-center gap-1.5" id="mallFilterUsage">
@@ -1895,6 +1857,7 @@
      用法：直接放入主站 <main> 容器内，默认加 hidden 类；切换到游戏标签时移除 hidden
      并调用 window.AF1Game.mount()（首次）或 window.AF1Game.resume()（后续）。
      ========================================================================= -->
+<div id="af1Boot" role="status"><strong>AF1</strong><span>正在准备车库…</span><button type="button" hidden>重新加载</button></div>
 <div id="viewAf1Game" class="flex-1 min-h-0 flex flex-col overflow-hidden">
 
   <section class="arcade-window flex-1 min-h-0 flex flex-col gap-2.5 bg-white overflow-hidden">
@@ -1951,6 +1914,7 @@
               <button id="af1GameBtnBackLobby" type="button" class="arcade-btn arcade-btn-cream shrink-0 px-3 py-1 text-[11px] whitespace-nowrap">弃赛</button>
             </div>
           </div>
+          <button id="af1ShowRank" type="button" aria-expanded="false" aria-controls="af1GameTimingList">查看排名</button>
           <div id="af1GameTimingList" class="flex-1 flex flex-col divide-y divide-slate-900/[0.06] text-xs overflow-hidden"></div>
         </div>
       </aside>
@@ -1958,6 +1922,12 @@
       <!-- ==================== 中竖向悬浮窗口（5 份 · 共享 Three.js 3D 视口） ==================== -->
       <div id="af1GameCenterCol" class="col-span-5 arcade-card p-3 flex flex-col gap-2.5 h-full min-h-0 overflow-hidden">
         <div id="af1GameCanvasWrap" class="relative flex-1 min-h-0 w-full rounded-[16px] overflow-hidden border border-[#F1F5F9] bg-white cursor-grab active:cursor-grabbing">
+          <div id="af1TouchCamera" role="group" aria-label="比赛镜头">
+            <button type="button" id="af1CamSwitch">切换跟拍</button>
+            <button type="button" id="af1CamFar" aria-label="拉远镜头">−</button>
+            <button type="button" id="af1CamNear" aria-label="拉近镜头">＋</button>
+          </div>
+          <canvas id="af1MapCanvas" aria-label="比赛实时战术图" hidden></canvas>
           <canvas id="af1GameCanvas" class="w-full h-full block"></canvas>
           <!-- 大厅态专属：AX-07 游隼实时模块化 3D 展台（右上角整机/拆解 + 底部控制栏） -->
           <div id="af1GameLobbyAx07Layer" class="absolute inset-0 z-10"></div>
@@ -2184,6 +2154,13 @@
         </button>
       </div>
 
+      <div class="af1-mode">
+        <div role="group" aria-label="比赛画面">
+          <button type="button" id="af1ModeGL" aria-pressed="true">3D 实景</button>
+          <button type="button" id="af1ModeMap" aria-pressed="false">2D 战术图</button>
+        </div>
+        <span id="af1ModeHint" role="status"></span>
+      </div>
       <!-- 4) 进入比赛 -->
       <button id="af1GameEnterRaceBtn" type="button" class="arcade-btn arcade-btn-yellow py-3 text-base w-full font-extrabold">
         进入比赛
@@ -2857,6 +2834,8 @@
       }
     }
 
+    if (typeof window.soundEnabled === "undefined") window.soundEnabled = true;
+    let audioCtx = null;
     function playArcadeSound(type = 'press') {
       if (!soundEnabled) return;
       try {
@@ -5374,8 +5353,8 @@
         camera.position.z = 10;
 
         try {
-          renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'default' });
-          renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+          renderer = new T.WebGLRenderer({ canvas, antialias: !AF1Graphics.light(), alpha: true, powerPreference: 'default' });
+          renderer.setPixelRatio(AF1Graphics.ratio());
           renderer.outputEncoding = T.sRGBEncoding;
           renderer.toneMapping = T.ACESFilmicToneMapping;
           renderer.toneMappingExposure = 0.96;
@@ -5732,8 +5711,8 @@
 
       // 优先使用与主站 AF1Craft3D 一致的标准 WebGLRenderer 初始化，失败时自动替换为全新 2D 画布软渲染
       try {
-        renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'default' });
-        renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+        renderer = new T.WebGLRenderer({ canvas, antialias: !AF1Graphics.light(), alpha: true, powerPreference: 'default' });
+        renderer.setPixelRatio(AF1Graphics.ratio());
         renderer.outputEncoding = T.sRGBEncoding;
         renderer.toneMapping = T.ACESFilmicToneMapping;
         renderer.toneMappingExposure = 0.96;
@@ -6394,17 +6373,9 @@
         if (heroShowcase && typeof heroShowcase.pause === 'function') heroShowcase.pause();
         if (af1GameHost) af1GameHost.classList.remove('hidden');
         window.scrollTo(0, 0);
-        if (window.AF1Game && typeof window.AF1Game.mount === 'function') {
-          try {
-            const mountedOk = window.AF1Game.mount();
-            if (mountedOk && typeof window.AF1Game.syncSoundState === 'function') {
-              window.AF1Game.syncSoundState(window.soundEnabled);
-            }
-          } catch (err) {
-            console.error('[Portal] AF1Game.mount() 异常已被捕获，不影响路由与其他板块：', err);
-          }
-        }
+        enterGarage();
       } else {
+        syncPortalOnce();
         // 切回其他板块：先调用 AF1Game.pause() -> 加回游戏容器 hidden -> 显示目标板块并按需恢复首页 3D 展台
         if (window.AF1Game && typeof window.AF1Game.pause === 'function') {
           window.AF1Game.pause();
@@ -6415,8 +6386,7 @@
         if (viewEventsTV) viewEventsTV.classList.toggle('hidden', targetMod !== 'events-tv');
 
         if (targetMod === 'low-altitude') {
-          if (heroShowcase && typeof heroShowcase.syncFromGame === 'function') heroShowcase.syncFromGame();
-          if (heroShowcase && typeof heroShowcase.resume === 'function') heroShowcase.resume();
+          queueMicrotask(refreshHero);
         } else {
           if (heroShowcase && typeof heroShowcase.pause === 'function') heroShowcase.pause();
         }
@@ -7096,6 +7066,11 @@
       check();
     }
 
+    let portalTask;
+    function syncPortalOnce() {
+      if (!portalTask) portalTask = syncFromRemoteJson();
+      return portalTask;
+    }
     async function syncFromRemoteJson() {
       if (!useRemoteNews) return;
       const [newsRes, mallRes, evRes] = await Promise.allSettled([
@@ -9706,6 +9681,7 @@
     }
 
     function openGlobalSearchModal(prefillQuery = null, opts = {}) {
+      syncPortalOnce();
       const modal = document.getElementById('globalSearchModal');
       const input = document.getElementById('globalSearchInput');
       if (!modal) return;
@@ -9926,7 +9902,81 @@
       document.body.appendChild(s);
     }
 
+    let heroShowcase = null;
+    function refreshHero() {
+      const modal = document.getElementById('articleReaderModal');
+      const visible = state.activeModule === 'low-altitude' && (!modal || modal.classList.contains('hidden'));
+      if (!visible) { heroShowcase?.pause(); return; }
+      if (heroShowcase) { heroShowcase.resume(); return; }
+      if (location.hash.startsWith('#article=') && !state.articles.some(a => '#article='+a.id === location.hash)) return;
+      if ((window.AF1AX07Viewer && typeof window.AF1AX07Viewer.mount === 'function') || (window.AF1Craft3D && typeof window.AF1Craft3D.mountHeroShowcase === 'function')) {
+        try {
+          if (window.AF1AX07Viewer && typeof window.AF1AX07Viewer.mount === 'function') {
+            heroShowcase = window.AF1AX07Viewer.mount('af1HeroAircraftShowcaseSlot', {
+              autoRotate: false,
+              spinRotors: true,
+              exploded: false,
+              defaultYaw: -0.62,
+              defaultPitch: 0.42,
+              defaultZoom: 1.0
+            });
+          } else {
+            heroShowcase = window.AF1Craft3D.mountHeroShowcase('af1HeroAircraftShowcaseSlot');
+          }
+        } catch (err) {
+          console.warn('[Portal] 首页 3D 展台挂载异常，已降级忽略：', err);
+          heroShowcase = null;
+        }
+      }
+    }
+
+    // One loader shared by direct links, retries and repeated navigation.
+    const scriptsInFlight = new Map();
+    function loadGameModule(file, symbol) {
+      if (window[symbol]) return Promise.resolve();
+      if (scriptsInFlight.has(file)) return scriptsInFlight.get(file);
+      const request = new Promise((resolve,reject) => {
+        const script = document.createElement('script');
+        script.src = './' + file + '.js';
+        script.async = false;
+        script.onload = () => window[symbol] ? resolve() : reject(Error(file));
+        script.onerror = () => {script.remove();reject(Error(file));};
+        document.head.appendChild(script);
+      }).catch(e => { scriptsInFlight.delete(file); throw e; });
+      scriptsInFlight.set(file,request);
+      return request;
+    }
+    let enterAttempt = 0;
+    async function enterGarage() {
+      const attempt = ++enterAttempt;
+      const boot = document.getElementById('af1Boot');
+      const retry = boot.querySelector('button');
+      boot.querySelector('span').textContent = '正在准备车库…';
+      retry.hidden = true;
+      retry.onclick = enterGarage;
+      try {
+        await Promise.all([loadGameModule('af1-asset-engine','AF1AssetEngine'),
+          loadGameModule('af1-craft-3d','AF1Craft3D'),loadGameModule('ax07-auto-lod','AF1AutoLOD'),
+          loadGameModule('af1-game','AF1Game')]);
+        if (attempt !== enterAttempt || state.activeModule !== 'af1-game') return;
+        boot.hidden = true;
+        if (window.AF1Game.mount()) window.AF1Game.syncSoundState(window.soundEnabled);
+      } catch(e) {
+        if (attempt !== enterAttempt) return;
+        boot.hidden = false;
+        boot.querySelector('span').textContent = '车库未能加载，请检查网络后重试。';
+        retry.hidden = false;
+        console.warn('[AF1] 车库加载失败', e);
+      }
+    }
+
     function bootAf1Portal() {
+      const filterBtn = document.getElementById('mallMobileFilters');
+      filterBtn.onclick = () => {
+        const expand = filterBtn.getAttribute('aria-expanded') !== 'true';
+        filterBtn.setAttribute('aria-expanded',String(expand));
+        filterBtn.textContent = expand ? '收起筛选' : '展开筛选';
+      };
       initEvents();
       updateHeroHeadline(INITIAL_NEWS_META);
       initEventsTvHandlers();
@@ -9951,35 +10001,21 @@
         });
       }
       renderArticles();
-      renderMallProducts();
       renderNotificationCenter();
       renderEventsTV();
       renderAllModuleDocks();
-      if ((window.AF1AX07Viewer && typeof window.AF1AX07Viewer.mount === 'function') || (window.AF1Craft3D && typeof window.AF1Craft3D.mountHeroShowcase === 'function')) {
-        try {
-          if (window.AF1AX07Viewer && typeof window.AF1AX07Viewer.mount === 'function') {
-            heroShowcase = window.AF1AX07Viewer.mount('af1HeroAircraftShowcaseSlot', {
-              autoRotate: false,
-              spinRotors: true,
-              exploded: false,
-              defaultYaw: -0.62,
-              defaultPitch: 0.42,
-              defaultZoom: 1.0
-            });
-          } else {
-            heroShowcase = window.AF1Craft3D.mountHeroShowcase('af1HeroAircraftShowcaseSlot');
-          }
-        } catch (err) {
-          console.warn('[Portal] 首页 3D 展台挂载异常，已降级忽略：', err);
-          heroShowcase = null;
-        }
-      }
       if (location.hash && location.hash.length > 1) {
         applyRouteFromHash(location.hash, true);
       }
+      const reader = document.getElementById('articleReaderModal');
+      if (reader && window.MutationObserver) {
+        new MutationObserver(refreshHero).observe(reader,{attributes:true,attributeFilter:['class']});
+      }
+      refreshHero();
       loadOfflineNewsArchiveIfNeeded();
       scheduleNewsRelease();
-      syncFromRemoteJson();
+      // The first screen already has current snapshots. Game-only visits need no news archive.
+      if (state.activeModule !== 'af1-game') syncPortalOnce();
     }
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', bootAf1Portal);

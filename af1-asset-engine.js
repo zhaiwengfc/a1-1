@@ -265,11 +265,7 @@
       if (idx >= list.length) {
         return Promise.reject(new Error('All asset URLs failed: ' + list.join(', ')));
       }
-      return fetch(list[idx])
-        .then((res) => {
-          if (!res.ok) throw new Error('HTTP ' + res.status);
-          return res.arrayBuffer();
-        })
+      return global.AF1Graphics.binary(list[idx])
         .catch(() => tryIdx(idx + 1));
     };
     return tryIdx(0);

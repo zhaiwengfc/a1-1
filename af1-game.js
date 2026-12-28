@@ -865,6 +865,9 @@
       fastestLapPilotId: state.fastestLapPilotId,
       finishCounter: state.finishCounter,
       raceElapsed: state.raceElapsed,
+      weatherSchedule: state.weatherSchedule,
+      preferMap,
+      pitReleaseQueue: state.pitReleaseQueue.slice(),
       pilots: state.pilots.map(p => ({
         id: p.id,
         rank: p.rank,
@@ -887,6 +890,7 @@
         inPit: p.inPit,
         pitPhase: p.pitPhase,
         pitProgress: p.pitProgress,
+        pitSubProgress: p.pitSubProgress,
         pitDockBlend: p.pitDockBlend,
         pitTimer: p.pitTimer,
         dnf: p.dnf,
@@ -1040,6 +1044,14 @@
     state.fastestLapPilotId = snap.fastestLapPilotId || null;
     state.finishCounter = snap.finishCounter || 0;
     state.raceElapsed = snap.raceElapsed || 0;
+    if (Array.isArray(snap.weatherSchedule) && snap.weatherSchedule.length === 3 &&
+        snap.weatherSchedule.every(x => x && Number.isFinite(x.startAt) && ['clear','tailwind','windshear','rain'].includes(x.type))) {
+      state.weatherSchedule = snap.weatherSchedule;
+    }
+    state.weatherStageIdx = state.weatherSchedule.filter(x => x.startAt <= state.raceElapsed).length - 1;
+    state.weatherStageIdx = Math.max(0,state.weatherStageIdx);
+    state.weatherType = state.weatherSchedule[state.weatherStageIdx].type;
+    updateWeatherBadgeUI();
 
     const nowSec = performance.now() / 1000;
     snap.pilots.forEach(sp => {
@@ -1066,6 +1078,7 @@
         inPit: sp.inPit,
         pitPhase: sp.pitPhase || 'none',
         pitProgress: sp.pitProgress || 0,
+        pitSubProgress: sp.pitSubProgress || 0,
         pitDockBlend: sp.pitDockBlend || 0,
         pitTimer: sp.pitTimer,
         dnf: sp.dnf,
@@ -1079,13 +1092,18 @@
       });
     });
 
+    const waiting = state.pilots.filter(p => p.inPit && p.pitPhase === 'release_wait').map(p => p.id);
+    const queue = Array.isArray(snap.pitReleaseQueue) ? snap.pitReleaseQueue : [];
+    state.pitReleaseQueue = [...new Set([...queue.filter(id => waiting.includes(id)), ...waiting])];
+    const exiting = state.pilots.find(p => p.inPit && (p.pitPhase === 'exit_funnel' || (p.pitPhase === 'exit' && p.pitProgress < 0.92)));
+    state.pitExitOccupantId = exiting?.id || null;
     setLightsBoxVisible(false);
     syncTopRaceControls();
 
     const p0 = state.pilots.find(x => x.id === 'p0');
     if (p0) {
       $('af1GameLapCounter').textContent = String(Math.min(state.totalLaps, p0.lap));
-      setRadio(`已自动恢复第 ${state.round} 站比赛记忆（第 ${p0.lap} 圈 · 暂处于暂停状态），点击右上角「1X / 2X」继续竞速！`);
+      setRadio(`已自动恢复第 ${state.round} 站比赛记忆（第 ${p0.lap} 圈 · 暂处于暂停状态），点击「继续」恢复比赛！`);
     }
     renderTimingTower();
     syncPlayerCardUI();
@@ -1312,7 +1330,7 @@
   }
 
   function rebuildTrackForRound(roundNum) {
-    if (!circuitDynamicGroup) return;
+    if (mapActive || !circuitDynamicGroup) return;
     const circuit = getCurrentCircuit();
     if (builtCircuitId === circuit.id && trackCurve && pitCurve) return;
     builtCircuitId = circuit.id;
@@ -1832,10 +1850,10 @@
 
     camera = new THREE.PerspectiveCamera(45, Math.max(1, wrap.clientWidth) / Math.max(1, wrap.clientHeight), 0.5, 1900);
 
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: !AF1Graphics.limited(), alpha: false });
+    renderer.setPixelRatio(quality.ratio());
     renderer.setSize(wrap.clientWidth, wrap.clientHeight, false);
-    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.enabled = !AF1Graphics.light();
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     if (THREE.sRGBEncoding) renderer.outputEncoding = THREE.sRGBEncoding;
     if (THREE.ACESFilmicToneMapping) {
@@ -1986,7 +2004,7 @@
       attachRaceLodToRig(cfg, rig, skin);
     });
     if (window.AF1AutoLOD && typeof window.AF1AutoLOD.preloadRacePack === 'function') {
-      window.AF1AutoLOD.preloadRacePack(getLiveryDef(state.activeLivery).id);
+      window.AF1AutoLOD.preloadRacePack(AF1Graphics.light() ? null : getLiveryDef(state.activeLivery).id);
     }
 
     trackGroup.visible = false;
@@ -1996,6 +2014,7 @@
       window.AF1AssetEngine.loadRegistry().then(() => {
         const cur = getCurrentCircuit();
         if (cur && hasExternalMapConfigured(cur.id)) window.AF1AssetEngine.loadMap(cur.id);
+        if (AF1Graphics.light()) return;
         if (hasExternalMapConfigured('sh_bund')) window.AF1AssetEngine.loadMap('sh_bund');
         if (hasExternalMapConfigured('sz_bay')) window.AF1AssetEngine.loadMap('sz_bay');
       });
@@ -2011,7 +2030,7 @@
     const reqSeq = (rig.lodSeq = (rig.lodSeq || 0) + 1);
     window.AF1AutoLOD.spawnRaceCraft({
       skin: resolvedSkin,
-      focus: Boolean(cfg && cfg.isPlayer),
+      focus: Boolean(cfg && cfg.isPlayer) && !AF1Graphics.light(),
       forwardZ: true,
       fadeSeconds: 0.25
     }).then((lodCtrl) => {
@@ -2083,10 +2102,10 @@
       : null;
     const activeLiveryId = getLiveryDef(state.activeLivery).id;
     const p0Rig = craftMeshes.get('p0');
-    if (p0Rig) {
+    if (p0Rig && !mapActive) {
       attachRaceLodToRig({ id: 'p0', isPlayer: true }, p0Rig, activeLiveryId);
     }
-    if (lobbyAx07Viewer && equippedCopy && typeof lobbyAx07Viewer.updateLoadout === 'function') {
+    if (state.viewMode === 'lobby' && lobbyAx07Viewer && equippedCopy && typeof lobbyAx07Viewer.updateLoadout === 'function') {
       lobbyAx07Viewer.updateLoadout(equippedCopy, activeLiveryId);
     }
     try {
@@ -2097,13 +2116,14 @@
 
   function resizeThree() {
     const wrap = $('af1GameCanvasWrap');
+    if (mapActive && mapView) { mapView.resize(); return; }
     if (!wrap || !renderer || !camera) return;
     const w = Math.max(1, wrap.clientWidth);
     const h = Math.max(1, wrap.clientHeight);
     const hd = Boolean(window.AF1Director && typeof window.AF1Director.isHdMode === 'function' && window.AF1Director.isHdMode());
     const pr = hd
       ? Math.min(4, Math.max(window.devicePixelRatio || 1, 1080 / Math.max(320, w)))
-      : Math.min(window.devicePixelRatio || 1, 2);
+      : quality.ratio();
     renderer.setPixelRatio(pr);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
@@ -2329,26 +2349,9 @@
       }
     }
 
-    const p0Hum = state.pilots.find(x => x.id === 'p0');
-    const humOn = state.viewMode === 'race' && state.phase === 'racing' && !state.paused && p0Hum && !p0Hum.dnf && !p0Hum.finished;
-    AudioFX.updateMotorHum(humOn, p0Hum ? p0Hum.speedKmh : 0, p0Hum && p0Hum.wakeState === 'slipstream', p0Hum && (p0Hum.launchBoostTimer || 0) > 0);
-
     if (safetyDroneObj) {
       safetyDroneObj.visible = state.safetyDroneActive;
-      // 可预判的 3 段式天气预报时间轴推进
-    const nextWeatherStage = state.weatherSchedule[state.weatherStageIdx + 1];
-    if (nextWeatherStage && state.raceElapsed >= nextWeatherStage.startAt) {
-      state.weatherStageIdx++;
-      state.weatherType = nextWeatherStage.type;
-      AudioFX.weatherAlert();
-      if (state.weatherType === 'tailwind') setRadio('气象播报：顺风阵风如期抵达！全员极速 +14 km/h 且耗电降低 15%。');
-      else if (state.weatherType === 'windshear') setRadio('气象警告：侧向风切变抵达赛道！抗风修正功耗 +20%，注意电量！');
-      else if (state.weatherType === 'rain') setRadio('气象播报：低空急雨降临！湿空气阻力 -12 km/h，电池散热更佳。');
-      else setRadio('气象播报：赛场恢复晴朗微风状态。');
-    }
-    updateWeatherBadgeUI();
-
-    if (state.safetyDroneActive) {
+      if (state.safetyDroneActive) {
         const scU = ((state.safetyDroneProgress % 1) + 1) % 1;
         const scPos = trackCurve.getPointAt(scU);
         const scTan = trackCurve.getTangentAt(scU);
@@ -2575,6 +2578,12 @@
   function setViewMode(mode) {
     state.viewMode = mode;
     const isLobby = mode === 'lobby';
+    if (!isLobby) {
+      useMap(preferMap || glUnavailable);
+      if (!mapActive && !renderer) initRaceDisplay();
+    }
+    if (matchMedia('(max-width:1023px)').matches) window.scrollTo(0,0);
+    $('af1ShowRank').setAttribute('aria-expanded','false');
     const viewRoot = $('viewAf1Game');
     if (viewRoot) viewRoot.classList.toggle('af1-game-race-mode', !isLobby);
 
@@ -2608,6 +2617,7 @@
       lobbyAx07Viewer.setVisible(isLobby);
     }
     if (isLobby) {
+      AudioFX.updateMotorHum(false,0,false,false);
       $('af1GameLightsBox').classList.add('hidden');
       $('af1GameLightsBox').classList.remove('flex');
     }
@@ -3230,6 +3240,7 @@
       { type: stage1,   startAt: 18 },
       { type: stage2,   startAt: 36 }
     ];
+    state.raceElapsed = 0;
     state.weatherStageIdx = 0;
     state.weatherType = 'clear';
 
@@ -3253,7 +3264,6 @@
     state.fastestLapTime = 999;
     state.fastestLapPilotId = null;
     state.finishCounter = 0;
-    state.raceElapsed = 0;
 
     state.pilots = ordered.map((cfg, gridIdx) => {
       const startComp = cfg.isPlayer ? state.startCompound : (gridIdx % 3 === 0 ? 'soft' : gridIdx % 3 === 1 ? 'medium' : 'hard');
@@ -3418,6 +3428,9 @@
     if (!box) return;
     const cur = state.weatherType;
     const nextStage = state.weatherSchedule[state.weatherStageIdx + 1];
+    const key = [cur, nextStage?.type, Math.ceil((nextStage?.startAt || 0)-state.raceElapsed)].join('-');
+    if (box.dataset.forecast === key) return;
+    box.dataset.forecast = key;
     if (nextStage) {
       const secsLeft = Math.max(0, Math.ceil(nextStage.startAt - state.raceElapsed));
       box.innerHTML = `${weatherIconSVG(cur, 19)}<span class="text-[10px] font-bold text-[#94A3B8]">→</span>${weatherIconSVG(nextStage.type, 15)}<span class="text-[10px] font-extrabold text-[#424245]">${secsLeft}s</span>`;
@@ -3453,6 +3466,18 @@
     if (state.viewMode !== 'race' || state.phase !== 'racing' || state.paused) return;
     const simDt = dt * state.simSpeed;
     state.raceElapsed += simDt;
+    // 可预判的 3 段式天气预报时间轴推进
+    const nextWeatherStage = state.weatherSchedule[state.weatherStageIdx + 1];
+    if (nextWeatherStage && state.raceElapsed >= nextWeatherStage.startAt) {
+      state.weatherStageIdx++;
+      state.weatherType = nextWeatherStage.type;
+      AudioFX.weatherAlert();
+      if (state.weatherType === 'tailwind') setRadio('气象播报：顺风阵风如期抵达！全员极速 +14 km/h 且耗电降低 15%。');
+      else if (state.weatherType === 'windshear') setRadio('气象警告：侧向风切变抵达赛道！抗风修正功耗 +20%，注意电量！');
+      else if (state.weatherType === 'rain') setRadio('气象播报：低空急雨降临！湿空气阻力 -12 km/h，电池散热更佳。');
+      else setRadio('气象播报：赛场恢复晴朗微风状态。');
+    }
+    updateWeatherBadgeUI();
     const nowSec = performance.now() / 1000;
 
     if (state.safetyDroneActive) {
@@ -3972,6 +3997,9 @@
     const leaderDist = leader ? leader.totalDistance : 0;
     const leaderFinishTime = (leader && leader.finished) ? leader.finishTime : 0;
 
+    const me = ranked.find(p => p.isPlayer);
+    const label = '排名  ' + (me ? me.rank : '–') + '/' + ranked.length;
+    if ($('af1ShowRank').textContent !== label) $('af1ShowRank').textContent = label;
     list.innerHTML = ranked.map(p => {
       const gapSec = p.finished && leaderFinishTime > 0
         ? Math.max(0, p.finishTime - leaderFinishTime).toFixed(1)
@@ -4110,7 +4138,9 @@
     }
   }
 
-  function syncCameraDockButtons() {}
+  function syncCameraDockButtons() {
+    $('af1CamSwitch').textContent = state.camMode === 'race' ? '切换俯视' : '切换跟拍';
+  }
 
   function syncRaceCanvasCursor() {
     const wrap = $('af1GameCanvasWrap');
@@ -4143,6 +4173,18 @@
   }
 
   function bindEvents() {
+    const dock = $('af1TouchCamera');
+    dock.addEventListener('pointerdown', e => e.stopPropagation());
+    dock.addEventListener('click', e => {
+      e.stopPropagation();
+      if (e.target.id === 'af1CamSwitch') {
+        setCameraMode(state.camMode === 'race' ? 'manager' : 'race');
+      } else if (e.target.tagName === 'BUTTON') {
+        const sign = e.target.id === 'af1CamFar' ? 1 : -1;
+        if (state.camMode === 'race') setRaceCamDist(state.targetRaceCamDist + sign*3);
+        else setCameraHeight(state.targetCamHeight * (sign > 0 ? 1.4 : 1/1.4));
+      }
+    });
     const gSoundBtn = $('af1GameGlobalSoundBtn');
     if (gSoundBtn) {
       gSoundBtn.addEventListener('click', () => {
@@ -4155,6 +4197,7 @@
 
     const wrap = $('af1GameCanvasWrap');
     wrap.addEventListener('wheel', (e) => {
+      if (mapActive) return;
       e.preventDefault();
       if (state.viewMode === 'lobby') {
         state.showroomZoom = Math.max(6.5, Math.min(18, state.showroomZoom + (e.deltaY > 0 ? 1.1 : -1.1)));
@@ -4168,6 +4211,7 @@
     }, { passive: false });
 
     wrap.addEventListener('pointerdown', (e) => {
+      if (mapActive) return;
       if (e.button !== undefined && e.button !== 0) return;
       state.dragMovedDist = 0;
       state.suppressNextClick = false;
@@ -4393,6 +4437,10 @@
       });
     });
 
+    $('af1ShowRank').addEventListener('click', e => {
+      const btn = e.currentTarget;
+      btn.setAttribute('aria-expanded',String(btn.getAttribute('aria-expanded') !== 'true'));
+    });
     $('af1GameEnterRaceBtn').addEventListener('click', () => {
       if (PART_CATEGORIES.some(c => Math.round(state.craftLoadout.wear[c.key]) <= 0)) return;
       AudioFX.click();
@@ -4413,6 +4461,7 @@
     // 比赛态双视角镜头与极简顶栏控制事件（开启/暂停 + 倍速切换 + 空格弹射）
     // 比赛画面直接鼠标点击切换「经理视角 <-> 比赛视角」
     wrap.addEventListener('click', () => {
+      if (mapActive) return;
       if (state.viewMode !== 'race') return;
       if (state.suppressNextClick) {
         state.suppressNextClick = false;
@@ -4421,7 +4470,7 @@
       AudioFX.click();
       const nextMode = state.camMode === 'manager' ? 'race' : 'manager';
       setCameraMode(nextMode);
-      showLapBanner(nextMode === 'race' ? '已切换：第一人称视角（固定向前 · 滚轮调距）' : '已切换：俯视视角（拖拽环绕 · 滚轮缩放）');
+      showLapBanner(nextMode === 'race' ? '已切换到跟拍视角' : '已切换到俯视视角');
     });
 
     $('af1GamePlayPauseBtn').addEventListener('click', () => {
@@ -4479,7 +4528,7 @@
           pilot.pitNextComp = state.pitSelectedComp;
           setRadio(`${pilot.name} 进站目标已实时调整为【${compLabel(pilot.pitNextComp)}】。`);
         }
-        savePersistentState();
+        savePersistentState(state.phase === 'racing');
         syncPlayerCardUI();
       });
     });
@@ -4521,6 +4570,53 @@
   let globalListenersBound = false;
   let domEventsBound = false;
   let lastMountError = '';
+
+  const quality = AF1Graphics.adaptive();
+  let mapView = null, mapActive = false, lastDraw = 0;
+  let glUnavailable = false, preferMap = AF1Graphics.lowData();
+  function refreshDisplayChoice() {
+    const map = preferMap || glUnavailable;
+    $('af1ModeGL').disabled = glUnavailable;
+    $('af1ModeGL').setAttribute('aria-pressed', String(!map));
+    $('af1ModeMap').setAttribute('aria-pressed', String(map));
+    $('af1ModeHint').textContent = glUnavailable ? '当前环境无法启用 3D，仍可完整参与比赛。' :
+      map ? '省流量模式，保留策略、排名和进站换电。' : '支持俯视和跟拍，首次进入需加载赛道。';
+  }
+  function useMap(value) {
+    const canvas = $('af1GameCanvas');
+    if (value && !mapView) mapView = AF1Graphics.createMap($('af1MapCanvas'));
+    mapActive = value;
+    $('af1MapCanvas').hidden = !value;
+    canvas.hidden = value;
+    $('viewAf1Game').classList.toggle('af1-map-mode', value);
+    if (value) {
+      $('af1GameOverviewDots').replaceChildren();
+      $('af1GameTagP0').classList.add('hidden');
+    }
+    resizeThree();
+    lastDraw = 0;
+  }
+  function initRaceDisplay() {
+    try {
+      initThreeWorld();
+      if (!renderer || !scene || !camera) throw new Error('无法初始化赛场');
+      const canvas = renderer.domElement;
+      canvas.addEventListener('webglcontextlost', e => {
+        e.preventDefault();
+        glUnavailable=true; refreshDisplayChoice(); useMap(true);
+      });
+      canvas.addEventListener('webglcontextrestored', () => {
+        glUnavailable=false; refreshDisplayChoice(); useMap(preferMap);
+        if (!mapActive && state.viewMode === 'race') rebuildTrackForRound(state.round);
+      });
+    } catch (err) {
+      console.warn('[AF1Game] 切换到战术图',err);
+      if (renderer) renderer.dispose();
+      renderer = scene = camera = circuitDynamicGroup = null;
+      craftMeshes.clear();
+      glUnavailable=true; refreshDisplayChoice(); useMap(true);
+    }
+  }
 
   function detectWebGLSupport() {
     try {
@@ -4642,11 +4738,15 @@
   }
 
   function mainLoop(now) {
-    if (!isActive || !renderer) {
+    if (!isActive) {
       state.rafId = null;
       return;
     }
     state.rafId = requestAnimationFrame(mainLoop);
+    if (document.hidden || (state.viewMode === 'lobby' && lobbyAx07Viewer)) {
+      state.lastTs = now;
+      return;
+    }
     const dt = Math.min(0.05, Math.max(0, (now - state.lastTs) / 1000));
     state.lastTs = now;
 
@@ -4659,7 +4759,22 @@
       const baseSpd = Math.max(0.01, state.simSpeed || 1);
       updateSimulation(dt * (dirScale / baseSpd));
     }
-    update3DScene(dt, now);
+    const p0Hum = state.pilots.find(x => x.id === 'p0');
+    const humOn = state.viewMode === 'race' && state.phase === 'racing' && !state.paused && p0Hum && !p0Hum.dnf && !p0Hum.finished;
+    AudioFX.updateMotorHum(humOn, p0Hum ? p0Hum.speedKmh : 0, p0Hum && p0Hum.wakeState === 'slipstream', p0Hum && (p0Hum.launchBoostTimer || 0) > 0);
+
+    const hd = !!window.AF1Director?.isHdMode?.();
+    const gap = mapActive ? 50 : (!hd && AF1Graphics.light() ? 32 : 0);
+    if (now - lastDraw >= gap) {
+      const drawDt = lastDraw ? Math.min(0.1, (now-lastDraw)/1000) : dt;
+      lastDraw = now;
+      if (mapActive) {
+        if (state.viewMode === 'race') mapView.draw(getCurrentCircuit(), state.pilots);
+      } else if (renderer) {
+        if (quality.sample(now, hd)) resizeThree();
+        update3DScene(drawDt, now);
+      }
+    }
 
     if (state.viewMode === 'race') {
       state.uiAccum += dt;
@@ -4690,7 +4805,7 @@
       rollbackFailedMount(rootEl, msg);
       return false;
     }
-    if (isMounted && renderer) {
+    if (isMounted) {
       clearWebGLFallback();
       resume();
       return true;
@@ -4699,25 +4814,15 @@
     // 1. 先载入玩家存档（确保即使 3D 失败也保留既有存档）
     loadPersistentState();
 
-    // 2. WebGL 能力预检
+    // Keep the race scene and track assets out of the garage's initial load.
     const glCheck = detectWebGLSupport();
+    glUnavailable = !glCheck.ok;
+    $('af1ModeMap').onclick = () => { preferMap = true; refreshDisplayChoice(); };
+    $('af1ModeGL').onclick = () => { preferMap = false; refreshDisplayChoice(); };
+    refreshDisplayChoice();
     if (!glCheck.ok) {
-      console.warn('[AF1Game] WebGL 不可用：', glCheck.reason);
-      rollbackFailedMount(rootEl, glCheck.reason);
-      return false;
-    }
-
-    // 3. 事务性初始化 Three.js：成功前绝不标记 isMounted / isActive
-    try {
-      initThreeWorld();
-      if (!renderer || !scene || !camera) {
-        throw new Error('Three.js WebGLRenderer 未成功创建');
-      }
-    } catch (err) {
-      const msg = (err && err.message) ? err.message : 'THREE.WebGLRenderer: Error creating WebGL context';
-      console.error('[AF1Game] 3D 初始化失败，已回滚状态：', err);
-      rollbackFailedMount(rootEl, msg);
-      return false;
+      try { useMap(true); }
+      catch (err) { rollbackFailedMount(rootEl, err.message); return false; }
     }
 
     clearWebGLFallback();
@@ -4728,7 +4833,7 @@
 
     if (!globalListenersBound) {
       globalListenersBound = true;
-      window.addEventListener('resize', () => { if (isActive && renderer) resizeThree(); });
+      window.addEventListener('resize', () => { if (isActive) resizeThree(); });
       window.addEventListener('pagehide', () => { if (isMounted) savePersistentState(state.viewMode === 'race' && state.phase === 'racing'); });
       window.addEventListener('beforeunload', () => { if (isMounted) savePersistentState(state.viewMode === 'race' && state.phase === 'racing'); });
       document.addEventListener('visibilitychange', () => {
@@ -4744,6 +4849,8 @@
     }
 
     if (pendingRestoredRace) {
+      if (typeof pendingRestoredRace.preferMap === 'boolean' && !AF1Graphics.lowData()) preferMap = pendingRestoredRace.preferMap;
+      refreshDisplayChoice();
       setViewMode('race');
       restoreActiveRaceSnapshot(pendingRestoredRace);
       pendingRestoredRace = null;
@@ -4762,6 +4869,7 @@
           defaultYaw: -0.62,
           defaultPitch: 0.44,
           defaultZoom: 1.0,
+          staticOnly: glUnavailable,
           syncStorage: false
         });
         if (lobbyAx07Viewer) {
@@ -4781,6 +4889,7 @@
   function pause() {
     if (!isMounted) return;
     isActive = false;
+    if (lobbyAx07Viewer) lobbyAx07Viewer.pause();
     setViewportLock(false);
     if (state.rafId) {
       cancelAnimationFrame(state.rafId);
@@ -4802,7 +4911,7 @@
     isActive = true;
     setViewportLock(true);
     state.lastTs = performance.now();
-    if (lobbyAx07Viewer && typeof lobbyAx07Viewer.resume === 'function') {
+    if (state.viewMode === 'lobby' && lobbyAx07Viewer && typeof lobbyAx07Viewer.resume === 'function') {
       lobbyAx07Viewer.resume();
     }
     if (state.rafId) cancelAnimationFrame(state.rafId);
@@ -4909,8 +5018,8 @@
     getDirectorCamera,
     setDirectorCamera,
     resetDirectorCamera,
-    getCanvas: () => (renderer ? renderer.domElement : null),
-    renderOnce: () => { if (renderer && scene && camera) renderer.render(scene, camera); },
+    getCanvas: () => state.viewMode === 'lobby' ? lobbyAx07Viewer?.getCanvas?.() || null : mapActive ? mapView.canvas : (renderer ? renderer.domElement : null),
+    renderOnce: () => { if (state.viewMode === 'lobby') return; if (mapActive) mapView.draw(getCurrentCircuit(),state.pilots); else if (renderer && scene && camera) renderer.render(scene, camera); },
     mount,
     init: mount,
     pause,
@@ -4926,6 +5035,6 @@
     resetSave: resetPersistentState,
     detectWebGLSupport,
     getLastError: () => lastMountError,
-    getState: () => ({ viewMode: state.viewMode, round: state.round, coins: state.coins, mounted: isMounted, active: isActive, lastError: lastMountError })
+    getState: () => ({ graphics: mapActive ? '2d' : 'webgl', viewMode: state.viewMode, round: state.round, coins: state.coins, mounted: isMounted, active: isActive, lastError: lastMountError })
   };
 })();
