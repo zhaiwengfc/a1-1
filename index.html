@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+  <meta name="af1-version" content="v173">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AF1 · Aerial Formula 1 | 低空信息站 · 空中商城 · AF1 游戏</title>
@@ -1293,7 +1294,7 @@
       pointer-events: none;
     }
   </style>
-  <link rel="stylesheet" href="./af1-game.css">
+  <link rel="stylesheet" href="./af1-game.css?v=173">
   <style id="af1-game-host-layout">
     @media (min-width: 1024px) {
       body.af1-game-active main {
@@ -1319,7 +1320,7 @@
       left: 20px;
     }
   </style>
-  <script src="./af1-graphics.js" defer></script>
+  <script src="./af1-graphics.js?v=173" defer></script>
   <script src="./three.min.js" defer></script>
   <script src="./ax07-viewer.js" defer></script>
   <script src="./af1-auth.js" defer></script>
@@ -1923,9 +1924,35 @@
       <div id="af1GameCenterCol" class="col-span-5 arcade-card p-3 flex flex-col gap-2.5 h-full min-h-0 overflow-hidden">
         <div id="af1GameCanvasWrap" class="relative flex-1 min-h-0 w-full rounded-[16px] overflow-hidden border border-[#F1F5F9] bg-white cursor-grab active:cursor-grabbing">
           <div id="af1TouchCamera" role="group" aria-label="比赛镜头">
-            <button type="button" id="af1CamSwitch">切换跟拍</button>
-            <button type="button" id="af1CamFar" aria-label="拉远镜头">−</button>
-            <button type="button" id="af1CamNear" aria-label="拉近镜头">＋</button>
+            <button id="af1ViewA" data-view="A" type="button" aria-label="A 全局俯视">A 全局</button>
+            <button id="af1ViewB" data-view="B" type="button" aria-label="B 赛况">B 赛况</button>
+            <button id="af1ViewC" data-view="C" type="button" aria-label="C 高清特写">C 特写</button>
+            <button id="af1CamSwitch" type="button">驾驶舱</button>
+          </div>
+          <div id="af1DetailState" role="status" hidden></div>
+          <div id="af1Canopy" hidden aria-hidden="true">
+            <svg viewBox="0 0 500 480" preserveAspectRatio="none" width="100%" height="100%">
+              <defs>
+                <linearGradient id="afMetal" x2="0" y2="1"><stop stop-color="#566379"/><stop offset=".12" stop-color="#253347"/><stop offset=".3" stop-color="#121d2c"/><stop offset="1" stop-color="#080f1d"/></linearGradient>
+                <linearGradient id="afGlass" x2="0" y2="1"><stop stop-color="#336695" stop-opacity=".43"/><stop offset=".32" stop-color="#7ad0f9" stop-opacity=".04"/><stop offset=".7" stop-color="#6bbcf0" stop-opacity=".02"/><stop offset="1" stop-color="#183354" stop-opacity=".55"/></linearGradient>
+                <g id="afBeam">
+                  <path d="M0 109 Q18 299 85 399 L0 441Z" fill="url(#afMetal)" stroke="#101929" stroke-width="5"/>
+                  <path d="M1 123 Q21 296 88 399" fill="none" stroke="#8ea5bd" stroke-width="3"/>
+                  <path d="M10 260 28 325 22 326 6 270Z" fill="#ddfd3e"/>
+                  <path d="M0 28 L87 0 H0Z" fill="#131e30"/>
+                  <path d="M0 48 L82 0" fill="none" stroke="#26364d" stroke-width="6"/>
+                </g>
+              </defs>
+              <rect width="500" height="480" fill="url(#afGlass)"/>
+              <use href="#afBeam"/><use href="#afBeam" transform="translate(500 0)scale(-1 1)"/>
+              <path d="M0 368 92 397 132 375H368L408 397 500 368V480H0Z" fill="url(#afMetal)" stroke="#566577" stroke-width="4"/>
+              <path d="M0 382 116 423 150 389H350L384 423 500 382" stroke="#6e829a" stroke-width="2" fill="none"/>
+              <path d="M158 390 H342 L379 454H121Z" fill="#071629" stroke="#34445d" stroke-width="3"/>
+              <path d="M14 390 99 420 M401 420 486 390" stroke="#d0fe42" stroke-width="3"/>
+            </svg>
+            <div id="af1Bearing"></div>
+            <div id="af1Sight"><i></i></div>
+            <div class="af1FlightPanel"><span><b id="af1HudSpeed">0</b> km/h</span><span id="af1HudCell">100%</span></div>
           </div>
           <canvas id="af1MapCanvas" aria-label="比赛实时战术图" hidden></canvas>
           <canvas id="af1GameCanvas" class="w-full h-full block"></canvas>
@@ -9937,7 +9964,7 @@
       if (scriptsInFlight.has(file)) return scriptsInFlight.get(file);
       const request = new Promise((resolve,reject) => {
         const script = document.createElement('script');
-        script.src = './' + file + '.js';
+        script.src = './' + file + '.js' + (['af1-game','af1-motion'].includes(file) ? '?v=173' : '');
         script.async = false;
         script.onload = () => window[symbol] ? resolve() : reject(Error(file));
         script.onerror = () => {script.remove();reject(Error(file));};
@@ -9947,6 +9974,8 @@
       return request;
     }
     let enterAttempt = 0;
+    let entryRoute = new URLSearchParams(location.search).get('af1');
+
     async function enterGarage() {
       const attempt = ++enterAttempt;
       const boot = document.getElementById('af1Boot');
@@ -9955,12 +9984,19 @@
       retry.hidden = true;
       retry.onclick = enterGarage;
       try {
-        await Promise.all([loadGameModule('af1-asset-engine','AF1AssetEngine'),
+        await Promise.all([loadGameModule('af1-motion','AF1Motion'),loadGameModule('af1-asset-engine','AF1AssetEngine'),
           loadGameModule('af1-craft-3d','AF1Craft3D'),loadGameModule('ax07-auto-lod','AF1AutoLOD'),
           loadGameModule('af1-game','AF1Game')]);
         if (attempt !== enterAttempt || state.activeModule !== 'af1-game') return;
         boot.hidden = true;
-        if (window.AF1Game.mount()) window.AF1Game.syncSoundState(window.soundEnabled);
+        if (window.AF1Game.mount()) {
+          window.AF1Game.syncSoundState(window.soundEnabled);
+          if (entryRoute) {
+            const route = entryRoute;
+            entryRoute = null;
+            window.AF1Game.openEntry(route);
+          }
+        }
       } catch(e) {
         if (attempt !== enterAttempt) return;
         boot.hidden = false;

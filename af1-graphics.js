@@ -52,8 +52,8 @@
       g.setTransform(pr, 0, 0, pr, 0, 0);
       // The desktop HUD covers both sides of the full-width scene.
       const desktop = matchMedia('(min-width:1024px)').matches;
-      offset = desktop ? w * 0.25 : 0;
-      span = desktop ? w * 5 / 12 : w;
+      offset = desktop ? w * .23 : 0;
+      span = desktop ? w * .54 : w;
       top = 49;
       path = null;
     }
@@ -95,6 +95,12 @@
       g.fillStyle=color; g.fill();
       g.lineWidth=1.6; g.strokeStyle=border; g.stroke();
     }
+    function mapPosition(p) {
+      const t=((p.progress%1+1)%1)*480,i=Math.min(479,Math.floor(t));
+      const a=project(points[i]),b=project(points[i+1]),dx=b[0]-a[0],dy=b[1]-a[1];
+      const side=Math.max(-5,Math.min(5,p.laneOffset*.43))/(Math.hypot(dx,dy)||1);
+      return [a[0]+dx*(t-i)-dy*side,a[1]+dy*(t-i)+dx*side];
+    }
     function draw(circuit, pilots) {
       if (!w) resize();
       if (!path || circuit.id !== circuitId) route(circuit);
@@ -116,8 +122,7 @@
       for (const pilot of pilots) {
         if (pilot.isPlayer) { player=pilot; continue; }
         if (pilot.dnf || pilot.inPit) continue;
-        const idx=Math.round(((pilot.progress % 1 + 1)%1)*480);
-        dot(...project(points[idx]),4,pilot.color,'#fff');
+        dot(...mapPosition(pilot),4,pilot.color,'#fff');
       }
       if (!player) return;
       let position = points[Math.round(((player.progress % 1 + 1)%1)*480)];
@@ -128,7 +133,7 @@
           phase==='approach' || i===2 ? player.pitSubProgress : 1;
         position = pit[i][Math.round(Math.max(0, Math.min(1,u||0))*(pit[i].length-1))];
       }
-      const [x,y]=project(position);
+      const [x,y]=player.inPit?project(position):mapPosition(player);
       dot(x,y,8,'#facc15','#17283b');
       dot(x,y,2,'#17283b','#17283b');
       g.textAlign='center';g.font='bold 12px sans-serif';g.fillStyle='#13283c';

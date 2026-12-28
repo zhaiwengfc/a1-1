@@ -1,0 +1,111 @@
+<!doctype html><html lang="zh-CN"><head>
+  <meta name="af1-version" content="v173">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AF1 空中方程式 · 游隼出战</title>
+<style id="entryCSS">
+body.af-entry{background:#eaf0f5;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+#afGo,#afGo *{box-sizing:border-box}#afGo .hero{background:#ebf0f4}#afGo{display:block}
+#afGo{color:#111d35;width:min(100%,540px);margin:auto;padding:0 18px max(24px,env(safe-area-inset-bottom));line-height:1.45}
+#afGo [hidden],body.af-entry>main,body.af-entry>.demo-head{display:none!important}
+#afGo button,#afGo a{font:inherit;cursor:pointer;color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent}
+#afGo button{border:0;background:none;padding:0}
+#afGo .afTop{height:62px;display:flex;align-items:center;gap:10px;font-size:15px;font-weight:900;border-bottom:1px solid #cdd7e3}
+#afGo .mark {background:#15203b;color:#ffe31d;font:italic 1000 27px/32px Arial;letter-spacing:-2px;transform:skew(-9deg);padding:0 10px 0 7px}
+#afGo .small{margin-left:auto;font:bold 11px/1.4 monospace;letter-spacing:1px;color:#465874}
+#afGo h1{font-size:clamp(35px,10.5vw,52px);letter-spacing:-2px;margin:19px 0 3px;line-height:1.15;font-weight:950}
+#afGo em{font:italic 1000 1em/1 Arial;letter-spacing:-.055em}
+#afGo .sub{font-size:13px;font-weight:600;color:#536381;margin:7px 0}
+#afGo .hero{height:auto;position:relative;border-radius:18px;width:100%;display:block;max-height:min(32svh,290px);object-fit:contain}
+#afGo .card{border-radius:22px;background:white;box-shadow:0 8px 20px #1934560c;padding:16px;margin-top:12px}
+#afGo h2{font-size:16px;font-weight:850;margin:0;display:flex;align-items:center}
+#afGo .tracks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:12px 0}
+#afGo .tracks button{min-height:77px;font-size:12px;border:1px solid #dce3ec;border-radius:13px;font-weight:700}
+#afGo .tracks .af1-circuit-base{stroke:currentColor}#afGo .af1-circuit-neon-trace{display:none}#afGo .hero{height:auto}
+#afGo .tracks svg{display:block;width:47px;height:37px;margin:0 auto 4px;color:#1c70d9}
+#afGo .tracks button[aria-pressed=true]{background:#182640;color:white;border-color:#182640}
+#afGo .tracks button[aria-pressed=true] svg{color:#ffe424}
+#afGo .cta,#afGo .side{display:flex;align-items:center;justify-content:space-between;padding:0 18px;width:100%;background:#ffdf31;font-weight:850;height:54px;border-radius:14px}
+#afGo .cta span:last-child{font:26px Arial}
+#afGo .links{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0}
+#afGo .side{padding:0 13px;background:#162442;color:#fff;font-size:14px;height:64px;justify-content:center;flex-direction:column}
+#afGo .side small{font:bold 10px Arial;color:#dcff39;letter-spacing:1px;margin-bottom:3px}
+#afGo .side:last-child{background:white;color:#152542}
+#afGo .side:last-child small{color:#4575aa}
+#afGo .story{display:flex;align-items:center;gap:10px;font-size:13px;padding:9px 0}
+#afGo .story b{white-space:nowrap}
+#afGo .story span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#afGo .nav{display:flex;align-items:center;justify-content:space-between;margin:16px 0;font-weight:800}
+#afGo #bayBox{width:100%;height:min(49svh,488px);min-height:256px;background:#dae5ef;position:relative;overflow:hidden;border-radius:20px}
+#afGo canvas,#afGo video{width:100%;height:100%;display:block;touch-action:pan-y}
+#afGo .bar{display:flex;gap:4px;align-items:center;justify-content:space-between;font-size:14px;margin:6px 0;font-variant-numeric:tabular-nums}
+#afGo #baySeek{width:100%;accent-color:#172844;height:36px;cursor:pointer}
+#afGo .bar button{padding:9px 8px;border-radius:12px;background:#e8eef6;font-size:13px;font-weight:750;min-height:40px}
+#afGo .bar #bayPlay{background:#ffe22e}
+#afGo .bar button[aria-pressed=true]{background:#152442;color:white}
+#afGo #bayInfo{position:absolute;inset:0;display:grid;place-items:center;padding:16px;text-align:center;font-size:14px}
+@media(max-height:680px){#afGo .afTop{height:48px}#afGo h1{margin-top:11px;font-size:31px}#afGo .hero{max-height:26svh}#afGo .card{padding:11px}#afGo .side{height:53px}}
+@media(min-width:800px) and (min-height:600px){#afGo{width:min(90%,980px)}#afGo #launch{display:grid;grid-template-columns:1.14fr 1fr;gap:32px;align-items:center;min-height:70vh}#afGo .hero{max-height:365px}#afGo #inspection{max-width:650px;margin:auto}}
+</style></head>
+<body class="af-entry">
+<section id="afGo">
+<div class="afTop"><b class="mark">AF1</b> 空中方程式 <span class="small">AERIAL FORMULA 1</span></div>
+<div id="launch">
+<div><h1><em>AX-07R</em> 游隼</h1><p class="sub">滚轮或按钮切换三档镜头，轻点画面进入驾驶舱。</p>
+<img alt="离子绿涂装 AX-07R 游隼" class="hero" width="1280" height="841" src="./game-assets/ax07/cards/full.webp"></div>
+<div><div class="card"><h2>选择赛道 <span class="small">12 架赛机同场</span></h2>
+<div class="tracks" role="group" aria-label="选择赛道"><button data-course="sh_bund"><svg class="af1-circuit-svg w-12 h-10 overflow-visible" viewBox="0 0 60 48" fill="none" aria-hidden="true"><path class="af1-circuit-base" d="M12 38 L11 10 C18 6 42 6 49 10 L48 34 C46 40 36 41 24 41 Z" stroke="#0D9488" stroke-width="3.2" stroke-linejoin="round"/><path class="af1-circuit-neon-trace" pathLength="100" d="M12 38 L11 10 C18 6 42 6 49 10 L48 34 C46 40 36 41 24 41 Z" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="38" r="2.8" fill="#1D1D1F"/></svg>上海滨江</button><button data-course="sz_bay"><svg class="af1-circuit-svg w-12 h-10 overflow-visible" viewBox="0 0 60 48" fill="none" aria-hidden="true"><path class="af1-circuit-base" d="M14 38 L12 18 C12 9 22 6 32 7 C44 8 50 14 48 22 C46 27 38 26 42 32 C46 37 42 41 30 41 Z" stroke="#0284C7" stroke-width="3.2" stroke-linejoin="round"/><path class="af1-circuit-neon-trace" pathLength="100" d="M14 38 L12 18 C12 9 22 6 32 7 C44 8 50 14 48 22 C46 27 38 26 42 32 C46 37 42 41 30 41 Z" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="14" cy="38" r="2.8" fill="#1D1D1F"/></svg>深圳湾</button><button data-course="cq_8d"><svg class="af1-circuit-svg w-12 h-10 overflow-visible" viewBox="0 0 60 48" fill="none" aria-hidden="true"><path class="af1-circuit-base" d="M14 38 L10 24 L22 18 L12 8 C24 6 38 6 48 14 L34 24 L50 32 L44 41 L26 41 Z" stroke="#4F46E5" stroke-width="3.2" stroke-linejoin="round"/><path class="af1-circuit-neon-trace" pathLength="100" d="M14 38 L10 24 L22 18 L12 8 C24 6 38 6 48 14 L34 24 L50 32 L44 41 L26 41 Z" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="14" cy="38" r="2.8" fill="#1D1D1F"/></svg>重庆8D</button><button data-course="zh_coast"><svg class="af1-circuit-svg w-12 h-10 overflow-visible" viewBox="0 0 60 48" fill="none" aria-hidden="true"><path class="af1-circuit-base" d="M14 38 L12 22 L20 15 L16 8 C28 6 42 9 48 16 L38 24 L50 33 L44 41 L26 41 Z" stroke="#2563EB" stroke-width="3.2" stroke-linejoin="round"/><path class="af1-circuit-neon-trace" pathLength="100" d="M14 38 L12 22 L20 15 L16 8 C28 6 42 9 48 16 L38 24 L50 33 L44 41 L26 41 Z" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="14" cy="38" r="2.8" fill="#1D1D1F"/></svg>珠海金湾</button></div>
+<a id="startRun" class="cta" href="index.html?af1=sh_bund#game"><span>上海滨江 · 准备比赛</span><span>→</span></a></div>
+<div class="links"><button class="side" id="bayOpen"><small>BAY 07</small>体验换电</button>
+<a class="side" id="openCraft" href="index.html?af1=ax07#game"><small>AX-07R</small>拆解赛机</a></div>
+<a class="story" id="newsLink" href="index.html#article=a1-newsroom-20261228-0800"><b>AF1 新闻部</b><span>QT2000 进入倾转过渡试飞：选电池，为什么要先看降落？</span>›</a>
+</div></div>
+<div id="inspection" hidden>
+<div class="nav"><button id="bayBack">‹ 返回</button><span>Bay 07 · 进站换电</span><button id="bayRace">去比赛 ›</button></div>
+<div id="bayBox"><span id="bayInfo">正在准备维修站…</span></div>
+<div id="bayTools" class="card" hidden>
+<div class="bar"><b id="bayPhase">进近</b><span id="bayRead"></span></div>
+<input aria-label="换电进度" id="baySeek" type="range" min="0" max="8" step=".01" value="0">
+<div class="bar"><button id="bayPlay">暂停</button><button id="bayStep">换电中段</button><button id="bayCut" aria-pressed="false">看升降台</button><button id="baySpeed">0.5×</button></div>
+</div><p id="bayHint" class="sub">前两秒可看转向入位，拖动进度条可回放。演示含排队悬停，比赛按实际放飞顺序离站。</p>
+</div></section>
+<script>
+(()=>{
+const el=id=>document.getElementById(id),params=new URLSearchParams(location.search);
+const buttons=[...document.querySelectorAll('#afGo [data-course]')];
+const launch=el('launch'),inspection=el('inspection'),link=el('startRun');
+let track,view,task;
+function choose(b){
+ track=b.dataset.course;
+ buttons.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+ link.href='index.html?af1='+track+'#game';
+ link.firstElementChild.textContent=b.textContent.trim()+' · 准备比赛';
+}
+buttons.forEach(b=>b.onclick=()=>choose(b));
+choose(buttons.find(b=>b.dataset.course===params.get('track'))||buttons[0]);
+const a=params.get('article');
+if(a&&/^[a-zA-Z0-9_-]{1,110}$/.test(a)){
+ el('newsLink').href='index.html#article='+a;
+ el('newsLink').querySelector('span').textContent='阅读视频相关报道';
+}
+function closeBay(){
+ view?.pause();launch.hidden=false;inspection.hidden=true;window.scrollTo(0,0);
+}
+el('bayBack').onclick=closeBay;
+el('bayRace').onclick=()=>{closeBay();link.click()};
+async function prepare(){
+ if(!window.AF1Bay){
+  for(const src of ['three.min','af1-graphics','af1-asset-engine','ax07-auto-lod','af1-motion','af1-bay-demo']){
+   await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='./'+src+'.js'+(['af1-graphics','af1-bay-demo','af1-motion'].includes(src)?'?v=173':'');s.onload=resolve;s.onerror=reject;document.head.append(s)});
+  }
+ }
+ return AF1Bay();
+}
+el('bayOpen').onclick=async()=>{
+ launch.hidden=true;inspection.hidden=false;window.scrollTo(0,0);
+ try{view=await(task??=prepare());if(!inspection.hidden)view.start();}
+ catch(e){console.warn(e);el('bayInfo').hidden=false;el('bayInfo').textContent='当前环境无法加载 3D 展示。可返回体验 2D 战术图。';el('bayHint').hidden=true;}
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)view?.suspend?.()});
+if(params.get('view')==='bay')el('bayOpen').click();
+})();
+</script></body></html>

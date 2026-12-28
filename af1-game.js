@@ -24,7 +24,7 @@
   const TRACK_ALT_BASE = 122;
   const CRAFT_WORLD_SCALE = 0.34;
   const BAY07_GLB_URL = './game-assets/pit/AF1-Bay07.glb';
-  const BAY07_DISTANT_GLB_URL = './game-assets/pit/AF1-Bay07-Distant.glb';
+  const BAY07_DISTANT_GLB_URL = './game-assets/pit/AF1-Bay07-Distant.glb?v=173';
   const OPEN_TRACK_BASE_URL = './game-assets/tracks/';
   const CRAFT_GEAR_OFFSET = 0.21; // 固定接地基准（AX-07R Full min.y=-0.6095 × 0.34 ≈ 0.2072）
   let bay07TemplatePromise = null;
@@ -71,6 +71,15 @@
       fetch(jsonUrl, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null))
     ]).then(([glb, data]) => {
       if (!glb || !data || !data.routes || !Array.isArray(data.bays)) return null;
+      const scale=([x,y,z])=>[x*PLAN_SCALE,y,z*PLAN_SCALE];
+      // Data is cached after conversion. Never transform a cached curve twice.
+      for(const key of ['main','entry','exit']) data.routes[key]=data.routes[key].map(scale);
+      data.hub=scale(data.hub);
+      for(const b of data.bays) {
+        b.position=scale(b.position);
+        b.approach=b.approach.map(scale);
+        b.clear=b.clear.map(scale);
+      }
       return { glb, data };
     }).catch((err) => {
       console.warn('[AF1Game] Open Circuit 04 赛道资产加载失败，保留程序化赛道：', circuitId, err);
@@ -175,6 +184,7 @@
           elbow,
           wrist,
           tool,
+          toolRestY: tool ? tool.rotation.y : 0,
           shoulderRestX: shoulder ? shoulder.rotation.x : 0,
           elbowRestX: elbow ? elbow.rotation.x : 0,
           wristRestX: wrist ? wrist.rotation.x : 0
@@ -186,9 +196,7 @@
         model,
         arms,
         lift,
-        liftRestY: lift ? lift.position.y : 2.75,
-        liftLoweredY: 2.20,
-        armBlend: 0,
+
         sigRedMats,
         sigYellowMats,
         sigGreenMats,
@@ -234,150 +242,11 @@
     }
   }
 
-  // 主画面维修阶段电影级运镜状态（无额外画中画、不强制切视角，专注提升主赛场跟随质量）
-  const pitCamSmoothFwd = new THREE.Vector3(0, 0, 1);
-  let pitCamSmoothFwdInit = false;
-  let pitCamLastPhase = '';
-  let pitCamPhaseElapsed = 0;
-
-  function computeMainPitFollowCamera(playerPilot, dt, d) {
-    const { pos, tan } = getPilot3DTransform(playerPilot);
-    const fwd = tan.clone().normalize();
-
-    // 维护稳定的水平前向基准，彻底消除垂直下潜/垂降时的万向节抖动与视角翻转
-    const horizFwd = new THREE.Vector3(fwd.x, 0, fwd.z);
-    if (horizFwd.lengthSq() > 0.015) {
-      horizFwd.normalize();
-      if (!pitCamSmoothFwdInit) {
-        pitCamSmoothFwd.copy(horizFwd);
-        pitCamSmoothFwdInit = true;
-      } else {
-        pitCamSmoothFwd.lerp(horizFwd, 1 - Math.exp(-5.5 * dt)).normalize();
-      }
-    } else if (!pitCamSmoothFwdInit) {
-      pitCamSmoothFwd.set(0, 0, 1);
-      pitCamSmoothFwdInit = true;
-    }
-
-    const phase = playerPilot.pitPhase || 'entry';
-    if (phase !== pitCamLastPhase) {
-      pitCamLastPhase = phase;
-      pitCamPhaseElapsed = 0;
-    } else {
-      pitCamPhaseElapsed += dt;
-    }
-
-    const side = new THREE.Vector3().crossVectors(pitCamSmoothFwd, worldUp);
-    if (side.lengthSq() < 1e-4) side.set(1, 0, 0);
-    side.normalize();
-
-    const bayRig = pitBayRigs.get(playerPilot.id);
-    const bayTop = (bayRig && bayRig.bayTopPos) ? bayRig.bayTopPos : pos;
-    const hub = pitHubCenter || pos;
-    const outDir = new THREE.Vector3(bayTop.x - hub.x, 0, bayTop.z - hub.z);
-    if (outDir.lengthSq() < 1e-4) outDir.set(1, 0, 0);
-    outDir.normalize();
-    const bayRight = new THREE.Vector3().crossVectors(worldUp, outDir).normalize();
-
-    // 保留玩家滚轮缩放手感（d ∈ [0, 42] 映射为柔和的景别系数）
-    const zoomScale = 0.78 + (Math.max(0, Math.min(42, d)) / 42) * 0.58;
-    const vertness = Math.min(1, Math.abs(fwd.y));
-
-    const camPos = new THREE.Vector3();
-    const lookPos = pos.clone();
-    let fov = 50;
-    let posRate = 5.2;
-    let lookRate = 8.5;
-
-    if (phase === 'entry') {
-      // 阶段 1：高架分岔水平进站 → 90° 弯折 → 垂直中心井下行
-      const backDist = (10.5 + vertness * 5.2) * zoomScale;
-      const sideShift = (3.0 + vertness * 5.6) * zoomScale;
-      const upShift = (3.8 + vertness * 6.0) * zoomScale;
-      camPos.copy(pos)
-        .addScaledVector(pitCamSmoothFwd, -backDist)
-        .addScaledVector(side, sideShift)
-        .add(new THREE.Vector3(0, upShift, 0));
-      lookPos.copy(pos).addScaledVector(fwd, 5.5);
-      fov = 52 - vertness * 3;
-      posRate = 5.8;
-      lookRate = 9.5;
-    } else if (phase === 'approach') {
-      // 阶段 2：中心分流口 → 等距曲线对准 Bay 07 降落
-      const t = Math.max(0, Math.min(1, playerPilot.pitSubProgress || 0));
-      const ease = t * t * (3 - 2 * t);
-      const rOut = (11.5 - ease * 1.4) * zoomScale;
-      const rSide = (9.2 - ease * 1.6) * zoomScale;
-      const hUp = (7.2 - ease * 2.4) * zoomScale;
-      camPos.copy(bayTop)
-        .addScaledVector(outDir, rOut)
-        .addScaledVector(bayRight, rSide)
-        .add(new THREE.Vector3(0, hUp, 0));
-      lookPos.lerpVectors(pos, bayTop, 0.25 + ease * 0.45);
-      lookPos.y += 0.35;
-      fov = 46;
-      posRate = 4.6;
-      lookRate = 8.2;
-    } else if (phase === 'service') {
-      // 阶段 3：Bay 07 停稳换电作业（四机械臂 + 换电升降台 + 黄灯）
-      const arcAngle = 0.58 - Math.min(1, pitCamPhaseElapsed * 0.22) * 0.96;
-      const r = 10.6 * zoomScale;
-      const radVec = outDir.clone().multiplyScalar(Math.cos(arcAngle))
-        .addScaledVector(bayRight, Math.sin(arcAngle));
-      camPos.copy(bayTop)
-        .addScaledVector(radVec, r)
-        .add(new THREE.Vector3(0, 4.4 * zoomScale, 0));
-      lookPos.copy(bayTop).add(new THREE.Vector3(0, 0.55, 0));
-      fov = 43;
-      posRate = 4.0;
-      lookRate = 7.5;
-    } else if (phase === 'release_wait') {
-      // 阶段 4：换电完毕悬停站顶 + 红灯等待官方放飞许可
-      camPos.copy(bayTop)
-        .addScaledVector(outDir, 11.4 * zoomScale)
-        .addScaledVector(bayRight, -5.0 * zoomScale)
-        .add(new THREE.Vector3(0, 3.6 * zoomScale, 0));
-      lookPos.lerpVectors(pos, hub, 0.14);
-      lookPos.y = pos.y - 0.35;
-      fov = 45;
-      posRate = 4.4;
-      lookRate = 8.0;
-    } else if (phase === 'exit_funnel') {
-      // 阶段 5：绿灯放飞 → 切入中心蓝色下潜出口
-      const t = Math.max(0, Math.min(1, playerPilot.pitSubProgress || 0));
-      camPos.copy(pos)
-        .addScaledVector(outDir, (9.4 - t * 1.5) * zoomScale)
-        .addScaledVector(bayRight, (5.2 - t * 1.8) * zoomScale)
-        .add(new THREE.Vector3(0, (5.8 + t * 1.8) * zoomScale, 0));
-      lookPos.copy(pos).addScaledVector(fwd, 4.2);
-      fov = 49;
-      posRate = 5.4;
-      lookRate = 9.0;
-    } else {
-      // 阶段 6：单弧离站下潜（Y=120 → Y=90）→ 爬升加速汇入主赛道 u=0.03
-      const u = Math.max(0, Math.min(1, playerPilot.pitProgress || 0));
-      const exitBlend = Math.max(0, Math.min(1, (u - 0.65) / 0.35));
-      const backDist = ((10.8 + vertness * 4.0) * zoomScale) * (1 - exitBlend) + Math.max(8, d) * exitBlend;
-      const sideShift = (-4.4 * (1 - exitBlend) * (0.45 + vertness * 0.55)) * zoomScale;
-      const upShift = ((3.4 + vertness * 5.2) * zoomScale) * (1 - exitBlend) + (0.42 + d * 0.21) * exitBlend;
-      camPos.copy(pos)
-        .addScaledVector(pitCamSmoothFwd, -backDist)
-        .addScaledVector(side, sideShift)
-        .add(new THREE.Vector3(0, upShift, 0));
-      lookPos.copy(pos).addScaledVector(fwd, 6.0 + exitBlend * 22.0);
-      fov = 53 + exitBlend * (64 - (d / 42) * 6 - 53);
-      posRate = 6.2 + exitBlend * 3.5;
-      lookRate = 9.5 + exitBlend * 4.0;
-    }
-
-    return {
-      camPos,
-      lookPos,
-      fov,
-      posLerp: 1 - Math.exp(-posRate * dt),
-      lookLerp: 1 - Math.exp(-lookRate * dt)
-    };
-  }
+  // Project asset coordinates once per track. Keep deck heights and aircraft scale unchanged.
+  const PLAN_SCALE=.90;
+  let planCurve=null,planBox=null,gridCurve=null,gridAngle=0;
+  const SHOTS = {A:740,B:32,C:5.25};
+  const legacyShot=h=>h>=340?'A':h<=10?'C':'B';
 
   // 4 条风格迥异的巡回分站立体赛道（按分站自动轮换）
   const CIRCUITS = [
@@ -714,11 +583,8 @@
     phase: 'grid',
     simSpeed: 1,
     paused: false,
-    camMode: 'manager',       // 'manager' (俯瞰高空缩放) | 'race' (驾驶员POV <-> 全管径追尾)
-    camHeight: 96,
-    targetCamHeight: 96,
-    raceCamDist: 6.5,
-    targetRaceCamDist: 6.5,
+    camMode: 'manager',       // 外部三档 / 固定驾驶舱
+    shot: 'B',
     showroomYaw: 0.65,
     showroomZoom: 11.2,
     draggingShowroom: false,
@@ -758,7 +624,7 @@
     fastestLapPilotId: null,
     finishCounter: 0,
     raceElapsed: 0,
-    playerFinishCountdown: -1,
+    brakeAge: -1,
     launchWindowOpen: false,
     launchWindowStartMs: 0,
     launchWindowTimer: null,
@@ -856,14 +722,15 @@
       phase: 'racing',
       simSpeed: state.simSpeed,
       camMode: state.camMode,
-      camHeight: state.targetCamHeight,
-      raceCamDist: state.targetRaceCamDist,
+      shot: state.shot,
       safetyDroneActive: state.safetyDroneActive,
       safetyDroneTimer: state.safetyDroneTimer,
       safetyDroneProgress: state.safetyDroneProgress,
       fastestLapTime: state.fastestLapTime,
       fastestLapPilotId: state.fastestLapPilotId,
       finishCounter: state.finishCounter,
+      brakeAge: state.brakeAge,
+      rivalPilotId: state.rivalPilotId,
       raceElapsed: state.raceElapsed,
       weatherSchedule: state.weatherSchedule,
       preferMap,
@@ -893,9 +760,12 @@
         pitSubProgress: p.pitSubProgress,
         pitDockBlend: p.pitDockBlend,
         pitTimer: p.pitTimer,
+        serviceDuration: p.serviceDuration,
+        liftStart: p.liftStart,
         dnf: p.dnf,
         finished: p.finished,
         finishOrder: p.finishOrder,
+        rollout: p.rollout ? {...p.rollout} : null,
         finishTime: p.finishTime,
         bestLap: p.bestLap,
         trackLimitWarns: p.trackLimitWarns || 0,
@@ -1033,16 +903,16 @@
     state.paused = true;
     state.simSpeed = snap.simSpeed || 1;
     state.camMode = snap.camMode === 'race' ? 'race' : 'manager';
-    state.targetCamHeight = snap.camHeight || 56;
-    state.camHeight = state.targetCamHeight;
-    state.targetRaceCamDist = Number.isFinite(snap.raceCamDist) ? snap.raceCamDist : 14;
-    state.raceCamDist = state.targetRaceCamDist;
+    state.shot = ['A','B','C'].includes(snap.shot) ? snap.shot : legacyShot(snap.camHeight);
+    syncCameraDockButtons();
     state.safetyDroneActive = !!snap.safetyDroneActive;
     state.safetyDroneTimer = snap.safetyDroneTimer || 0;
     state.safetyDroneProgress = snap.safetyDroneProgress || 0;
     state.fastestLapTime = snap.fastestLapTime || 999;
     state.fastestLapPilotId = snap.fastestLapPilotId || null;
     state.finishCounter = snap.finishCounter || 0;
+    state.brakeAge=Number.isFinite(snap.brakeAge)?snap.brakeAge:-1;
+    if(state.pilots.some(p=>!p.isPlayer && p.id===snap.rivalPilotId))state.rivalPilotId=snap.rivalPilotId;
     state.raceElapsed = snap.raceElapsed || 0;
     if (Array.isArray(snap.weatherSchedule) && snap.weatherSchedule.length === 3 &&
         snap.weatherSchedule.every(x => x && Number.isFinite(x.startAt) && ['clear','tailwind','windshear','rain'].includes(x.type))) {
@@ -1081,9 +951,12 @@
         pitSubProgress: sp.pitSubProgress || 0,
         pitDockBlend: sp.pitDockBlend || 0,
         pitTimer: sp.pitTimer,
+        serviceDuration: sp.serviceDuration,
+        liftStart: sp.liftStart,
         dnf: sp.dnf,
         finished: sp.finished,
         finishOrder: sp.finishOrder || 0,
+        rollout: sp.rollout ? {...sp.rollout} : null,
         finishTime: sp.finishTime || 0,
         bestLap: sp.bestLap,
         trackLimitWarns: sp.trackLimitWarns || 0,
@@ -1117,7 +990,6 @@
   let showcaseRig = null, lobbyAx07Viewer = null, showroomBackdropTex = null, showroomBackdropPlane = null, showroomOuterArc = null, showroomPulseRing = null, showroomPulseMat = null;
   const craftMeshes = new Map();
   const pitBayRigs = new Map();
-  const camCurrentPos = new THREE.Vector3(0, 65, 95);
   const camCurrentLook = new THREE.Vector3(-42, 18, 65);
   const tmpVec = new THREE.Vector3();
   const tmpRight = new THREE.Vector3();
@@ -1342,19 +1214,21 @@
     pitBayRigs.clear();
 
     const ctrlPoints = circuit.points.map(([x, y, z]) => new THREE.Vector3(
-      x * TRACK_XZ_SCALE,
+      x * TRACK_XZ_SCALE * PLAN_SCALE,
       TRACK_ALT_BASE + (y - 22) * TRACK_Y_SCALE,
-      z * TRACK_XZ_SCALE
+      z * TRACK_XZ_SCALE * PLAN_SCALE
     ));
     trackCurve = new THREE.CatmullRomCurve3(ctrlPoints, true, 'catmullrom', 0.5);
 
-    circuitDynamicGroup.add(buildCircuitLandmarks(circuit.id));
+    const city=buildCircuitLandmarks(circuit.id);
+    city.scale.x*=PLAN_SCALE;city.scale.z*=PLAN_SCALE;
+    circuitDynamicGroup.add(city);
 
     const proceduralTrackGroup = new THREE.Group();
     proceduralTrackGroup.name = 'AF1_ProceduralTrack_' + circuit.id;
     circuitDynamicGroup.add(proceduralTrackGroup);
 
-    const TRACK_RADIUS = 15.0 * TRACK_XZ_SCALE; // 33.0：等比例放大 2.2 倍比赛空域管桶
+    const TRACK_RADIUS = 15.0 * TRACK_XZ_SCALE * PLAN_SCALE;
     proceduralTrackGroup.add(new THREE.Mesh(
       new THREE.TubeGeometry(trackCurve, 280, TRACK_RADIUS, 24, true),
       new THREE.MeshPhysicalMaterial({
@@ -1484,7 +1358,7 @@
     hubFwd.normalize();
     const hubOut = inwardDir.clone().negate();
 
-    const S = TRACK_XZ_SCALE; // 2.2 倍等比例放大
+    const S = TRACK_XZ_SCALE * PLAN_SCALE;
     const hubY = TRACK_ALT_BASE - 4.0; // 118.0：与升高后的主赛道匹配的高空立体维修枢纽
     const landingRingRadius = 24.5 * S; // 53.9
     const bayRingRadius = 17.5 * S;     // 38.5
@@ -1766,6 +1640,7 @@
     loadOpenTrackBundle(expectedCircuitId).then((bundle) => {
       if (!bundle || !bundle.glb || !bundle.data || builtCircuitId !== expectedCircuitId || !circuitDynamicGroup) return;
       const trackModel = bundle.glb.clone(true);
+      trackModel.scale.set(PLAN_SCALE,1,PLAN_SCALE);
       trackModel.name = 'AF1_OpenCircuit04_' + expectedCircuitId;
       trackModel.traverse((o) => {
         if (o && o.isMesh && o.geometry && o.geometry.attributes && o.geometry.attributes.color && o.material) {
@@ -2004,7 +1879,7 @@
       attachRaceLodToRig(cfg, rig, skin);
     });
     if (window.AF1AutoLOD && typeof window.AF1AutoLOD.preloadRacePack === 'function') {
-      window.AF1AutoLOD.preloadRacePack(AF1Graphics.light() ? null : getLiveryDef(state.activeLivery).id);
+      window.AF1AutoLOD.preloadRacePack(null);
     }
 
     trackGroup.visible = false;
@@ -2021,16 +1896,17 @@
     }
   }
 
-  function attachRaceLodToRig(cfg, rig, skinId) {
+  function attachRaceLodToRig(cfg, rig, skinId, detail=false) {
     if (!rig || !window.AF1AutoLOD || typeof window.AF1AutoLOD.spawnRaceCraft !== 'function') return;
     const resolvedSkin = window.AF1AutoLOD.resolveSkin(skinId);
-    if (rig.lodSkin === resolvedSkin && (rig.lodCtrl || rig.lodLoading)) return;
+    if (rig.lodSkin === resolvedSkin && (rig.lodLoading || (rig.lodCtrl && (!detail||rig.full)))) return;
+    if (rig.lodSkin !== resolvedSkin) { rig.full=false;rig.fullFailed=false; }
     rig.lodSkin = resolvedSkin;
     rig.lodLoading = true;
     const reqSeq = (rig.lodSeq = (rig.lodSeq || 0) + 1);
     window.AF1AutoLOD.spawnRaceCraft({
       skin: resolvedSkin,
-      focus: Boolean(cfg && cfg.isPlayer) && !AF1Graphics.light(),
+      focus: detail,
       forwardZ: true,
       fadeSeconds: 0.25
     }).then((lodCtrl) => {
@@ -2048,8 +1924,11 @@
       }
       rig.model.add(lodCtrl.root);
       rig.lodCtrl = lodCtrl;
+      rig.full = detail;
+      const battery = lodCtrl.root.getObjectByName('Battery');
+      rig.pack = battery ? { node:battery, y:battery.position.y } : null;
     }).catch((err) => {
-      if (rig.lodSeq === reqSeq) rig.lodLoading = false;
+      if (rig.lodSeq === reqSeq) {rig.lodLoading=false; rig.fullFailed=detail;}
       console.warn('[AF1Game] 加载比赛简化 LOD 模型失败，沿用默认赛机模型：', err);
     });
   }
@@ -2166,7 +2045,7 @@
       if (p.pitPhase === 'release_wait') {
         // 维修完毕起飞悬停在自家正方体维修站上方，等待官方放飞许可
         const pos = bayTop.clone();
-        pos.y += 4.2;
+        pos.y += AF1Motion.hover(state.raceElapsed - (p.liftStart ?? state.raceElapsed-1.5));
         const tan = new THREE.Vector3().subVectors(pitHubCenter, bayTop);
         tan.y = 0;
         if (tan.lengthSq() < 1e-4) tan.set(0, 0, 1);
@@ -2176,14 +2055,17 @@
       if (p.pitPhase === 'exit_funnel') {
         // 获得官方放飞许可后，从正方体上方切入中心蓝色圈并俯冲进入蓝色离开隧道
         const t = Math.max(0, Math.min(1, p.pitSubProgress || 0));
+        const flight = AF1Motion.departure(state.raceElapsed - (p.liftStart ?? state.raceElapsed-1.5), t);
         if (bayRig && bayRig.clearCurve) {
-          return { pos: bayRig.clearCurve.getPointAt(t).clone(), tan: bayRig.clearCurve.getTangentAt(t).clone() };
+          const pos=bayRig.clearCurve.getPointAt(flight.u);
+          pos.y += flight.dy;
+          return { pos, tan: bayRig.clearCurve.getTangentAt(flight.u) };
         }
-        const ease = t * t * (3 - 2 * t);
+        const ease = AF1Motion.smooth(flight.u);
         const startHover = bayTop.clone();
         startHover.y += 4.2;
         const pos = new THREE.Vector3().lerpVectors(startHover, exitStart, ease);
-        pos.y += Math.sin(t * Math.PI) * 2.4;
+        pos.y += flight.dy + Math.sin(flight.u * Math.PI) * 2.4;
         const tan = new THREE.Vector3().subVectors(exitStart, startHover);
         if (tan.lengthSq() < 1e-4) tan.set(0, -1, 0);
         tan.normalize();
@@ -2196,7 +2078,7 @@
     const center = trackCurve.getPointAt(safeProg);
     const tan = trackCurve.getTangentAt(safeProg);
     tmpRight.crossVectors(tan, worldUp).normalize();
-    const lateral = (p.laneOffset || 0) * (0.68 * TRACK_XZ_SCALE);
+    const lateral = (p.laneOffset || 0) * (0.68 * TRACK_XZ_SCALE) * PLAN_SCALE;
     const altShift = (p.currentAltVisual - 2) * (2.3 * TRACK_XZ_SCALE);
     const pos = center.clone().addScaledVector(tmpRight, lateral);
     pos.y += altShift;
@@ -2241,7 +2123,7 @@
 
     showroomGroup.visible = false;
     trackGroup.visible = true;
-    const pulse = 0.5 + 0.5 * Math.sin(nowMs * 0.007);
+    const pulse = 0.5 + 0.5 * Math.sin(state.raceElapsed * 7);
 
     state.pilots.forEach(p => {
       const rig = craftMeshes.get(p.id);
@@ -2250,11 +2132,32 @@
       if (!Number.isFinite(pos.x) || !Number.isFinite(pos.y) || !Number.isFinite(pos.z)) return;
 
       rig.root.position.copy(pos);
-      tmpVec.copy(pos).add(tan);
-      rig.model.lookAt(tmpVec);
-      const targetRoll = (!p.dnf && !p.inPit) ? Math.max(-0.48, Math.min(0.48, -(p.laneVel || 0) * 0.045)) : 0;
-      p.rollAngle = (p.rollAngle || 0) + (targetRoll - (p.rollAngle || 0)) * Math.min(1, dt * 8);
-      rig.model.rotateZ(p.rollAngle);
+      // Local aircraft attitude is independent from the camera and pilot physics.
+      const clock=state.raceElapsed+(state.phase==='finished'?Math.max(0,state.brakeAge-RESULT_DELAY):0);
+      const step=p.poseTime==null ? 0 : Math.max(0,clock-p.poseTime);
+      const horizontal=Math.hypot(tan.x,tan.z);
+      let heading = horizontal>.12 ? Math.atan2(tan.x,tan.z) : (p.pose?.heading ?? 0);
+      if (p.inPit && pitHubCenter) {
+        const dock=pitBayRigs.get(p.id)?.bayTopPos;
+        if (dock) {
+          const out=Math.atan2(dock.x-pitHubCenter.x,dock.z-pitHubCenter.z);
+          // Align while descending the vertical shaft, then turn at a fixed handedness.
+          if(p.pitPhase==='entry' && p.pitProgress>=.86) {
+            const incoming=pitEntryCurve.getTangentAt(.86);
+            const from=Math.atan2(incoming.x,incoming.z);
+            const delta=Math.atan2(Math.sin(out-from),Math.cos(out-from));
+            heading=from+delta*AF1Motion.smooth(p.pitProgress,.86,1);
+          } else if(p.pitPhase==='approach') {
+            heading=AF1Motion.approachYaw(out,p.pitSubProgress);
+          } else if(p.pitPhase==='service'||p.pitPhase==='release_wait') {
+            heading=out+Math.PI;
+          }
+        }
+      }
+      p.pose=AF1Motion.attitude(state.phase==='grid'?null:p.pose,heading,p.speedKmh,step,p.inPit||p.dnf);
+      p.poseTime=clock;
+      const slope=p.inPit ? 0 : -Math.atan2(tan.y,horizontal);
+      rig.model.rotation.set(slope+p.pose.pitch,p.pose.heading,p.pose.roll,'YXZ');
 
       const targetBrakeAngle = p.isBraking && !p.dnf && !p.inPit ? 0.85 : 0;
       rig.leftBrake.rotation.y += (-targetBrakeAngle - rig.leftBrake.rotation.y) * Math.min(1, dt * 12);
@@ -2266,7 +2169,7 @@
       }
 
       if (rig.beaconRing) {
-        rig.beaconRing.visible = !p.dnf;
+        rig.beaconRing.visible = !p.dnf && state.camMode==='manager' && state.shot==='B';
         rig.beaconRing.scale.setScalar(1.0 + pulse * 0.16);
         rig.beaconRing.material.opacity = 0.88 - pulse * 0.35;
       }
@@ -2295,12 +2198,12 @@
         const isApproaching = p.inPit && p.pitPhase === 'approach';
         const isServicing = p.inPit && p.pitPhase === 'service';
         const isWaitingRelease = p.inPit && p.pitPhase === 'release_wait';
-        const baseRingY = bayRig.bay07 ? (bayRig.deckLocalY || 2.75) + 0.35 : (bayRig.cubeSize || 10.5) + 1.2;
+        const baseRingY = (bayRig.bay07 || bayRig.distantModel) ? (bayRig.deckLocalY || 2.75) + 0.35 : (bayRig.cubeSize || 10.5) + 1.2;
         bayRig.swapRing.visible = isServicing || isWaitingRelease;
         if (isServicing || isWaitingRelease) {
           const sPulse = 0.88 + pulse * 0.38;
           bayRig.swapRing.scale.setScalar(sPulse);
-          bayRig.swapRing.position.y = baseRingY + pulse * (bayRig.bay07 ? 1.2 : 2.2);
+          bayRig.swapRing.position.y = baseRingY + pulse * (bayRig.bay07 || bayRig.distantModel ? 1.2 : 2.2);
           bayRig.swapRingMat.color.setHex(isWaitingRelease ? 0x38BDF8 : (p.isPlayer ? 0xFACC15 : 0x4ADE80));
           bayRig.swapRingMat.opacity = 0.88 - pulse * 0.36;
           bayRig.padMat.opacity = 1.0;
@@ -2314,23 +2217,8 @@
           const sigMode = isWaitingRelease ? 'red' : (isServicing || isApproaching ? 'yellow' : 'green');
           setBay07Signal(b7, sigMode);
 
-          const targetBlend = isServicing ? 1 : 0;
-          b7.armBlend += (targetBlend - b7.armBlend) * Math.min(1, dt * 4.5);
-          const bl = b7.armBlend;
-          for (let aIdx = 0; aIdx < b7.arms.length; aIdx++) {
-            const arm = b7.arms[aIdx];
-            const workWave = isServicing ? Math.sin(nowMs * 0.0085 + aIdx * 1.4) * 0.065 : 0;
-            if (arm.shoulder) arm.shoulder.rotation.x = arm.shoulderRestX + bl * 0.26 + workWave;
-            if (arm.elbow) arm.elbow.rotation.x = arm.elbowRestX - bl * 0.34 - workWave * 0.7;
-            if (arm.wrist) arm.wrist.rotation.x = arm.wristRestX + bl * 0.16;
-            if (arm.tool && isServicing) arm.tool.rotation.y += dt * 6.8;
-          }
-          if (b7.lift) {
-            const liftTargetY = isServicing
-              ? b7.liftRestY - (b7.liftRestY - b7.liftLoweredY) * (0.5 + 0.5 * Math.sin(nowMs * 0.0045))
-              : b7.liftRestY;
-            b7.lift.position.y += (liftTargetY - b7.lift.position.y) * Math.min(1, dt * 5.0);
-          }
+          const initial=p.serviceDuration || (p.isPlayer ? 2.2 : 2.05+(1-(p.skill||.9))*2.2);
+          AF1Motion.place(b7,rig.pack,isServicing ? 1-p.pitTimer/initial : 0,CRAFT_WORLD_SCALE);
         }
       }
     });
@@ -2366,123 +2254,93 @@
       pitGuideLine.visible = !!(playerPilot && (playerPilot.pitRequested || playerPilot.inPit) && !playerPilot.dnf);
     }
 
-    // 双视角 3D 镜头引擎（+ 进站换电自动低角度特写镜头）
-    let desiredLook = new THREE.Vector3(0, TRACK_ALT_BASE + 8, 24);
-    let desiredCam = new THREE.Vector3(0, TRACK_ALT_BASE + state.camHeight, state.camHeight * 0.62);
-    let desiredFov = 45;
-    let posLerp = Math.min(1, dt * 6.5);
-    let lookLerp = Math.min(1, dt * 8.0);
-    let hideSelfTag = false;
+    const pilotRig = craftMeshes.get('p0');
+    const cockpit = state.camMode==='race';
+    const overview = !cockpit && state.shot==='A';
+    const close = !cockpit && state.shot==='C';
+    const playerInPit = !!playerPilot?.inPit;
 
-    const playerInPit = Boolean(playerPilot && playerPilot.inPit && !playerPilot.dnf && state.viewMode === 'race');
-    if (!playerInPit) {
-      pitCamSmoothFwdInit = false;
-      pitCamLastPhase = '';
-      pitCamPhaseElapsed = 0;
+    const wrap=$('af1GameCanvasWrap');
+    const w=renderer.domElement.clientWidth||1, h=renderer.domElement.clientHeight||1;
+    const wide=matchMedia('(min-width:1024px)').matches && !document.body.classList.contains('af1-dir-clean');
+    const width=wide ? w*.54 : w;
+    const aspect=width/h;
+    const center=.5;
+    if (wrap.dataset.frame!==String(wide)) {
+      wrap.dataset.frame=String(wide);
+      wrap.style.setProperty('--cam-x',center*100+'%');
+      wrap.style.setProperty('--cam-left',wide?'23%':'0%');
+      wrap.style.setProperty('--cam-width',wide?'54%':'100%');
     }
-
-    if (state.camMode === 'race' && playerPilot) {
-      state.raceCamDist += (state.targetRaceCamDist - state.raceCamDist) * Math.min(1, dt * 9.0);
-      const d = Math.max(0, Math.min(42, state.raceCamDist));
-      if (playerInPit) {
-        // 维修阶段主画面优化运镜：6 阶段无抖动跟随（进站垂降、等距降落、Bay 07 作业弧线、红绿灯放飞、单弧回场）
-        const pitShot = computeMainPitFollowCamera(playerPilot, dt, d);
-        desiredCam.copy(pitShot.camPos);
-        desiredLook.copy(pitShot.lookPos);
-        desiredFov = pitShot.fov;
-        posLerp = pitShot.posLerp;
-        lookLerp = pitShot.lookLerp;
-        hideSelfTag = false;
-      } else {
-        const { pos, tan } = getPilot3DTransform(playerPilot);
-        const fwd = tan.clone().normalize();
-
-        // d = 0: 驾驶员座舱第一人称；d = 42: 后退至可看清完整 2.2x 管桶直径与城市天际线
-        const cockpitFactor = Math.max(0, 1 - d / 2.2);
-        const forwardShift = cockpitFactor * 0.32;
-        const upOffset = 0.42 + d * 0.21;
-        const lookAheadDist = 48 - d * 0.35;
-
-        desiredCam.set(
-          pos.x - fwd.x * (d - forwardShift),
-          pos.y + upOffset,
-          pos.z - fwd.z * (d - forwardShift)
-        );
-        desiredLook.set(
-          pos.x + fwd.x * lookAheadDist,
-          pos.y + 0.28 + d * 0.04,
-          pos.z + fwd.z * lookAheadDist
-        );
-        desiredFov = 64 - (d / 42) * 6;
-        posLerp = Math.min(1, dt * (d < 2.8 ? 18.0 : 11.0));
-        lookLerp = Math.min(1, dt * 15.0);
-        hideSelfTag = d < 2.6;
+    // Never interpolate world positions across frames. At speed that loses a close subject.
+    const target=pilotRig.root.position;
+    const dir=window.AF1Director;
+    const pitFocus=dir?.getFocusTarget?.()==='pit' && pitHubCenter;
+    const orbit=dir?.getOrbitSpeed?.()||0;
+    const lens=overview?44:cockpit?78:close?40:49;
+    camera.fov=lens;
+    camera.near=cockpit?.045:.18;
+    camera.up.set(0,1,0);
+    const offsetY=overview ? 0 : cockpit ? .035 : close || pitFocus ? .015 : -.105;
+    camera.setViewOffset(w,h,w*(.5-center),h*offsetY,w,h);
+    camera.updateProjectionMatrix();
+    if (overview) {
+      // Recompute the plan view after procedural track replacement or circuit change.
+      if (planCurve!==trackCurve) {
+        planCurve=trackCurve;
+        planBox=new THREE.Box3().setFromPoints(trackCurve.getSpacedPoints(256));
+        for (const c of [pitEntryCurve,pitExitCurve]) if(c) for(const pt of c.getSpacedPoints(40)) planBox.expandByPoint(pt);
+        for (const b of pitBayRigs.values()) planBox.expandByPoint(b.bayTopPos);
+        planBox.expandByScalar(36);
       }
+      const mid=planBox.getCenter(camCurrentLook);
+      const size=planBox.getSize(tmpVec);
+      const vertical=Math.max(.48,1-122/h);
+      const flip=Math.max(size.z/vertical,size.x/aspect)>Math.max(size.x/vertical,size.z/aspect);
+      const span=Math.max((flip?size.z:size.x)/(aspect*.93),(flip?size.x:size.z)/vertical);
+      const eye=planBox.max.y+.5*span/Math.tan(lens*Math.PI/360);
+      camera.far=Math.max(camera.far,eye+500);
+      camera.position.set(mid.x,eye,mid.z);
+      camera.up.set(flip?1:0,0,flip?0:-1);
+      camera.lookAt(mid);
+    } else if(cockpit) {
+      // Pilot eye is rigidly mounted relative to the cabin; no third-person offset or zoom.
+      const a=playerPilot.pose?.heading||0;
+      const pitch=playerInPit ? 0 : -pilotRig.model.rotation.x;
+      const gaze=tmpVec.set(Math.sin(a)*Math.cos(pitch),Math.sin(pitch),Math.cos(a)*Math.cos(pitch));
+      camera.position.copy(target).addScaledVector(gaze,.23);
+      camera.position.y+=.13;
+      camera.lookAt(camCurrentLook.copy(camera.position).add(gaze));
+      camera.rotateZ(-.42*(playerPilot.pose?.roll||0));
+      const bearing=Math.round((a*180/Math.PI+720)%360)%360;
+      $('af1Bearing').textContent=String(bearing).padStart(3,'0')+'°';
+      $('af1HudSpeed').textContent=Math.round(playerPilot.speedKmh);
+      $('af1HudCell').textContent=Math.round(playerPilot.battery)+'%';
     } else {
-      state.camHeight += (state.targetCamHeight - state.camHeight) * Math.min(1, dt * 7);
-      const rawOverviewBlend = Math.max(0, Math.min(1, (state.camHeight - 360) / 260));
-      const overviewCenter = new THREE.Vector3(0, TRACK_ALT_BASE + 8, 24);
-      const dirFocus = (window.AF1Director && typeof window.AF1Director.getFocusTarget === 'function')
-        ? window.AF1Director.getFocusTarget()
-        : 'player';
-      const dirOrbit = (window.AF1Director && typeof window.AF1Director.getOrbitSpeed === 'function')
-        ? window.AF1Director.getOrbitSpeed()
-        : 0;
-      if (dirOrbit && !state.draggingManagerCam) {
-        state.managerYaw += dt * dirOrbit;
+      if(orbit&&!state.draggingManagerCam)state.managerYaw+=dt*orbit;
+      if(close && !pilotRig.full && !pilotRig.lodLoading && !pilotRig.fullFailed)
+        attachRaceLodToRig(playerPilot,pilotRig,getLiveryDef(state.activeLivery).id,true);
+      const focus=camCurrentLook.copy(pitFocus?pitHubCenter:target);
+      const distance=(close?5.25:32)*Math.max(1,.94/aspect);
+      // Frame the starting rows diagonally. The orbit remains world-fixed during racing.
+      if (gridCurve!==trackCurve) {
+        gridCurve=trackCurve;
+        const front=trackCurve.getPointAt(.985),rear=trackCurve.getPointAt(.969);
+        gridAngle=Math.atan2(front.x-rear.x,front.z-rear.z)+.46;
       }
-      if (dirFocus === 'pit' && pitHubCenter) {
-        desiredLook.copy(pitHubCenter);
-      } else if (playerPilot) {
-        const { pos } = getPilot3DTransform(playerPilot);
-        if (playerInPit) {
-          // 俯瞰模式下进站期间：不强制切视角，柔和锁定主机与 Bay 07 焦点，防止高空漂移脱靶
-          const bayRig = pitBayRigs.get(playerPilot.id);
-          const pitTarget = (playerPilot.pitPhase === 'service' && bayRig && bayRig.bayTopPos)
-            ? bayRig.bayTopPos
-            : pos;
-          const pitOverviewBlend = rawOverviewBlend * 0.22;
-          desiredLook.lerpVectors(pitTarget, overviewCenter, pitOverviewBlend);
-          lookLerp = 1 - Math.exp(-7.5 * dt);
-          posLerp = 1 - Math.exp(-5.8 * dt);
-        } else {
-          desiredLook.lerpVectors(pos, overviewCenter, rawOverviewBlend);
-        }
-      } else {
-        desiredLook.copy(overviewCenter);
-      }
-      const orbitRadius = Math.max(10, state.camHeight * 1.02);
-      const clampedPitch = Math.max(0.18, Math.min(1.38, state.managerPitch));
-      const horiz = Math.cos(clampedPitch) * orbitRadius;
-      const vert = Math.sin(clampedPitch) * orbitRadius;
-      desiredCam.set(
-        desiredLook.x + Math.sin(state.managerYaw) * horiz,
-        desiredLook.y + vert,
-        desiredLook.z + Math.cos(state.managerYaw) * horiz
-      );
-      desiredFov = 45;
-      if (state.draggingManagerCam) {
-        posLerp = Math.min(1, dt * 18);
-        lookLerp = Math.min(1, dt * 18);
-      }
+      const yaw=state.managerYaw+gridAngle-.49;
+      const pitch=Math.max(.22,state.managerPitch-.16);
+      const arm=distance*Math.cos(pitch);
+      camera.position.set(focus.x+Math.sin(yaw)*arm,focus.y+distance*Math.sin(pitch),focus.z+Math.cos(yaw)*arm);
+      camera.lookAt(focus);
     }
-
-    if (Math.abs(camera.fov - desiredFov) > 0.08) {
-      camera.fov += (desiredFov - camera.fov) * Math.min(1, dt * 8);
-      camera.updateProjectionMatrix();
-    }
-
-    if (Number.isFinite(desiredCam.x) && Number.isFinite(desiredCam.y) && Number.isFinite(desiredCam.z)) {
-      camCurrentPos.lerp(desiredCam, posLerp);
-      camCurrentLook.lerp(desiredLook, lookLerp);
-    }
-    camera.position.copy(camCurrentPos);
-    camera.lookAt(camCurrentLook);
+    const detail=$('af1DetailState');
+    detail.hidden=!close||!!pilotRig.full;
+    if(!detail.hidden)detail.textContent=pilotRig.fullFailed?'高清未载入，点 C 重试':'正在载入高清机模…';
+    pilotRig.root.visible=!cockpit;
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
-
-    const wrap = $('af1GameCanvasWrap');
-    const cssHeight = (renderer && renderer.domElement && renderer.domElement.clientHeight) || (wrap && wrap.clientHeight) || 600;
+    const cssHeight=h;
     const fullAtPx = Math.max(170, Math.min(310, cssHeight * 0.6));
     const secNow = nowMs * 0.001;
     let anyLodMarker = false;
@@ -2491,6 +2349,7 @@
       const rObj = craftMeshes.get(pl.id);
       if (!rObj || !rObj.lodCtrl) return;
       const lodSt = rObj.lodCtrl.update(camera, cssHeight, secNow, dt, {
+        lock: overview ? 0 : pl.isPlayer ? (close ? 3 : 2) : !close && rObj.root.position.distanceToSquared(target)<1600 ? 1 : null,
         limit: pl.isPlayer ? 3 : 2,
         fullAt: fullAtPx
       });
@@ -2502,15 +2361,21 @@
       const dirPitFocus = Boolean(window.AF1Director && typeof window.AF1Director.getFocusTarget === 'function' && window.AF1Director.getFocusTarget() === 'pit');
       const camNearBay = Boolean(p0BayRig.bayCenterPos && camera.position.distanceTo(p0BayRig.bayCenterPos) < 95);
       setBay07HighDetail(p0BayRig, playerInPit || dirPitFocus || camNearBay);
+      if (p0BayRig.signMesh) p0BayRig.signMesh.visible = !(playerInPit && !overview);
+      if (playerInPit && (cockpit || close)) p0BayRig.swapRing.visible=false;
     }
+    // High cameras need the entire course even on stages with short-distance fog.
+    const oldFog=scene.fog;
+    if(overview) scene.fog=null;
     renderer.render(scene, camera);
+    scene.fog=oldFog;
 
     const tagEl = $('af1GameTagP0');
     const dotsWrap = $('af1GameOverviewDots');
     const rig = craftMeshes.get('p0');
     if (wrap && tagEl && rig) {
       const w = wrap.clientWidth, h = wrap.clientHeight;
-      const isOverviewDots = (state.camMode === 'manager' && state.camHeight >= 340);
+      const isOverviewDots = overview;
       if (dotsWrap) {
         if (isOverviewDots || anyLodMarker) {
           if (dotsWrap.childElementCount !== state.pilots.length) {
@@ -2519,16 +2384,17 @@
             ).join('');
           }
           dotsWrap.classList.remove('hidden');
+          dotsWrap.classList.toggle('plan-view',overview);
           state.pilots.forEach(pl => {
             const dEl = $(`af1GameDot_${pl.id}`);
             const rObj = craftMeshes.get(pl.id);
             if (!dEl || !rObj) return;
-            if (pl.dnf) { dEl.style.display = 'none'; return; }
+            if (pl.dnf || (!overview && pl.isPlayer)) { dEl.style.display = 'none'; return; }
             const markerAlpha = isOverviewDots ? 1 : (rObj.lodCtrl ? rObj.lodCtrl.state.marker : 0);
             if (markerAlpha <= 0.02) { dEl.style.display = 'none'; return; }
             const pv = rObj.root.position.clone();
             pv.project(camera);
-            if (pv.z > 1) { dEl.style.display = 'none'; }
+            if (pv.z > 1 || pv.z < -1 || Math.abs(pv.x)>1 || Math.abs(pv.y)>1) { dEl.style.display = 'none'; }
             else {
               dEl.style.display = 'flex';
               dEl.style.opacity = markerAlpha.toFixed(2);
@@ -2543,32 +2409,7 @@
         }
       }
 
-      if (hideSelfTag) {
-        tagEl.classList.add('hidden');
-      } else {
-        const projV = rig.root.position.clone();
-        projV.y += isOverviewDots ? 5.2 : 3.3;
-        projV.project(camera);
-        if (projV.z > 1) tagEl.classList.add('hidden');
-        else {
-          tagEl.classList.remove('hidden');
-          tagEl.style.left = `${((projV.x * 0.5 + 0.5) * w).toFixed(1)}px`;
-          tagEl.style.top = `${((-projV.y * 0.5 + 0.5) * h).toFixed(1)}px`;
-        }
-      }
-    }
-
-    const hLabel = $('af1GameCamHeightText');
-    if (hLabel) {
-      if (state.camMode === 'race') {
-        if (state.targetRaceCamDist <= 2.5) hLabel.textContent = '比赛视角：驾驶员第一人称 (滚轮后退)';
-        else if (state.targetRaceCamDist >= 23) hLabel.textContent = '比赛视角：完整赛道管径 + 赛机';
-        else hLabel.textContent = '比赛视角：追尾竞速跟拍 (滚轮前后调距)';
-      } else {
-        if (state.targetCamHeight >= 480) hLabel.textContent = '经理视角：高空全景 (完整赛道与维修站)';
-        else if (state.targetCamHeight <= 24) hLabel.textContent = '经理视角：低空贴近细节 (zavaEV1)';
-        else hLabel.textContent = '经理视角：中空居中跟拍 (zavaEV1)';
-      }
+      tagEl.classList.add('hidden');
     }
   }
 
@@ -3186,8 +3027,8 @@
         ppBtn.textContent = '等待熄灯...';
         ppBtn.className = baseCream;
       } else if (state.phase === 'finished') {
-        ppBtn.disabled = true;
-        ppBtn.textContent = '已完赛';
+        ppBtn.disabled = false;
+        ppBtn.textContent = '查看结算';
         ppBtn.className = baseCream;
       } else if (state.paused) {
         ppBtn.disabled = false;
@@ -3222,12 +3063,15 @@
   }
 
   function initRaceGrid() {
+    state.camMode='manager';state.shot='B';
+    state.managerPitch=.81;state.managerYaw=.49;
+    syncCameraDockButtons();
     rebuildTrackForRound(state.round);
     // 若当前预约换电配方与首发相同，自动预选另一种配方方便一键满足 F1 双配方规则
     if (state.pitSelectedComp === state.startCompound) {
       state.pitSelectedComp = state.startCompound === 'soft' ? 'medium' : 'soft';
     }
-    state.playerFinishCountdown = -1;
+    state.brakeAge = -1;
     state.launchWindowOpen = false;
     if (state.launchWindowTimer) { clearTimeout(state.launchWindowTimer); state.launchWindowTimer = null; }
     // 生成可预判的 3 段式天气预报时间轴（玩家可提前 18 秒布局进站策略）
@@ -3448,23 +3292,91 @@
     state.lapBannerTimer = setTimeout(() => { el.classList.add('hidden'); }, 3200);
   }
 
-  function lockPilotFinish(p) {
-    if (p.finished) return;
-    p.finished = true;
-    state.finishCounter++;
-    p.finishOrder = state.finishCounter;
-    p.finishTime = state.raceElapsed;
-    p.rank = p.finishOrder;
-    if (p.isPlayer) {
-      state.playerFinishCountdown = 2.0;
-      const ruleNote = p.usedCompounds.size >= 2 ? '双配方规则达标' : '未满足双配方规则（将罚时 +20s）';
-      setRadio(`格子旗挥动！${p.name} 冲线锁榜 P${p.finishOrder}（${ruleNote}），2 秒后自动快速结算全场！`);
+  // The timing line locks the sporting result. The pose continues on a separate rollout.
+  const RESULT_DELAY=2.8, BRAKE_DURATION=6.2;
+  const resolved=p=>!p || p.finished || p.dnf;
+  function startRollout(p) {
+    // Six lateral corridors at two heights, well inside the tube and above traffic.
+    // Prefer a corridor near the current lane, separating consecutive finishers.
+    const occupied=state.pilots.filter(q=>q!==p && q.rollout).map(q=>q.rollout);
+    let chosen=null,cost=Infinity;
+    for (const alt of [3.98,4.86]) for (const lane of [-11.25,-6.75,-2.25,2.25,6.75,11.25]) {
+      if (occupied.some(s=>s.lane===lane && s.alt===alt)) continue;
+      const score=Math.abs(lane-p.laneOffset)+(alt-3.98)*5;
+      if (score<cost) {cost=score;chosen={lane,alt};}
+    }
+    p.rollout={...chosen,age:0,fromLane:p.laneOffset,fromAlt:p.currentAltVisual,initial:p.speedKmh};
+    p.pitRequested=false;
+    p.wakeState='clean';
+    p.isBraking=false;
+    p.launchBoostTimer=0;
+  }
+  function advanceRollout(p,seconds,brakeAge) {
+    if (!p.rollout) startRollout(p);
+    const s=p.rollout,prev=p.speedKmh;
+    s.age+=seconds;
+    const u=AF1Motion.smooth(s.age,0,1.65);
+    p.laneOffset=s.fromLane+(s.lane-s.fromLane)*u;
+    p.currentAltVisual=s.fromAlt+(s.alt-s.fromAlt)*u;
+    // Keep moving while waiting. Use the same speed/distance conversion as racing.
+    const cruise=Math.min(s.initial,155);
+    const freeSpeed=cruise+(s.initial-cruise)*Math.exp(-s.age/3.1);
+    const brake=brakeAge<0 ? 0 : .5-.5*Math.cos(Math.PI*Math.min(1,brakeAge/BRAKE_DURATION));
+    p.speedKmh=freeSpeed*(1-brake);
+    p.isBraking=brake>0 && p.speedKmh>3;
+    p.progress=(p.progress+(prev+p.speedKmh)*.5*seconds/6200)%1;
+  }
+  function lockPilotFinish(p,overshoot=0) {
+    if (p.finished || p.dnf) return;
+    p.finished=true;
+    p.finishOrder=++state.finishCounter;
+    p.finishTime=state.raceElapsed-overshoot;
+    p.rank=p.finishOrder;
+    startRollout(p);
+    if(p.isPlayer) {
+      showLapBanner('冲线 P'+p.rank+' · '+(p.usedCompounds.size>=2?'双配方达标':'单配方罚时 20 秒'));
+      syncPlayerCardUI();
     }
   }
+  function updateRollouts(seconds,crossings=[]) {
+    const me=state.pilots.find(p=>p.isPlayer);
+    const rival=state.pilots.find(p=>p.id===state.rivalPilotId);
+    const settled=state.phase==='finished';
+    if (state.brakeAge<0 && resolved(me) && resolved(rival)) {
+      state.brakeAge=0;
+      if(me?.finished) showLapBanner(rival?.dnf?'对手退赛 · 减速中':rival?'双方已冲线 · 减速中':'已冲线 · 减速中');
+    } else if (state.brakeAge>=0) {
+      if(settled && state.brakeAge>=BRAKE_DURATION)return;
+      state.brakeAge=Math.min(BRAKE_DURATION,state.brakeAge+seconds);
+    }
+    for(const p of state.pilots) {
+      if(!p.finished || p.dnf || p.inPit || crossings.some(hit=>hit.p===p))continue;
+      advanceRollout(p,seconds,state.brakeAge);
+    }
+    if(settled || state.brakeAge<RESULT_DELAY)return;
+    // Retain the previous fast classification only for the remaining *other* teams.
+    const remaining=state.pilots.filter(p=>!resolved(p)).sort((a,b)=>b.totalDistance-a.totalDistance);
+    remaining.forEach((ai,i)=>{
+      ai.finished=true;
+      ai.finishOrder=++state.finishCounter;
+      const laps=Math.max(.05,state.totalLaps-Math.max(0,ai.totalDistance));
+      ai.finishTime=state.raceElapsed+laps*22+i*.4;
+      if(ai.pitRequested)ai.usedCompounds.add(ai.pitNextComp||'medium');
+      if(!ai.inPit)startRollout(ai);
+    });
+    finishRaceAndScore();
+  }
+
 
   function updateSimulation(dt) {
-    if (state.viewMode !== 'race' || state.phase !== 'racing' || state.paused) return;
-    const simDt = dt * state.simSpeed;
+    if (state.viewMode !== 'race' || state.paused) return;
+    const simDt=dt*state.simSpeed;
+    if (state.phase==='finished') {
+      updateRollouts(simDt);
+      return;
+    }
+    if (state.phase!=='racing') return;
+    const crossings=[];
     state.raceElapsed += simDt;
     // 可预判的 3 段式天气预报时间轴推进
     const nextWeatherStage = state.weatherSchedule[state.weatherStageIdx + 1];
@@ -3492,7 +3404,7 @@
 
     for (let i = 0; i < state.pilots.length; i++) {
       const p = state.pilots[i];
-      if (p.dnf || p.finished) { p.speedKmh = Math.max(0, p.speedKmh - 120 * simDt); continue; }
+      if (p.dnf || p.finished) continue;
 
       p.altitude = isDrsSegment(p.progress) ? 3 : isBrakingSegment(p.progress) ? 1 : 2;
       p.currentAltVisual += (p.altitude - p.currentAltVisual) * Math.min(1, simDt * 4.5);
@@ -3519,6 +3431,7 @@
             p.pitSubProgress = 1.0;
             p.pitPhase = 'service';
             p.pitTimer = p.isPlayer ? 2.2 : (2.05 + (1 - (p.skill || 0.9)) * 2.2);
+            p.serviceDuration = p.pitTimer;
             p.speedKmh = 0;
             if (p.isPlayer) {
               setRadio(`${p.name} 已降落至 zava 维修站！正在执行 ${p.pitTimer.toFixed(1)}s 维修与换电作业...`);
@@ -3536,6 +3449,7 @@
             p.battery = 100;
             p.powerUnit = Math.min(100, p.powerUnit + 35);
             p.pitPhase = 'release_wait';
+            p.liftStart = state.raceElapsed;
             if (!state.pitReleaseQueue.includes(p.id)) {
               state.pitReleaseQueue.push(p.id);
               state.pitReleaseSeq = (state.pitReleaseSeq || 0) + 1;
@@ -3602,7 +3516,7 @@
             p.laneOffset = 0;
             p.targetLane = 0;
             p.laneVel = 0;
-            if (p.lap >= state.totalLaps) lockPilotFinish(p);
+            if (p.lap >= state.totalLaps) crossings.push({p,over:0});
             else p.lap++;
             p.lapStartTime = nowSec;
             if (p.isPlayer) syncPlayerCardUI();
@@ -3809,7 +3723,12 @@
               : `★ zavaEV1 刷新个人最佳单圈 ${lapDuration.toFixed(2)}s`);
           }
         }
-        if (p.lap >= state.totalLaps) lockPilotFinish(p); else p.lap++;
+        if (p.lap >= state.totalLaps) {
+          // Interpolate within the step, including close finishes at double speed.
+          crossings.push({p,over:simDt*p.progress/progressDelta});
+          continue;
+        }
+        p.lap++;
       }
 
       const compDrain = p.compound === 'soft' ? 1.48 : p.compound === 'hard' ? 0.72 : 1.02;
@@ -3831,10 +3750,11 @@
         p.dnf = true; p.speedKmh = 0;
         const dnfReason = p.battery <= 0 ? '电量耗尽' : `${brokenCat.label}耐久归零报废`;
         deploySafetyDrone(`${p.name} 因${dnfReason}退赛！`);
-        if (p.isPlayer && state.playerFinishCountdown < 0) state.playerFinishCountdown = 2.5;
+
       }
     }
 
+    crossings.sort((a,b)=>b.over-a.over).forEach(hit=>lockPilotFinish(hit.p,hit.over));
     const ranked = [...state.pilots].sort((a, b) => {
       if (a.dnf && !b.dnf) return 1;
       if (!a.dnf && b.dnf) return -1;
@@ -3848,31 +3768,12 @@
 
 
     if (ranked[0]) $('af1GameLapCounter').textContent = String(Math.min(state.totalLaps, ranked[0].lap));
-    if (state.playerFinishCountdown > 0) {
-      state.playerFinishCountdown -= dt;
-      if (state.playerFinishCountdown <= 0) {
-        // 自动推演仍在赛道的剩余 AI 赛机完赛时间并锁榜，告别漫长等待
-        const remaining = state.pilots
-          .filter(x => !x.finished && !x.dnf)
-          .sort((a, b) => b.totalDistance - a.totalDistance);
-        remaining.forEach((ai, rIdx) => {
-          ai.finished = true;
-          state.finishCounter++;
-          ai.finishOrder = state.finishCounter;
-          const remLaps = Math.max(0.05, state.totalLaps - Math.max(0, ai.totalDistance));
-          ai.finishTime = state.raceElapsed + remLaps * 22 + rIdx * 0.4;
-          // 若 AI 仍在最后一圈且已预约进站，视作合规完赛
-          if (ai.pitRequested) ai.usedCompounds.add(ai.pitNextComp || 'medium');
-        });
-      }
-    }
-    if (state.pilots.every(p => p.finished || p.dnf)) finishRaceAndScore();
+    updateRollouts(simDt,crossings);
   }
 
   function finishRaceAndScore() {
     if (state.phase === 'finished') return;
     state.phase = 'finished';
-    state.playerFinishCountdown = -1;
     state.racesCompleted++;
     
     AudioFX.checkeredFlag();
@@ -3938,8 +3839,8 @@
 
     const banner = $('af1GameSponsorBanner');
     banner.classList.remove('hidden');
-    const rivalNote = beatRival && rivalP ? ` 击败宿敌 ${rivalP.short}(+500币) ·` : '';
-    const compPenaltyNote = p0 && p0.compoundPenalty
+    const rivalNote = beatRival && rivalP ? ` 击败目标对手 ${rivalP.short}(+500币) ·` : '';
+    const compPenaltyNote = p0?.dnf ? ' 本场退赛 · ' : p0 && p0.compoundPenalty
       ? ' 未满足双配方规则（已加罚 +20 秒）· '
       : ' 已满足双配方规则 · ';
     banner.textContent = podiumBonus > 0
@@ -3951,7 +3852,9 @@
       val: Math.round(p0.wear[c.key])
     }));
 
+    const outcome=pilot=>pilot.dnf?'退赛':'P'+pilot.rank;
     $('af1GamePostWearGrid').innerHTML = `
+      ${rivalP?`<div class="af1-duel-score"><b>我方 ${outcome(p0)}</b><span>目标对手 ${rivalP.short} · ${outcome(rivalP)}</span></div>`:''}
       <div class="af1-game-group p-4 flex items-center justify-between gap-3 af1-game-tabular">
         <div>
           <div class="text-sm font-extrabold text-[#1D1D1F]">★ zavaEV1 · 本站成绩</div>
@@ -4019,6 +3922,7 @@
             <span class="w-4 text-center font-extrabold ${p.rank <= 3 ? 'text-[#1D1D1F]' : 'text-[#6E6E73]'}">${p.rank}</span>
             <span class="w-1.5 h-3.5 rounded-full shrink-0" style="background:${p.color}"></span>
             <span class="font-bold truncate ${p.isPlayer ? 'text-[#1D1D1F]' : 'text-[#424245]'}">${p.isPlayer ? '★ ' + p.short : p.short}</span>
+            ${p.id===state.rivalPilotId?'<span class="af1-duel-label" title="本场目标对手">对手</span>':''}
           </div>
           <div class="flex items-center gap-1.5 text-[11px] shrink-0">
             <span class="w-4 h-4 rounded-full inline-flex items-center justify-center font-black text-[9px] bg-[#1D1D1F]" style="border:2px solid ${compCol}; color:#fff">${compLetter(p.compound)}</span>
@@ -4070,6 +3974,7 @@
 
     // 3. 黄区：绿(省电) / 蓝(均衡) / 红(强攻) 三色实体按钮
     document.querySelectorAll('.af1-game-pace-btn').forEach(b => {
+      b.disabled=p.finished||p.dnf;
       const paceKey = b.dataset.af1Pace;
       const active = paceKey === p.pace;
       const cls = paceKey === 'eco'
@@ -4082,6 +3987,7 @@
 
     // 4. 红区：三枚纯图标电池按钮 + 进站换电主按钮
     document.querySelectorAll('.af1-game-pit-comp').forEach(b => {
+      b.disabled=p.finished||p.dnf;
       const active = state.pitSelectedComp === b.dataset.af1Pitcomp;
       b.className = `af1-game-pit-comp arcade-btn py-3 !rounded-[16px] ${active ? 'arcade-btn-yellow' : 'arcade-btn-cream'}`;
     });
@@ -4118,9 +4024,16 @@
 
     const pitBtn = $('af1GamePitToggleBtn');
     if (pitBtn) {
-      if (p.dnf) {
+      pitBtn.toggleAttribute('data-coast',p.finished);
+      if (p.finished) {
+        const rival=state.pilots.find(q=>q.id===state.rivalPilotId);
+        pitBtn.disabled=true;
+        pitBtn.textContent=state.phase==='finished'?'已完赛':!resolved(rival)?'等待 '+rival.short+' 冲线':'冲线减速中';
+        pitBtn.className='arcade-btn py-3 text-sm w-full font-extrabold';
+      } else if (p.dnf) {
         pitBtn.disabled = true;
-        pitBtn.textContent = '已退赛';
+        const target=state.pilots.find(q=>q.id===state.rivalPilotId);
+        pitBtn.textContent=resolved(target)?'已退赛':'退赛 · 等待 '+target.short;
         pitBtn.className = 'arcade-btn arcade-btn-cream py-3 text-sm w-full font-extrabold';
       } else if (p.inPit) {
         pitBtn.disabled = true;
@@ -4139,7 +4052,13 @@
   }
 
   function syncCameraDockButtons() {
-    $('af1CamSwitch').textContent = state.camMode === 'race' ? '切换俯视' : '切换跟拍';
+    const inside=state.camMode==='race';
+    const dock=$('af1TouchCamera');
+    dock.classList.toggle('is-pilot',inside);
+    dock.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===state.shot)));
+    $('af1CamSwitch').textContent=inside?'返回 '+state.shot:'驾驶舱';
+    $('af1Canopy').hidden=!inside;
+    $('af1DetailState').hidden=true;
   }
 
   function syncRaceCanvasCursor() {
@@ -4162,28 +4081,22 @@
     savePersistentState(state.viewMode === 'race' && state.phase === 'racing');
   }
 
-  function setCameraHeight(h) {
-    state.targetCamHeight = Math.max(10, Math.min(820, h));
+  function selectShot(shot) {
+    if (!Object.hasOwn(SHOTS,shot) || state.camMode==='race' || mapActive) return;
+    state.shot=shot;
+    const rig=craftMeshes.get('p0');
+    if (shot==='C'&&rig) rig.fullFailed=false;
     syncCameraDockButtons();
   }
-
-  function setRaceCamDist(d) {
-    state.targetRaceCamDist = Math.max(0, Math.min(42, d));
-    syncCameraDockButtons();
-  }
+  function setCameraHeight(h) { selectShot(legacyShot(h)); }
 
   function bindEvents() {
-    const dock = $('af1TouchCamera');
-    dock.addEventListener('pointerdown', e => e.stopPropagation());
-    dock.addEventListener('click', e => {
+    const dock=$('af1TouchCamera');
+    dock.addEventListener('pointerdown',e=>e.stopPropagation());
+    dock.addEventListener('click',e=>{
       e.stopPropagation();
-      if (e.target.id === 'af1CamSwitch') {
-        setCameraMode(state.camMode === 'race' ? 'manager' : 'race');
-      } else if (e.target.tagName === 'BUTTON') {
-        const sign = e.target.id === 'af1CamFar' ? 1 : -1;
-        if (state.camMode === 'race') setRaceCamDist(state.targetRaceCamDist + sign*3);
-        else setCameraHeight(state.targetCamHeight * (sign > 0 ? 1.4 : 1/1.4));
-      }
+      if(e.target.id==='af1CamSwitch') setCameraMode(state.camMode==='race'?'manager':'race');
+      else if(e.target.dataset.view) selectShot(e.target.dataset.view);
     });
     const gSoundBtn = $('af1GameGlobalSoundBtn');
     if (gSoundBtn) {
@@ -4196,17 +4109,22 @@
     }
 
     const wrap = $('af1GameCanvasWrap');
+    let lastWheelTime=-Infinity,lastWheelDirection=0;
     wrap.addEventListener('wheel', (e) => {
       if (mapActive) return;
       e.preventDefault();
       if (state.viewMode === 'lobby') {
         state.showroomZoom = Math.max(6.5, Math.min(18, state.showroomZoom + (e.deltaY > 0 ? 1.1 : -1.1)));
-      } else if (state.camMode === 'race') {
-        // 比赛视角：滚轮上滚往前推进至驾驶员视角 (0)，下滚后退至完整管径+飞机 (30)
-        setRaceCamDist(state.targetRaceCamDist + (e.deltaY > 0 ? 2.0 : -2.0));
-      } else {
-        const step = Math.max(8, state.targetCamHeight * 0.14);
-        setCameraHeight(state.targetCamHeight + (e.deltaY > 0 ? step : -step));
+      } else if (state.camMode==='manager' && e.deltaY && Math.abs(e.deltaY)>=Math.abs(e.deltaX)) {
+        const sign=Math.sign(e.deltaY);
+        // A trackpad emits many fractional wheel events per gesture.
+        const fine=e.deltaMode===0 && Math.abs(e.deltaY)<70;
+        const suppress=fine && sign===lastWheelDirection && e.timeStamp-lastWheelTime<140;
+        lastWheelTime=e.timeStamp;lastWheelDirection=sign;
+        if(!suppress) {
+          const keys=['A','B','C'];
+          selectShot(keys[Math.max(0,Math.min(2,keys.indexOf(state.shot)-sign))]);
+        }
       }
     }, { passive: false });
 
@@ -4236,6 +4154,7 @@
         state.lastDragY = e.clientY;
         state.dragMovedDist += Math.hypot(dx, dy);
         if (state.dragMovedDist > 6) state.suppressNextClick = true;
+        if(state.shot==='A')return;
         state.managerYaw -= dx * 0.008;
         state.managerPitch = Math.max(0.18, Math.min(1.38, state.managerPitch + dy * 0.006));
       }
@@ -4470,10 +4389,11 @@
       AudioFX.click();
       const nextMode = state.camMode === 'manager' ? 'race' : 'manager';
       setCameraMode(nextMode);
-      showLapBanner(nextMode === 'race' ? '已切换到跟拍视角' : '已切换到俯视视角');
+      
     });
 
     $('af1GamePlayPauseBtn').addEventListener('click', () => {
+      if(state.phase==='finished'){setModalOpen('af1GameStandingsModal',true);return;}
       if (state.launchWindowOpen) { triggerLaunchBoost(); return; }
       if (state.phase === 'grid' || state.phase === 'lights') {
         startFiveLightsSequence();
@@ -4507,7 +4427,7 @@
       btn.addEventListener('click', () => {
         AudioFX.click();
         const pilot = state.pilots.find(p => p.id === 'p0');
-        if (pilot && !pilot.dnf) {
+        if (pilot && !pilot.dnf && !pilot.finished) {
           if (btn.dataset.af1Pace === 'attack' && pilot.powerUnit < 5) {
             setRadio(`${pilot.name} 动力单元低于 5%，请先切至省电或均衡模式回能。`);
             return;
@@ -4537,7 +4457,7 @@
     $('af1GamePitToggleBtn').addEventListener('click', () => {
       AudioFX.click();
       const pilot = state.pilots.find(p => p.id === 'p0');
-      if (!pilot || pilot.dnf || pilot.inPit) return;
+      if (!pilot || pilot.dnf || pilot.finished || pilot.inPit) return;
       if (pilot.pitRequested) {
         pilot.pitRequested = false;
         setRadio(`${pilot.name} 已取消本圈进站预约，继续留在透明管赛道推进。`);
@@ -4580,7 +4500,7 @@
     $('af1ModeGL').setAttribute('aria-pressed', String(!map));
     $('af1ModeMap').setAttribute('aria-pressed', String(map));
     $('af1ModeHint').textContent = glUnavailable ? '当前环境无法启用 3D，仍可完整参与比赛。' :
-      map ? '省流量模式，保留策略、排名和进站换电。' : '支持俯视和跟拍，首次进入需加载赛道。';
+      map ? '省流量模式，保留策略、排名和进站换电。' : '滚轮切换 A/B/C，点击画面进入驾驶舱。';
   }
   function useMap(value) {
     const canvas = $('af1GameCanvas');
@@ -4760,7 +4680,7 @@
       updateSimulation(dt * (dirScale / baseSpd));
     }
     const p0Hum = state.pilots.find(x => x.id === 'p0');
-    const humOn = state.viewMode === 'race' && state.phase === 'racing' && !state.paused && p0Hum && !p0Hum.dnf && !p0Hum.finished;
+    const humOn = state.viewMode === 'race' && state.phase === 'racing' && !state.paused && p0Hum && !p0Hum.dnf && p0Hum.speedKmh>0;
     AudioFX.updateMotorHum(humOn, p0Hum ? p0Hum.speedKmh : 0, p0Hum && p0Hum.wakeState === 'slipstream', p0Hum && (p0Hum.launchBoostTimer || 0) > 0);
 
     const hd = !!window.AF1Director?.isHdMode?.();
@@ -4980,39 +4900,31 @@
   }
 
   function getDirectorCamera() {
-    return {
-      camMode: state.camMode,
-      camHeight: state.camHeight,
-      targetCamHeight: state.targetCamHeight,
-      managerYaw: state.managerYaw,
-      managerPitch: state.managerPitch,
-      raceCamDist: state.raceCamDist,
-      targetRaceCamDist: state.targetRaceCamDist
-    };
+    return {camMode:state.camMode,shot:state.shot,camHeight:SHOTS[state.shot],
+      managerYaw:state.managerYaw,managerPitch:state.managerPitch};
   }
-
   function setDirectorCamera(s) {
-    if (!s) return;
-    if (s.camMode) setCameraMode(s.camMode);
-    if (typeof s.camHeight === 'number') state.camHeight = s.camHeight;
-    if (typeof s.targetCamHeight === 'number') state.targetCamHeight = s.targetCamHeight;
-    if (typeof s.managerYaw === 'number') state.managerYaw = s.managerYaw;
-    if (typeof s.managerPitch === 'number') state.managerPitch = s.managerPitch;
-    if (typeof s.raceCamDist === 'number') state.raceCamDist = s.raceCamDist;
-    if (typeof s.targetRaceCamDist === 'number') state.targetRaceCamDist = s.targetRaceCamDist;
+    if(!s)return;
+    state.shot=Object.hasOwn(SHOTS,s.shot)?s.shot:legacyShot(s.camHeight);
+    if(Number.isFinite(s.managerYaw))state.managerYaw=s.managerYaw;
+    if(Number.isFinite(s.managerPitch))state.managerPitch=s.managerPitch;
+    setCameraMode(s.camMode);
   }
-
   function resetDirectorCamera() {
-    setCameraMode('manager');
-    state.targetCamHeight = 140;
-    state.camHeight = 140;
-    state.managerYaw = -0.68;
-    state.managerPitch = 0.56;
-    state.targetRaceCamDist = 12;
-    state.raceCamDist = 12;
+    setDirectorCamera({camMode:'manager',shot:'B',managerYaw:.49,managerPitch:.81});
   }
 
   window.AF1Game = {
+    openEntry(target) {
+      if (!isMounted || state.viewMode !== 'lobby') return false;
+      if (target==='ax07') { lobbyAx07Viewer?.setExploded?.(true);return true; }
+      if (!CIRCUITS.some(c=>c.id===target)) return false;
+      if (PART_CATEGORIES.some(c=>Math.round(state.craftLoadout.wear[c.key])<=0)) return false;
+      state.selectedCircuitId=target;
+      syncLobbyUI();
+      setModalOpen('af1GamePrepModal',true);
+      return true;
+    },
     enterDirectorIsolation,
     exitDirectorIsolation,
     getDirectorCamera,

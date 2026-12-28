@@ -1,6 +1,6 @@
 # AF1 技术架构与设计资产交接
 
-**v170 移动端正式版 · 2026-12-28**　网站工程副总裁维护　·　[项目总纲](AF1_MASTER.md)　·　[更新日志](CHANGELOG.md)
+**v173 竞速体验正式版 · 2026-12-28**　网站工程副总裁维护　·　[项目总纲](AF1_MASTER.md)　·　[更新日志](CHANGELOG.md)
 
 ## 运行与模块
 
@@ -13,6 +13,14 @@ GitHub Pages 在 `/a1-1/` 下托管静态单页，入口为 [index.html](index.h
 | 账号、备份与存档 | [af1-auth.js](af1-auth.js) | Supabase Auth 与 PostgREST。同步收藏、对比、套餐、已读通知、阅读记录、赛事订阅、搜索历史和游戏存档。保留 JSON 导入导出及并发更新检查。 |
 | 竞速、镜头、进站与赛季 | [af1-game.js](af1-game.js)、[af1-game.css](af1-game.css) | 入口 `AF1Game`。保留 `af1_game_save_v1` 及旧存档迁移逻辑。 |
 | 3D 加载与展示 | [af1-asset-engine.js](af1-asset-engine.js)、[资源注册表](game-assets/registry.json) | GLB 解析与场景资源管理。`af1-craft-3d.js` 提供程序化模型，`ax07-viewer.js` 负责首页和车库，`ax07-auto-lod.js` 控制比赛模型精度。 |
+
+## v173 集成与验证
+
+- [快捷入口](go.html)支持 `?track=sh_bund`、`?track=sz_bay`、`?track=cq_8d`、`?track=zh_coast`，以 `index.html?af1=赛道编号#game` 进入备赛。独立演示用 `go.html?view=bay`，无 WebGL 时播放站内参考视频。
+- [飞行动画](af1-motion.js)由比赛与[维修站演示](af1-bay-demo.js)共用。四站赛道、路径和城市背景的水平尺寸统一乘 0.9，保留原始资产、飞行高度及机身尺寸。远近维修站均以 LANDING_ANCHOR 为基准，停靠高度为平台高度加 0.21。
+- A 档按路线包围盒俯视，B 档使用 Near，C 档按需读取 Full。固定驾驶舱使用第一人称镜头与仪表叠层。桌面两侧各占 23%，3D 镜头与 2D 战术图同步调整。
+- 冲线时记录成绩。滑行只更新位置、速度与姿态。双方完赛或退赛后按模拟时间计，约 2.8 秒弹出结算，约 6.2 秒完成减速。其余未冲线车队沿用原推算方式。保留双配方罚时及目标对手奖励。
+- 四站 48 个站位对位与 192 组转向采样通过。独立整备后模拟四站比赛，覆盖两种冲线先后、同帧、退赛、进站出口、暂停与读档。浏览器模拟通过，手机真机与抖音内置浏览器表现仍需实测。
 
 ## v170 手机优先测试
 
@@ -64,7 +72,7 @@ npx tailwindcss@3.4.17 -c scripts/af1-tailwind.cjs -i scripts/af1-base.input.css
 | 比赛精度 | [LOD 清单](game-assets/ax07/lod/manifest.json)含 9 个模型。每套涂装有 Race、Near、Full 三级模型，远处另用 Marker 标记。加载器按画面投影尺寸切换。 |
 | 四站赛道 | [Open Circuit 04](game-assets/tracks/manifest.json) 中 `sh_bund`、`sz_bay`、`cq_8d`、`zh_coast` 各有同名 GLB 和 JSON。后者包含飞行路径、12 个站位及进离站曲线。例见[上海站](game-assets/tracks/sh_bund.json)。 |
 | 城市背景 | [城市白模](game-assets/maps/)只用于上海和深圳。重庆、珠海的 `maps.*.urls` 为空，保留天空背景。 |
-| Bay 07 维修站 | [维修站清单](game-assets/pit/bay07-manifest.json)。12 个站位复用 `AF1-Bay07-Distant.glb`。玩家站位在进站或镜头距离小于 95 个世界单位时可切换 `AF1-Bay07.glb`。主画面跟拍，v165 的强制切镜和竖屏画中画已在 v167 撤回。 |
+| Bay 07 维修站 | [维修站清单](game-assets/pit/bay07-manifest.json)。12 个站位复用 `AF1-Bay07-Distant.glb`。玩家站位在进站或镜头距离小于 95 个世界单位时可切换 `AF1-Bay07.glb`。主画面保留玩家选定视角，v165 的强制切镜和竖屏画中画已在 v167 撤回。 |
 
 以上数量按当前主站所用资源统计。仓库中未使用的旧资源暂时保留。
 

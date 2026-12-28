@@ -631,3 +631,79 @@ body.af1-game-active #af1GameRightRace {
   #viewAf1Game #af1GamePrepModal>div {gap:7px;padding:10px 14px}
   #af1GamePrepModal .grid button {padding-block:7px}
 }
+
+/* v172 fixed presets; align controls to unobstructed middle of the race view. */
+#viewAf1Game #af1TouchCamera{display:none}
+body:not(.af1-dir-clean) #viewAf1Game.af1-game-race-mode:not(.af1-map-mode) #af1TouchCamera{
+  position:absolute;bottom:9px;left:var(--cam-x,50%);right:auto;transform:translateX(-50%);display:flex;gap:3px;z-index:19;
+  background:#101e32eb;padding:4px;border-radius:18px;box-shadow:0 3px 11px #00133230;white-space:nowrap
+}
+#viewAf1Game #af1TouchCamera button{margin:0;color:#f2f6ff;font:700 13px/1.1 system-ui;min-width:0;min-height:36px;box-shadow:none;padding:0 12px;background:transparent;border:0;border-radius:14px;cursor:pointer;touch-action:manipulation}
+#viewAf1Game #af1TouchCamera button[aria-pressed=true]{background:#ffe135;color:#152133}
+#viewAf1Game #af1TouchCamera button:hover:not([aria-pressed=true]){background:#344762}
+#viewAf1Game #af1TouchCamera #af1CamSwitch{color:#c8eeff}
+#viewAf1Game #af1TouchCamera.is-pilot {bottom:6px;background:#142337;box-shadow:0 0 0 1px #51627b}
+#viewAf1Game #af1TouchCamera.is-pilot #af1CamSwitch{background:#f4f8ff;color:#111d35;min-height:29px;height:29px}
+#viewAf1Game #af1TouchCamera.is-pilot [data-view],#af1Canopy[hidden],#af1DetailState[hidden],#viewAf1Game.af1-map-mode #af1Canopy,#viewAf1Game.af1-map-mode #af1DetailState,#viewAf1Game:not(.af1-game-race-mode) #af1Canopy{display:none!important}
+#af1DetailState{position:absolute;top:54px;z-index:12;left:var(--cam-x,50%);transform:translateX(-50%);font-size:12px;padding:5px 12px;border-radius:16px;background:#0b1a2ee6;color:#fff;pointer-events:none;white-space:nowrap}
+#af1Canopy{position:absolute;z-index:3;left:var(--cam-left,0%);width:var(--cam-width,100%);inset-block:0;pointer-events:none;font-family:ui-monospace,monospace;color:#ccfcff;container-type:size}
+#af1Canopy svg{position:absolute;width:100%;height:100%;inset:0}
+#af1Bearing{position:absolute;top:13%;left:50%;transform:translateX(-50%);font-size:12px;letter-spacing:1.5px;font-weight:700;padding:2px 10px;color:white;border:1px solid #d9ffff66;border-radius:5px;background:#142e42ba}
+#af1Sight{position:absolute;top:49%;left:50%;width:66px;height:22px;transform:translate(-50%,-50%);filter:drop-shadow(0 1px 1px #192b35);display:flex;align-items:center;gap:6px}
+#af1Sight:before,#af1Sight:after{content:"";height:2px;background:#9affdc;flex:1}
+#af1Sight i{width:11px;height:11px;border:2px solid #9affdc;border-radius:50%}
+.af1FlightPanel{position:absolute;left:5%;right:5%;bottom:10.7%;display:flex;align-items:baseline;justify-content:center;gap:14px;font-size:12px;font-weight:600;white-space:nowrap;text-shadow:0 1px 2px #000}
+.af1FlightPanel b{font-size:18px;color:white}
+#af1HudCell{color:#d7ff54}
+@container (max-height:380px){.af1FlightPanel{bottom:12.8%;justify-content:space-between;left:6%;right:6%}#af1Bearing{top:21%}}
+@media (max-width:360px){#viewAf1Game #af1TouchCamera button{padding-inline:8px;font-size:12px}}
+#viewAf1Game .af1-game-overview-dot{height:17px;width:17px;font-size:9px;border-width:1.5px}
+#viewAf1Game #af1GameDot_p0{background:#ffe335!important;box-shadow:0 0 0 3px #fff,0 0 0 4px #14304d}
+#viewAf1Game .plan-view .af1-game-overview-dot:not(#af1GameDot_p0){height:10px;width:10px;font-size:0;border-width:1px}
+/* Equal race panels only. Keep the showroom and phone layout independent. */
+@media(min-width:1024px){
+ #viewAf1Game.af1-game-race-mode .af1-game-arena-grid {
+   --rail:23%;grid-template-columns:var(--rail) minmax(0,1fr) var(--rail);column-gap:0
+ }
+ #viewAf1Game.af1-game-race-mode .af1-game-arena-grid > :is(#af1GameLeftAside,#af1GameCenterCol,#af1GameRightCol){grid-column:span 1;min-width:0}
+ #viewAf1Game.af1-game-race-mode #af1GameCanvasLapPill{left:calc(var(--rail) + 10px)}
+ #viewAf1Game.af1-game-race-mode #af1GameWeatherIconBox{right:calc(var(--rail) + 10px)}
+ #viewAf1Game.af1-game-race-mode :is(#af1GameLightsBox,#af1GameLapBanner){left:50%}
+ #viewAf1Game.af1-game-race-mode :is(.af1-game-left-panel,.af1-game-race-glass){
+   background:linear-gradient(160deg,rgba(255,255,255,.40),rgba(241,245,249,.29))!important;
+   backdrop-filter:blur(10px) saturate(125%);-webkit-backdrop-filter:blur(10px) saturate(125%);
+   border-color:#ffffff99!important;box-shadow:0 6px 18px #0f172a14,inset 0 0 0 1px #94a3b822!important
+ }
+ #viewAf1Game.af1-game-race-mode #af1GameLeftRace>div:first-child{background:#ffffff29;padding-inline:9px}
+ #viewAf1Game.af1-game-race-mode #af1GameRoundBadge{background:#ffffff85}
+ #viewAf1Game.af1-game-race-mode #af1GameTimingList>div{padding-inline:clamp(7px,.87vw,14px);text-shadow:0 0 4px #fff9}
+ #viewAf1Game.af1-game-race-mode #af1GameRightRace>.arcade-card{padding:clamp(10px,1vw,18px);gap:clamp(6px,1.5vh,16px)}
+ #viewAf1Game #af1GameRightRace .grid{gap:clamp(4px,.54vw,10px)}
+ #viewAf1Game #af1GameRightRace .grid .relative{width:min(100%,128px,18vh);height:auto;aspect-ratio:1}
+ #viewAf1Game #af1GameRightRace .grid .relative span:first-child{font-size:clamp(10px,.85vw,12px);color:#424955}
+ #viewAf1Game #af1GameRightRace :is(#af1GameP0BatTxt,#af1GameP0PuTxt){font-size:clamp(15px,1.55vw,24px);line-height:1.1}
+ #viewAf1Game #af1GameP0Speed{font-size:clamp(32px,3.2vw,48px)}
+ #viewAf1Game #af1GameRightRace button{padding-inline:3px}
+ #viewAf1Game #af1GamePitBlueprintBox{gap:6px;padding:7px}
+ #viewAf1Game #af1GamePitBlueprintBox svg{width:clamp(31px,3.2vw,58px)}
+ #viewAf1Game.af1-game-race-mode :is(.af1-game-left-panel,.af1-game-race-glass) :is(.arcade-btn-cream,.arcade-btn-yellow):not(:hover){
+   background-color:rgba(255,255,255,.51)!important
+ }
+}
+@media(min-width:1024px) and (max-height:660px) {
+ #viewAf1Game #af1GameRightRace button{padding-block:5px}
+ #viewAf1Game #af1GameTimingList{overflow-y:auto}
+ #viewAf1Game #af1GameTimingList>div{min-height:24px}
+}
+#viewAf1Game .af1-duel-label{font:700 10px/1.45 system-ui;letter-spacing:.02em;padding:1px 4px;color:#854100;background:#fff0bc;border:1px solid #eab83270;border-radius:5px;text-shadow:none;flex:none}
+#viewAf1Game #af1GamePitToggleBtn[data-coast]{background:#16263cdb!important;color:#fff;opacity:1;cursor:default;font-size:12px;line-height:1.35}
+#viewAf1Game .af1-duel-score{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:10px 14px;border-radius:14px;background:#ebf1f8;color:#334155;font-size:12px}
+/* Keep both result actions in reach on smaller laptop screens. */
+@media (min-width:1024px) and (max-height:820px) {
+ #af1GameStandingsModal>div{padding:16px 20px;gap:10px;max-height:95vh}
+ #af1GameStandingsModal>div>div:first-child{padding-bottom:8px}
+ #af1GameStandingsModal>div>div:last-child{padding-top:8px}
+ #af1GameStandingsModal #af1GameSponsorBanner{padding:9px 12px}
+ #af1GamePostWearGrid>.af1-game-group{margin-top:9px;padding:10px 14px}
+ #af1GamePostWearGrid>.af1-game-group:last-child>div+div{margin-top:6px}
+}
