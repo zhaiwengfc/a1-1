@@ -642,20 +642,11 @@ body:not(.af1-dir-clean) #viewAf1Game.af1-game-race-mode:not(.af1-map-mode) #af1
 #viewAf1Game #af1TouchCamera button[aria-pressed=true]{background:#ffe135;color:#152133}
 #viewAf1Game #af1TouchCamera button:hover:not([aria-pressed=true]){background:#344762}
 #viewAf1Game #af1TouchCamera #af1CamSwitch{color:#c8eeff}
-#viewAf1Game #af1TouchCamera.is-pilot {bottom:6px;background:#142337;box-shadow:0 0 0 1px #51627b}
-#viewAf1Game #af1TouchCamera.is-pilot #af1CamSwitch{background:#f4f8ff;color:#111d35;min-height:29px;height:29px}
-#viewAf1Game #af1TouchCamera.is-pilot [data-view],#af1Canopy[hidden],#af1DetailState[hidden],#viewAf1Game.af1-map-mode #af1Canopy,#viewAf1Game.af1-map-mode #af1DetailState,#viewAf1Game:not(.af1-game-race-mode) #af1Canopy{display:none!important}
+#af1Canopy[hidden],#af1DetailState[hidden],#viewAf1Game.af1-map-mode #af1Canopy,#viewAf1Game.af1-map-mode #af1DetailState,#viewAf1Game:not(.af1-game-race-mode) #af1Canopy{display:none!important}
 #af1DetailState{position:absolute;top:54px;z-index:12;left:var(--cam-x,50%);transform:translateX(-50%);font-size:12px;padding:5px 12px;border-radius:16px;background:#0b1a2ee6;color:#fff;pointer-events:none;white-space:nowrap}
-#af1Canopy{position:absolute;z-index:3;left:var(--cam-left,0%);width:var(--cam-width,100%);inset-block:0;pointer-events:none;font-family:ui-monospace,monospace;color:#ccfcff;container-type:size}
-#af1Canopy svg{position:absolute;width:100%;height:100%;inset:0}
-#af1Bearing{position:absolute;top:13%;left:50%;transform:translateX(-50%);font-size:12px;letter-spacing:1.5px;font-weight:700;padding:2px 10px;color:white;border:1px solid #d9ffff66;border-radius:5px;background:#142e42ba}
-#af1Sight{position:absolute;top:49%;left:50%;width:66px;height:22px;transform:translate(-50%,-50%);filter:drop-shadow(0 1px 1px #192b35);display:flex;align-items:center;gap:6px}
-#af1Sight:before,#af1Sight:after{content:"";height:2px;background:#9affdc;flex:1}
-#af1Sight i{width:11px;height:11px;border:2px solid #9affdc;border-radius:50%}
-.af1FlightPanel{position:absolute;left:5%;right:5%;bottom:10.7%;display:flex;align-items:baseline;justify-content:center;gap:14px;font-size:12px;font-weight:600;white-space:nowrap;text-shadow:0 1px 2px #000}
-.af1FlightPanel b{font-size:18px;color:white}
-#af1HudCell{color:#d7ff54}
-@container (max-height:380px){.af1FlightPanel{bottom:12.8%;justify-content:space-between;left:6%;right:6%}#af1Bearing{top:21%}}
+#af1Canopy{position:absolute;z-index:3;top:0;left:var(--cam-left,0%);width:var(--cam-width,100%);height:100%;pointer-events:none}
+#viewAf1Game.af1-clear :is(#af1TouchCamera,#af1GameTagLayer,#af1SideSpeed){display:none!important}
+#viewAf1Game.af1-clear :is(#af1GameCanvasLapPill,#af1GameLightsBox,#af1GameWeatherIconBox){z-index:5}
 @media (max-width:360px){#viewAf1Game #af1TouchCamera button{padding-inline:8px;font-size:12px}}
 #viewAf1Game .af1-game-overview-dot{height:17px;width:17px;font-size:9px;border-width:1.5px}
 #viewAf1Game #af1GameDot_p0{background:#ffe335!important;box-shadow:0 0 0 3px #fff,0 0 0 4px #14304d}

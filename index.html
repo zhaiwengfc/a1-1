@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <meta name="af1-version" content="v173">
+  <meta name="af1-version" content="v177">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AF1 · Aerial Formula 1 | 低空信息站 · 空中商城 · AF1 游戏</title>
@@ -1294,7 +1294,7 @@
       pointer-events: none;
     }
   </style>
-  <link rel="stylesheet" href="./af1-game.css?v=173">
+  <link rel="stylesheet" href="./af1-game.css?v=177">
   <style id="af1-game-host-layout">
     @media (min-width: 1024px) {
       body.af1-game-active main {
@@ -1927,33 +1927,10 @@
             <button id="af1ViewA" data-view="A" type="button" aria-label="A 全局俯视">A 全局</button>
             <button id="af1ViewB" data-view="B" type="button" aria-label="B 赛况">B 赛况</button>
             <button id="af1ViewC" data-view="C" type="button" aria-label="C 高清特写">C 特写</button>
-            <button id="af1CamSwitch" type="button">驾驶舱</button>
+            <button id="af1CamSwitch" type="button">第一人称</button>
           </div>
           <div id="af1DetailState" role="status" hidden></div>
-          <div id="af1Canopy" hidden aria-hidden="true">
-            <svg viewBox="0 0 500 480" preserveAspectRatio="none" width="100%" height="100%">
-              <defs>
-                <linearGradient id="afMetal" x2="0" y2="1"><stop stop-color="#566379"/><stop offset=".12" stop-color="#253347"/><stop offset=".3" stop-color="#121d2c"/><stop offset="1" stop-color="#080f1d"/></linearGradient>
-                <linearGradient id="afGlass" x2="0" y2="1"><stop stop-color="#336695" stop-opacity=".43"/><stop offset=".32" stop-color="#7ad0f9" stop-opacity=".04"/><stop offset=".7" stop-color="#6bbcf0" stop-opacity=".02"/><stop offset="1" stop-color="#183354" stop-opacity=".55"/></linearGradient>
-                <g id="afBeam">
-                  <path d="M0 109 Q18 299 85 399 L0 441Z" fill="url(#afMetal)" stroke="#101929" stroke-width="5"/>
-                  <path d="M1 123 Q21 296 88 399" fill="none" stroke="#8ea5bd" stroke-width="3"/>
-                  <path d="M10 260 28 325 22 326 6 270Z" fill="#ddfd3e"/>
-                  <path d="M0 28 L87 0 H0Z" fill="#131e30"/>
-                  <path d="M0 48 L82 0" fill="none" stroke="#26364d" stroke-width="6"/>
-                </g>
-              </defs>
-              <rect width="500" height="480" fill="url(#afGlass)"/>
-              <use href="#afBeam"/><use href="#afBeam" transform="translate(500 0)scale(-1 1)"/>
-              <path d="M0 368 92 397 132 375H368L408 397 500 368V480H0Z" fill="url(#afMetal)" stroke="#566577" stroke-width="4"/>
-              <path d="M0 382 116 423 150 389H350L384 423 500 382" stroke="#6e829a" stroke-width="2" fill="none"/>
-              <path d="M158 390 H342 L379 454H121Z" fill="#071629" stroke="#34445d" stroke-width="3"/>
-              <path d="M14 390 99 420 M401 420 486 390" stroke="#d0fe42" stroke-width="3"/>
-            </svg>
-            <div id="af1Bearing"></div>
-            <div id="af1Sight"><i></i></div>
-            <div class="af1FlightPanel"><span><b id="af1HudSpeed">0</b> km/h</span><span id="af1HudCell">100%</span></div>
-          </div>
+          <canvas id="af1Canopy" hidden aria-label="实时速度与对手方位"></canvas>
           <canvas id="af1MapCanvas" aria-label="比赛实时战术图" hidden></canvas>
           <canvas id="af1GameCanvas" class="w-full h-full block"></canvas>
           <!-- 大厅态专属：AX-07 游隼实时模块化 3D 展台（右上角整机/拆解 + 底部控制栏） -->
@@ -2031,7 +2008,7 @@
             <!-- 1. 蓝区：仅留当前电池图标 + 实时速度 -->
             <div class="flex items-center justify-between gap-3 pb-3 border-b border-slate-900/[0.07]">
               <span id="af1GameP0Comp" class="af1-game-comp-ring af1-game-comp-soft !w-11 !h-11 !text-lg shadow-sm">S</span>
-              <div class="flex items-baseline gap-1.5 af1-game-tabular">
+              <div id="af1SideSpeed" class="flex items-baseline gap-1.5 af1-game-tabular">
                 <span id="af1GameP0Speed" class="text-5xl font-black text-[#1D1D1F] leading-none tracking-tight">0</span>
                 <span class="text-sm font-bold text-[#6E6E73]">km/h</span>
               </div>
@@ -9981,7 +9958,7 @@
       if (scriptsInFlight.has(file)) return scriptsInFlight.get(file);
       const request = new Promise((resolve,reject) => {
         const script = document.createElement('script');
-        script.src = './' + file + '.js' + (['af1-game','af1-motion'].includes(file) ? '?v=173' : '');
+        script.src = './' + file + '.js' + (file==='af1-game' ? '?v=177' : file==='af1-motion' ? '?v=173' : '');
         script.async = false;
         script.onload = () => window[symbol] ? resolve() : reject(Error(file));
         script.onerror = () => {script.remove();reject(Error(file));};
