@@ -24,7 +24,6 @@
     return (id && LIVERY_BASES[id]) ? id : 'ion';
   }
   const SAVE_KEYS = ['af1_game_save_v1', 'af1_game_state_v3', 'af1_game_state_v2'];
-  const WIN_NAME_PREFIX = 'AF1_GAME_SAVE_V1:';
 
   const SLOT_KEYS = ['body', 'rotor', 'drive', 'battery', 'aero', 'thrust'];
 
@@ -242,16 +241,11 @@
 
   function readSavedRaw() {
     try {
-      if (global.localStorage) {
+      if (global.AF1Workspace) {
         for (let i = 0; i < SAVE_KEYS.length; i++) {
-          const raw = global.localStorage.getItem(SAVE_KEYS[i]);
+          const raw = global.AF1Workspace.getItem(SAVE_KEYS[i]);
           if (raw) return raw;
         }
-      }
-    } catch (_) {}
-    try {
-      if (typeof global.name === 'string' && global.name.indexOf(WIN_NAME_PREFIX) === 0) {
-        return global.name.slice(WIN_NAME_PREFIX.length);
       }
     } catch (_) {}
     return null;

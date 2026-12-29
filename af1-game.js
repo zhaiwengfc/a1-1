@@ -13,7 +13,6 @@
 
   const STORAGE_KEY = 'af1_game_save_v1';
   const LEGACY_KEYS = ['af1_game_state_v3', 'af1_game_state_v2'];
-  const WIN_NAME_PREFIX = 'AF1_GAME_SAVE_V1:';
   const F1_POINTS = [15, 12, 10, 8, 6, 4, 2, 1, 0, 0, 0, 0];
   // 真实世界比例标定（城市白模 1m = 0.24 单位，东方明珠 468m≈112.3 / 春笋 392m≈94.2）：
   // 1) 赛道与立体维修区整体升高至高空（基准 Y=122，约 508m 净空，彻底越过城市建筑群）
@@ -807,16 +806,20 @@
     };
   }
 
+  function checkpointRace() {
+    if (isMounted && state.viewMode === 'race' && state.phase === 'racing') savePersistentState(true);
+  }
+
   function savePersistentState(includeRace = false) {
+    if (!window.AF1Workspace?.canWrite()) return;
     if (window.AF1Director && typeof window.AF1Director.isIsolated === 'function' && window.AF1Director.isIsolated()) return;
     const now = new Date();
     const hh = String(now.getHours()).padStart(2, '0');
     const mm = String(now.getMinutes()).padStart(2, '0');
-    const ss = String(now.getSeconds()).padStart(2, '0');
     const payload = {
       version: 1,
       craftVersion: '2.0.1',
-      savedAt: `${hh}:${mm}:${ss}`,
+      savedAt: now.toISOString(),
       round: state.round,
       selectedLeague: state.selectedLeague,
       selectedCircuitId: state.selectedCircuitId,
@@ -837,27 +840,25 @@
       activeRace: includeRace ? buildRaceSnapshot() : null
     };
     const raw = JSON.stringify(payload);
-    try { localStorage.setItem(STORAGE_KEY, raw); } catch (e) {}
+    const ws = window.AF1Workspace;
     try {
-      if (typeof window.name === 'string' && (window.name === '' || window.name.startsWith(WIN_NAME_PREFIX))) {
-        window.name = WIN_NAME_PREFIX + raw;
-      }
-    } catch (e) {}
+      const prev = ws.getItem(STORAGE_KEY);
+      if (prev && ws.signature({[STORAGE_KEY]:prev}) === ws.signature({[STORAGE_KEY]:raw})) return;
+      if (!ws.setItem(STORAGE_KEY,raw)) return;
+    } catch (_) {
+      updateSaveIndicator('本机保存失败，请检查存储空间');
+      return;
+    }
     updateSaveIndicator(`已自动存档 ${hh}:${mm}`);
   }
 
   function readRawSave() {
     try {
-      const primary = localStorage.getItem(STORAGE_KEY);
+      const primary = window.AF1Workspace.getItem(STORAGE_KEY);
       if (primary) return primary;
       for (const k of LEGACY_KEYS) {
-        const leg = localStorage.getItem(k);
+        const leg = window.AF1Workspace.getItem(k);
         if (leg) return leg;
-      }
-    } catch (e) {}
-    try {
-      if (typeof window.name === 'string' && window.name.startsWith(WIN_NAME_PREFIX)) {
-        return window.name.slice(WIN_NAME_PREFIX.length);
       }
     } catch (e) {}
     return null;
@@ -876,7 +877,7 @@
       if (!data.craftVersion) {
         try {
           const backup = STORAGE_KEY + '_pre184';
-          if (!localStorage.getItem(backup)) localStorage.setItem(backup,raw);
+          if (!window.AF1Workspace.getItem(backup)) window.AF1Workspace.setItem(backup,raw);
         } catch (_) {}
       }
       if (typeof data.round === 'number' && data.round >= 1) state.round = data.round;
@@ -908,7 +909,7 @@
       if (data.activeRace && data.activeRace.phase === 'racing' && Array.isArray(data.activeRace.pilots)) {
         pendingRestoredRace = data.activeRace;
       }
-      updateSaveIndicator(data.savedAt ? `已恢复存档 (${data.savedAt})` : `已恢复 · 第 ${state.round} 站`);
+      updateSaveIndicator(data.savedAt ? `已恢复存档 (${data.savedAt.includes('T') ? new Date(data.savedAt).toLocaleTimeString() : data.savedAt})` : `已恢复 · 第 ${state.round} 站`);
     } catch (e) {}
   }
 
@@ -929,10 +930,7 @@
     state.craftLoadout = getDefaultLoadout();
     PILOT_ROSTER.forEach(p => { state.seasonPoints[p.id] = 0; });
     pendingRestoredRace = null;
-    try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(STORAGE_KEY+'_pre184'); } catch (e) {}
-    try {
-      if (typeof window.name === 'string' && window.name.startsWith(WIN_NAME_PREFIX)) window.name = '';
-    } catch (e) {}
+    try { window.AF1Workspace.removeItem(STORAGE_KEY); window.AF1Workspace.removeItem(STORAGE_KEY+'_pre184'); } catch (e) {}
     savePersistentState(false);
     setViewMode('lobby');
     updateSaveIndicator('档案已重置');
@@ -5295,11 +5293,11 @@
     if (!globalListenersBound) {
       globalListenersBound = true;
       window.addEventListener('resize', () => { if (isActive) resizeThree(); });
-      window.addEventListener('pagehide', () => { if (isMounted) savePersistentState(state.viewMode === 'race' && state.phase === 'racing'); });
-      window.addEventListener('beforeunload', () => { if (isMounted) savePersistentState(state.viewMode === 'race' && state.phase === 'racing'); });
+      window.addEventListener('pagehide', () => { checkpointRace(); });
+      window.addEventListener('beforeunload', () => { checkpointRace(); });
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'hidden' && isMounted) {
-          savePersistentState(state.viewMode === 'race' && state.phase === 'racing');
+          checkpointRace();
           AudioFX.updateMotorHum(false, 0, false, false);
         }
       });
@@ -5361,7 +5359,7 @@
       state.rafId = null;
     }
     AudioFX.updateMotorHum(false, 0, false, false);
-    savePersistentState(state.viewMode === 'race' && state.phase === 'racing');
+    checkpointRace();
   }
 
   function resume() {
@@ -5462,6 +5460,8 @@
   }
 
   window.AF1Game = {
+    checkpointRace,
+    inRace: () => isMounted && state.viewMode === 'race' && state.phase === 'racing',
     openEntry(target) {
       if (!isMounted || state.viewMode !== 'lobby') return false;
       if (target==='ax07') { lobbyAx07Viewer?.setExploded?.(true);return true; }

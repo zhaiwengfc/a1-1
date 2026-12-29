@@ -1,6 +1,6 @@
 /**
  * AF1 账户与云端存档同步模块 (af1-auth.js)
- * 邮箱云端登录（Supabase Auth + PostgREST）：密码登录 / 免密登录，8 项浏览与 AF1 游戏存档完全随邮箱云端同步；
+ * 邮箱云端登录（Supabase Auth + PostgREST）：密码登录 / 免密登录，按账户隔离，按需同步浏览与 AF1 游戏存档；
  * 账户中心内置独立的 JSON 导出/导入数据迁移工具。
  */
 (function () {
@@ -20,32 +20,13 @@
   );
 
   const CLOUD_SESSION_KEY = 'af1_cloud_session_v1';
-  const CLOUD_PROFILE_KEY = 'af1_cloud_profile_v1';
   const LOCAL_USERS_KEY = 'af1_auth_users_v1';
   const LOCAL_SESSION_KEY = 'af1_auth_session_v1';
-  const GUEST_BACKUP_KEY = 'af1_auth_guest_backup_v1';
-  const GAME_WIN_NAME_PREFIX = 'AF1_GAME_SAVE_V1:';
-
-  // 全站 8 项核心用户数据键（随账号自动云端/本地同步）
-  const SYNC_DATA_KEYS = [
-    'a1_portal_bookmarks',
-    'af1_mall_compare_ids',
-    'af1_mall_pkg_map_v1',
-    'af1_read_notifications_v1',
-    'af1_reading_dock_v1',
-    'af1_subscribed_events_v1',
-    'af1_global_search_history_v1',
-    'af1_game_save_v1'
-  ];
-
   const UI_STATE = {
     emailMode: 'otp', // 'otp' | 'signin'
     countdown: 0,
     countdownTimer: null,
-    syncTimer: null,
-    lastPushedSig: '',
-    cloudHydrated: false,
-    isSyncing: false
+    syncTimer: null
   };
 
   function safeParse(str, fallback) {
@@ -82,21 +63,6 @@
     const name = parts[0];
     const shown = name.length <= 2 ? name.charAt(0) + '*' : name.slice(0, 2) + '***';
     return shown + '@' + parts[1];
-  }
-
-  function formatTime(iso) {
-    if (!iso) return '刚刚';
-    try {
-      const dt = new Date(iso);
-      const y = dt.getFullYear();
-      const m = String(dt.getMonth() + 1).padStart(2, '0');
-      const d = String(dt.getDate()).padStart(2, '0');
-      const hh = String(dt.getHours()).padStart(2, '0');
-      const mm = String(dt.getMinutes()).padStart(2, '0');
-      return `${y}-${m}-${d} ${hh}:${mm}`;
-    } catch (e) {
-      return iso;
-    }
   }
 
   function playClickSound() {
@@ -143,97 +109,94 @@
 
   // ==================== 工作区数据快照与合并 ====================
 
-  function captureCurrentWorkspaceData() {
-    const snapshot = {};
-    SYNC_DATA_KEYS.forEach(k => {
-      const val = localStorage.getItem(k);
-      if (val !== null) snapshot[k] = val;
-    });
-    return snapshot;
+  const ws = window.AF1Workspace;
+  const captureCurrentWorkspaceData = () => ws.current().data;
+  const getCloudProfileCache = () => ws.canWrite() && ws.owner ? ws.current().base : null;
+  const object = v => v && typeof v === 'object' && !Array.isArray(v);
+  function validate(data) {
+    if (!object(data)) throw Error('存档格式异常，已暂停同步');
+    for (const k of ws.keys) {
+      if (!(k in data)) continue;
+      const value = typeof data[k] === 'string' && safeParse(data[k],null);
+      const valid = k === ws.game ? object(value) && Number.isFinite(value.coins) && value.coins >= 0
+        : k === 'af1_mall_pkg_map_v1' ? object(value) : Array.isArray(value);
+      if (!valid) throw Error('存档内容异常，已暂停同步');
+    }
+    return data;
   }
-
-  function applyWorkspaceData(data) {
-    const payload = data && typeof data === 'object' ? data : {};
-    SYNC_DATA_KEYS.forEach(k => {
-      if (typeof payload[k] === 'string') {
-        localStorage.setItem(k, payload[k]);
-      } else {
-        localStorage.removeItem(k);
-      }
-    });
-    try {
-      if (typeof payload.af1_game_save_v1 === 'string' && payload.af1_game_save_v1) {
-        if (typeof window.name === 'string' && (window.name === '' || window.name.startsWith(GAME_WIN_NAME_PREFIX))) {
-          window.name = GAME_WIN_NAME_PREFIX + payload.af1_game_save_v1;
+  function checked(row,s) {
+    if (row?.user_id !== s.user.id || !Number.isFinite(Date.parse(row.updated_at))) {
+      throw Error('云端账号或版本不匹配，已停止同步');
+    }
+    validate(row.workspace_data);
+    return row;
+  }
+  const same = (a,b) => ws.signature(a) === ws.signature(b);
+  const select = (d,keys) => Object.fromEntries(keys.filter(k => k in d).map(k => [k,d[k]]));
+  // Base-aware membership preserves a removal even when the other device adds an item.
+  function mergeList(k,b,l,r) {
+    const reading = k === 'af1_reading_dock_v1';
+    const byId = items => new Map(items.map(item => [reading ? item.id : item,item]));
+    const [base,left,right] = [b,l,r].map(byId);
+    const out = [];
+    for (const id of new Set([...left.keys(),...right.keys()])) {
+      if (base.has(id) && (!left.has(id) || !right.has(id))) continue;
+      const a = left.get(id), c = right.get(id);
+      out.push(reading && c && (!a || c.updatedAt > a.updatedAt) ? c : a ?? c);
+    }
+    if (reading) return out.sort((a,b) => b.updatedAt - a.updatedAt).slice(0,3);
+    return k === 'af1_global_search_history_v1' ? out.slice(0,6) : out;
+  }
+  function reconcile(record,remote,choice,review=[]) {
+    const local = validate(record.data), cloud = remote.workspace_data;
+    const base = validate(record.base?.workspace_data || {});
+    const result = {...cloud}, conflicts = [];
+    for (const k of ws.keys) {
+      if (k === ws.slots) continue;
+      const group = k === ws.ids ? [ws.slots,k] : [k];
+      const [b,l,r] = [base,local,cloud].map(d => select(d,group));
+      if (same(l,r)) continue;
+      if (review.includes(k)) {
+        conflicts.push(k);
+        if (choice==='local') {
+          group.forEach(key=>delete result[key]);
+          Object.assign(result,l);
         }
-      } else if (typeof window.name === 'string' && window.name.startsWith(GAME_WIN_NAME_PREFIX)) {
-        window.name = '';
+        continue;
       }
-    } catch (e) {}
-  }
-
-  function hasAnyData(data) {
-    if (!data || typeof data !== 'object') return false;
-    return SYNC_DATA_KEYS.some(k => {
-      const raw = data[k];
-      if (!raw) return false;
-      const parsed = safeParse(raw, null);
-      if (Array.isArray(parsed)) return parsed.length > 0;
-      if (parsed && typeof parsed === 'object') return Object.keys(parsed).length > 0;
-      return true;
-    });
-  }
-
-  function mergeWorkspaceData(primaryData, secondaryData) {
-    const merged = Object.assign({}, primaryData || {});
-    const extra = secondaryData || {};
-
-    ['a1_portal_bookmarks', 'af1_mall_compare_ids', 'af1_subscribed_events_v1', 'af1_read_notifications_v1', 'af1_global_search_history_v1'].forEach(k => {
-      const a = safeParse(merged[k], []);
-      const b = safeParse(extra[k], []);
-      if (Array.isArray(a) || Array.isArray(b)) {
-        const listA = Array.isArray(a) ? a : [];
-        const listB = Array.isArray(b) ? b : [];
-        const seen = new Set();
-        const out = [];
-        listA.concat(listB).forEach(item => {
-          const sig = typeof item === 'object' ? JSON.stringify(item) : String(item);
-          if (!seen.has(sig)) {
-            seen.add(sig);
-            out.push(item);
-          }
-        });
-        merged[k] = JSON.stringify(out);
+      if (same(l,b)) continue;
+      if (record.migrated && k === ws.ids && l[ws.ids] === b[ws.ids] && !b[ws.slots] && !r[ws.slots]) {
+        const target = safeParse(l[ws.slots],[]).filter(Boolean).map(slot => slot.productId);
+        if (target.length && JSON.stringify(target) === JSON.stringify(safeParse(r[ws.ids],[]))) result[ws.slots] = l[ws.slots];
+        continue;
       }
-    });
-
-    ['af1_mall_pkg_map_v1', 'af1_reading_dock_v1'].forEach(k => {
-      const a = safeParse(merged[k], null);
-      const b = safeParse(extra[k], null);
-      if (a && typeof a === 'object' && !Array.isArray(a) && b && typeof b === 'object' && !Array.isArray(b)) {
-        merged[k] = JSON.stringify(Object.assign({}, b, a));
-      } else if (!merged[k] && extra[k]) {
-        merged[k] = extra[k];
+      if (record.base && same(r,b) && !record.migrated) {
+        group.forEach(key => delete result[key]);
+        Object.assign(result,l);
+        continue;
       }
-    });
-
-    if (!merged.af1_game_save_v1 && extra.af1_game_save_v1) {
-      merged.af1_game_save_v1 = extra.af1_game_save_v1;
-    } else if (merged.af1_game_save_v1 && extra.af1_game_save_v1 && merged.af1_game_save_v1 !== extra.af1_game_save_v1) {
-      const gA = safeParse(merged.af1_game_save_v1, null);
-      const gB = safeParse(extra.af1_game_save_v1, null);
-      if (gA && gB && typeof gA === 'object' && typeof gB === 'object') {
-        const tsA = Date.parse(gA.savedAt || gA.updatedAt || '') || Number(gA.ts || 0) || 0;
-        const tsB = Date.parse(gB.savedAt || gB.updatedAt || '') || Number(gB.ts || 0) || 0;
-        const scoreA = (Number(gA.round || 0) * 100000) + (Number(gA.playerPoints || gA.points || 0) * 100) + Number(gA.coins || 0);
-        const scoreB = (Number(gB.round || 0) * 100000) + (Number(gB.playerPoints || gB.points || 0) * 100) + Number(gB.coins || 0);
-        if ((tsB > tsA && tsB > 0) || (tsA === tsB && scoreB > scoreA)) {
-          merged.af1_game_save_v1 = extra.af1_game_save_v1;
+      if (record.base && !record.migrated && k !== ws.game && k !== ws.ids) {
+        if (k !== 'af1_mall_pkg_map_v1') {
+          result[k] = JSON.stringify(mergeList(k,...[b,l,r].map(d => safeParse(d[k],[]))));
+          continue;
         }
+        const [old,left,right] = [b,l,r].map(d => safeParse(d[k],{}));
+        const merged = {...right};
+        let ambiguous = false;
+        for (const id of new Set([...Object.keys(old),...Object.keys(left)])) {
+          if (left[id] === old[id]) continue;
+          if (right[id] !== old[id] && left[id] !== right[id]) ambiguous = true;
+          merged[id] = left[id];
+        }
+        if (!ambiguous) { result[k] = JSON.stringify(merged); continue; }
+      }
+      conflicts.push(k);
+      if (choice === 'local') {
+        group.forEach(key => delete result[key]);
+        Object.assign(result,l);
       }
     }
-
-    return merged;
+    return {result, conflicts};
   }
 
   function computeDataStats(data) {
@@ -241,29 +204,10 @@
     const bookmarks = safeParse(d.a1_portal_bookmarks, []);
     const events = safeParse(d.af1_subscribed_events_v1, []);
     const compares = safeParse(d.af1_mall_compare_ids, []);
-    const game = safeParse(d.af1_game_save_v1, null);
-
-    let gameText = '暂无存档';
-    if (game && typeof game === 'object') {
-      const pts = game.playerPoints != null ? game.playerPoints
-        : (game.points != null ? game.points
-          : (game.seasonPoints != null ? game.seasonPoints : null));
-      const raceIdx = game.roundIndex != null ? (Number(game.roundIndex) + 1)
-        : (game.currentRound != null ? game.currentRound : null);
-      if (pts != null) {
-        gameText = '积分 ' + pts;
-      } else if (raceIdx != null) {
-        gameText = '第 ' + raceIdx + ' 站';
-      } else {
-        gameText = '已存档';
-      }
-    }
-
     return {
       bookmarksCount: Array.isArray(bookmarks) ? bookmarks.length : 0,
       eventsCount: Array.isArray(events) ? events.length : 0,
-      comparesCount: Array.isArray(compares) ? compares.length : 0,
-      gameText
+      comparesCount: Array.isArray(compares) ? compares.length : 0
     };
   }
 
@@ -277,7 +221,6 @@
   function saveCloudSession(session) {
     if (!session) {
       localStorage.removeItem(CLOUD_SESSION_KEY);
-      localStorage.removeItem(CLOUD_PROFILE_KEY);
       return;
     }
     const expiresIn = Number(session.expires_in || 3600);
@@ -290,18 +233,6 @@
       expires_at: expiresAt,
       user: session.user
     }));
-  }
-
-  function getCloudProfileCache() {
-    return safeParse(localStorage.getItem(CLOUD_PROFILE_KEY), null);
-  }
-
-  function saveCloudProfileCache(profile) {
-    if (!profile) {
-      localStorage.removeItem(CLOUD_PROFILE_KEY);
-      return;
-    }
-    localStorage.setItem(CLOUD_PROFILE_KEY, JSON.stringify(profile));
   }
 
   function translateSupabaseError(rawMsg) {
@@ -323,7 +254,7 @@
       apikey: CFG.supabasePublishableKey,
       'Content-Type': 'application/json'
     }, opts.headers || {});
-    const res = await fetch(CFG.supabaseUrl + path, Object.assign({}, opts, { headers }));
+    const res = await fetchWithTimeout(CFG.supabaseUrl + path, Object.assign({}, opts, { headers }),10000);
     const text = await res.text();
     const json = safeParse(text, {});
     if (!res.ok) {
@@ -333,31 +264,19 @@
     return json;
   }
 
-  async function ensureValidCloudToken() {
-    const s = getCloudSession();
-    if (!s) return null;
-    if (Date.now() < (s.expires_at - 60000)) {
-      return s;
-    }
-    if (!s.refresh_token) return s;
-    try {
-      const refreshed = await sbAuthFetch('/auth/v1/token?grant_type=refresh_token', {
-        method: 'POST',
-        body: JSON.stringify({ refresh_token: s.refresh_token })
+  function ensureValidCloudToken() {
+    return locked('refresh',async () => {
+      const s = getCloudSession();
+      if (!s || s.user.id !== ws.owner || !ws.canWrite()) return null;
+      if (Date.now() < s.expires_at - 60000) return s;
+      if (!s.refresh_token) throw Error('请重新登录当前账号');
+      const fresh = await sbAuthFetch('/auth/v1/token?grant_type=refresh_token',{
+        method:'POST',body:JSON.stringify({refresh_token:s.refresh_token})
       });
-      if (refreshed && refreshed.access_token) {
-        saveCloudSession(refreshed);
-        return getCloudSession();
-      }
-    } catch (e) {
-      // 刷新失败且已彻底过期则清理会话
-      if (Date.now() > s.expires_at) {
-        saveCloudSession(null);
-        renderHeaderButton();
-        return null;
-      }
-    }
-    return s;
+      if (!fresh.access_token || fresh.user?.id !== s.user.id || !ws.canWrite()) throw Error('登录状态变化，请重新验证');
+      if (getCloudSession()?.refresh_token === s.refresh_token) saveCloudSession(fresh);
+      return getCloudSession();
+    });
   }
 
   async function fetchWithTimeout(url, options, timeoutMs) {
@@ -391,7 +310,7 @@
     if (!s) throw new Error('云端登录凭证已失效，请重新登录');
     const url = `${CFG.supabaseUrl}/rest/v1/af1_user_profiles?user_id=eq.${encodeURIComponent(s.user.id)}&select=user_id,email,nickname,workspace_data,updated_at`;
     const res = await fetchWithTimeout(url, {
-      method: 'GET',
+      method: 'GET', cache:'no-store',
       headers: {
         apikey: CFG.supabasePublishableKey,
         Authorization: 'Bearer ' + s.access_token,
@@ -399,200 +318,374 @@
       }
     }, 10000);
     if (!res.ok) {
-      const t = await res.text();
-      throw new Error(`读取云端存档失败 (HTTP ${res.status})：${t || '请稍后重试'}`);
+      throw Error('读取云端存档失败（HTTP ' + res.status + '）');
     }
     const text = await res.text();
     const rows = safeParse(text, null);
     if (!Array.isArray(rows)) {
       throw new Error('云端返回数据格式异常，已中止同步以保护存档');
     }
-    if (rows.length > 0 && rows[0] && typeof rows[0] === 'object') {
-      return { ok: true, found: true, profile: rows[0] };
-    }
-    return { ok: true, found: false, profile: null };
+    if (rows.length > 1) throw Error('云端返回多条记录，已中止同步');
+    if (rows.length) return {ok:true,found:true,profile:checked(rows[0],s)};
+    return {ok:true,found:false,profile:null};
   }
 
-  /**
-   * 带乐观并发控制（CAS）的云端写入：
-   * - 当存在 expectedUpdatedAt 时，通过 PATCH ?user_id=eq.X&updated_at=eq.<expectedUpdatedAt> 原子更新；
-   *   若远端已被其他设备更新导致返回 0 行，则拉取最新远端数据进行无损合并后重试，绝不用旧存档覆盖新存档。
-   * - 仅在明确确认云端不存在记录（allowInsert=true）时才执行 INSERT。
-   */
-  async function sbUpsertRemoteProfile(session, nickname, workspaceData, keepalive, opts) {
-    const s = session || await ensureValidCloudToken();
-    if (!s) return null;
-    const options = opts || {};
-    const cached = getCloudProfileCache();
-    let expectedUpdatedAt = options.expectedUpdatedAt !== undefined
-      ? options.expectedUpdatedAt
-      : (cached && cached.updated_at ? cached.updated_at : null);
-    let dataToSave = workspaceData || captureCurrentWorkspaceData();
-    let nickToSave = nickname != null ? nickname : ((cached || {}).nickname || '');
-    const allowInsert = Boolean(options.allowInsert);
-
-    if (!UI_STATE.cloudHydrated && !allowInsert) {
-      throw new Error('尚未完成云端存档校验，禁止覆盖云端数据');
-    }
-
-    for (let attempt = 0; attempt < 3; attempt++) {
-      const nowIso = new Date().toISOString();
-      if (expectedUpdatedAt) {
-        const patchUrl = `${CFG.supabaseUrl}/rest/v1/af1_user_profiles?user_id=eq.${encodeURIComponent(s.user.id)}&updated_at=eq.${encodeURIComponent(expectedUpdatedAt)}`;
-        const patchRes = await fetchWithTimeout(patchUrl, {
-          method: 'PATCH',
-          keepalive: Boolean(keepalive),
-          headers: {
-            apikey: CFG.supabasePublishableKey,
-            Authorization: 'Bearer ' + s.access_token,
-            'Content-Type': 'application/json',
-            Prefer: 'return=representation'
-          },
-          body: JSON.stringify({
-            email: s.user.email || '',
-            nickname: nickToSave,
-            workspace_data: dataToSave,
-            updated_at: nowIso
-          })
-        }, keepalive ? 0 : 10000);
-        if (!patchRes.ok) {
-          const t = await patchRes.text();
-          throw new Error(`保存云端存档失败 (HTTP ${patchRes.status})：${t}`);
-        }
-        const rows = safeParse(await patchRes.text(), []);
-        if (Array.isArray(rows) && rows.length > 0) {
-          const saved = rows[0];
-          saveCloudProfileCache(saved);
-          UI_STATE.cloudHydrated = true;
-          UI_STATE.lastPushedSig = JSON.stringify(saved.workspace_data || {});
-          return { saved, conflictMerged: attempt > 0 };
-        }
-        // 返回 0 行说明另一台设备更新了 updated_at（并发冲突）
-        if (keepalive) {
-          return { saved: null, conflictMerged: false, skippedDueToConflict: true };
-        }
-        const latest = await sbFetchRemoteProfile(s);
-        if (latest.found && latest.profile) {
-          const remoteData = (latest.profile.workspace_data && typeof latest.profile.workspace_data === 'object')
-            ? latest.profile.workspace_data
-            : {};
-          dataToSave = mergeWorkspaceData(remoteData, dataToSave);
-          nickToSave = nickToSave || latest.profile.nickname || '';
-          expectedUpdatedAt = latest.profile.updated_at || null;
-          applyWorkspaceData(dataToSave);
-          continue;
-        }
-        if (!allowInsert) {
-          throw new Error('云端记录状态变化，已停止写入以防数据丢失');
-        }
-        expectedUpdatedAt = null;
-      }
-
-      // 仅针对确认不存在记录的新用户执行纯 INSERT（不覆盖已有记录）
-      const insertPayload = {
-        user_id: s.user.id,
-        email: s.user.email || '',
-        nickname: nickToSave,
-        workspace_data: dataToSave,
-        updated_at: nowIso
-      };
-      const insertUrl = `${CFG.supabaseUrl}/rest/v1/af1_user_profiles`;
-      const insRes = await fetchWithTimeout(insertUrl, {
-        method: 'POST',
-        keepalive: Boolean(keepalive),
-        headers: {
-          apikey: CFG.supabasePublishableKey,
-          Authorization: 'Bearer ' + s.access_token,
-          'Content-Type': 'application/json',
-          Prefer: 'return=representation'
-        },
-        body: JSON.stringify(insertPayload)
-      }, keepalive ? 0 : 10000);
-
-      if (insRes.status === 409) {
-        // 并发创建冲突：拉取已存在的远端记录并走 CAS 合并
-        const latest = await sbFetchRemoteProfile(s);
-        if (latest.found && latest.profile) {
-          const remoteData = (latest.profile.workspace_data && typeof latest.profile.workspace_data === 'object')
-            ? latest.profile.workspace_data
-            : {};
-          dataToSave = mergeWorkspaceData(remoteData, dataToSave);
-          expectedUpdatedAt = latest.profile.updated_at || null;
-          applyWorkspaceData(dataToSave);
-          continue;
-        }
-      }
-      if (!insRes.ok) {
-        const t = await insRes.text();
-        throw new Error(`初始化云端存档失败 (HTTP ${insRes.status})：${t}`);
-      }
-      const insRows = safeParse(await insRes.text(), []);
-      const saved = (Array.isArray(insRows) && insRows[0]) ? insRows[0] : insertPayload;
-      saveCloudProfileCache(saved);
-      UI_STATE.cloudHydrated = true;
-      UI_STATE.lastPushedSig = JSON.stringify(saved.workspace_data || {});
-      return { saved, conflictMerged: attempt > 0 };
-    }
-    throw new Error('多设备同时写入冲突重试次数超限，请稍后手动点击同步');
+  // Only the login path may create a profile, and only after a successful empty GET.
+  async function submit(s, remote, data, nickname, leaving) {
+    const insert = !remote;
+    const query = insert ? '' : '?user_id=eq.' + encodeURIComponent(s.user.id) +
+      '&updated_at=eq.' + encodeURIComponent(remote.updated_at);
+    const body = {
+      email:s.user.email || '', nickname:nickname || '', workspace_data:validate(data),
+      updated_at:new Date(Math.max(Date.now(),insert ? 0 : Date.parse(remote.updated_at)+1)).toISOString()
+    };
+    if (insert) body.user_id = s.user.id;
+    const res = await fetchWithTimeout(CFG.supabaseUrl + '/rest/v1/af1_user_profiles' + query, {
+      method:insert ? 'POST' : 'PATCH',
+      keepalive:!!leaving && new Blob([JSON.stringify(body)]).size < 60000,
+      headers:{apikey:CFG.supabasePublishableKey, Authorization:'Bearer '+s.access_token,
+        'Content-Type':'application/json', Prefer:'return=representation'},
+      body:JSON.stringify(body)
+    },10000);
+    if (insert && res.status === 409) return null;
+    if (!res.ok) throw Error('云端未能保存（HTTP '+res.status+'），已保留本机进度');
+    const rows = await res.json();
+    if (!insert && Array.isArray(rows) && !rows.length) return null;
+    if (!Array.isArray(rows) || rows.length !== 1) throw Error('云端尚未确认保存');
+    const saved = checked(rows[0],s);
+    if (!same(saved.workspace_data,data) || saved.updated_at === remote?.updated_at) throw Error('云端回执不一致，请重试');
+    return saved;
   }
 
-  async function finalizeCloudLogin(sessionData) {
-    const guestSnapshot = captureCurrentWorkspaceData();
-    const prevCloudSession = getCloudSession();
-    const prevLocalSession = getLocalSession();
-
-    // 1. 先验证能否可靠读取云端存档，绝不先清空本地或覆盖云端
-    let fetchRes = null;
-    try {
-      fetchRes = await sbFetchRemoteProfile(sessionData);
-    } catch (e) {
-      // 读取失败（断网/超时/服务异常）：保留本地原有数据与云端数据，禁止初始化空对象或 upsert
-      UI_STATE.cloudHydrated = false;
-      const errText = (e && e.message) ? e.message : '读取云端存档失败，请稍后重试';
-      showInlineMessage('auth', `${errText}（已保留你的本地与云端原有数据，未做任何覆盖）`, 'error');
-      showToast('读取云端存档失败，已保护原有数据，请稍后重试');
-      return false;
-    }
-
-    if (!prevCloudSession && !prevLocalSession && hasAnyData(guestSnapshot)) {
-      try { localStorage.setItem(GUEST_BACKUP_KEY, JSON.stringify(guestSnapshot)); } catch (e) {}
-    }
-
-    localStorage.removeItem(LOCAL_SESSION_KEY);
-    saveCloudSession(sessionData);
-    const activeSession = getCloudSession();
-
-    if (fetchRes.found && fetchRes.profile) {
-      const remoteData = (fetchRes.profile.workspace_data && typeof fetchRes.profile.workspace_data === 'object')
-        ? fetchRes.profile.workspace_data
-        : {};
-      applyWorkspaceData(remoteData);
-      saveCloudProfileCache(fetchRes.profile);
-      UI_STATE.cloudHydrated = true;
-      UI_STATE.lastPushedSig = JSON.stringify(remoteData);
-    } else {
-      // HTTP 200 且明确无记录：首次登录的新账号，安全初始化云端空档案
-      const initialData = {};
+  const locked = (name,fn) => navigator.locks ? navigator.locks.request('af1-'+name,fn) : fn();
+  let chain = Promise.resolve();
+  function serial(fn) {
+    const job = chain.then(() => locked('workspace',fn));
+    chain = job.catch(() => {});
+    return job;
+  }
+  function refreshPage() {
+    ws.freeze();
+    setTimeout(() => location.reload(),180);
+  }
+  function finalizeCloudLogin(s) {
+    return serial(async () => {
       try {
-        await sbUpsertRemoteProfile(activeSession, '', initialData, false, {
-          allowInsert: true,
-          expectedUpdatedAt: null
-        });
-        applyWorkspaceData(initialData);
-      } catch (e) {
-        // 初始化失败则回滚会话并保护本地数据
-        saveCloudSession(prevCloudSession);
-        UI_STATE.cloudHydrated = false;
-        showInlineMessage('auth', `初始化新账户云端空间失败，请稍后重试：${e.message || ''}`, 'error');
+        if (!s?.user?.id || !s.access_token || !ws.canWrite()) throw Error('登录凭证无效，请刷新重试');
+        const id = s.user.id;
+        if (ws.owner && ws.owner !== id) throw Error('请先退出当前账号再切换');
+        let {profile} = await sbFetchRemoteProfile(s);
+        const existing = ws.read(id);
+        if (!profile && existing?.base) throw Error('原有云档暂不可用，未创建空档');
+        if (!profile) profile = await submit(s,null,{},'',false) || (await sbFetchRemoteProfile(s)).profile;
+        if (!profile) throw Error('云端没有确认创建存档');
+        if (!existing || (existing.base?.user_id === id && same(existing.data,existing.base.workspace_data))) {
+          ws.write(id,{base:profile,data:profile.workspace_data});
+        }
+        if (!ws.canWrite()) return false;
+        localStorage.removeItem(LOCAL_SESSION_KEY);
+        saveCloudSession(s);
+        history.replaceState(null,'',location.pathname+'#game');
+        refreshPage();
+        return true;
+      } catch(e) {
+        if (document.getElementById('af1AuthModal').classList.contains('hidden')) openAuthModal();
+        showInlineMessage('auth',e.message+'。原有进度已保留','error');
+        showToast('登录未完成，已保留原有数据');
         return false;
       }
-    }
+    });
+  }
 
-    renderHeaderButton();
-    closeAuthModal();
-    showToast('已登录云端账户，正在载入你的云端存档...');
-    setTimeout(() => location.reload(), 450);
-    return true;
+  // The acknowledged base belongs to reconciliation. Only a verified fetch
+  // or write response can supply a current cloud version to the account UI.
+  const ac = id => document.getElementById(id);
+  const labels = {
+    synced:['已同步','check'], syncing:['同步中','sync'],
+    offline:['离线待同步','offline'], conflict:['存档冲突','warning'],
+    pending:['待同步','warning'], local:['本地账户','device']
+  };
+  function icon(name) {
+    const path = {
+      pilot:'M3 16v-4a9 9 0 0 1 18 0v5l-8 3H4l-1-4Zm18-6H10l2 5h9M6 12h1',
+      close:'M6 6l12 12M18 6 6 18', down:'M6 9l6 6 6-6',
+      check:'M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0M8 12l3 3 5-6',
+      sync:'M4 11a8 8 0 0 1 14-4l2 3M20 5v5h-5M20 13a8 8 0 0 1-14 4l-2-3M4 19v-5h5',
+      offline:'M3 3l18 18M6 9a5 5 0 0 0 1 10h9M10 5a7 7 0 0 1 9 6 4 4 0 0 1 2 6',
+      warning:'M12 3 2 20h20L12 3Zm0 6v5m0 3h.01',
+      star:'m12 3 3 6 6.5 1-4.8 4.6 1.1 6.4-5.8-3-5.8 3 1-6.4L2.5 10 9 9Z',
+      flag:'M5 21V4c5-4 9 4 15 0v10c-6 4-10-4-15 0',
+      compare:'M3 5h7v14H3zM14 5h7v14h-7z',
+      device:'M6 4q0-2 2-2h8q2 0 2 2v16q0 2-2 2H8q-2 0-2-2zM11 18h2',
+      cloud:'M7 19a5 5 0 0 1-1-10 7 7 0 0 1 13 2 4 4 0 0 1-1 8Z',
+      person:'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21v-2a8 6 0 0 1 16 0v2',
+      folder:'M3 19V5h7l2 3h9v11H3ZM3 11h18',
+      download:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
+      upload:'M12 15V3M7 8l5-5 5 5M4 15v5h16v-5'
+    }[name];
+    return `<svg aria-hidden="true" class="ac-svg ${name==='sync'?'ac-spin':''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
+  }
+  const paints = {ion:['离子绿','#90c916'],arctic:['冰川蓝','#3487ff'],dive:['俯冲橙','#ff8027']};
+  function gameView(data) {
+    const g = safeParse(data[ws.game],null);
+    const skin = Object.hasOwn(paints,g?.activeLivery) ? g.activeLivery : 'ion';
+    const [paint,color] = paints[skin];
+    const tier = /^body([1-5])$/.exec(g?.craftLoadout?.equipped?.body)?.[1] || '3';
+    const count = x => Number.isFinite(x) ? x.toLocaleString('zh-CN') : '0';
+    return {exists:!!g,coins:count(g?.coins),paint,color,round:count(g?.round || 1),
+      points:count(g?.seasonPoints?.p0 ?? g?.playerPoints ?? g?.points ?? g?.seasonPoints),
+      races:count(g?.racesCompleted), wins:count(g?.winsCount), time:g?.savedAt,
+      image:`./game-assets/ax07-v2/${skin}/cards/full${tier}.webp`};
+  }
+  function stamp(value) {
+    const d = new Date(value);
+    if (!value || !Number.isFinite(d.getTime())) return '';
+    const two = n => String(n).padStart(2,'0');
+    return two(d.getMonth()+1)+'-'+two(d.getDate())+' '+[d.getHours(),d.getMinutes(),d.getSeconds()].map(two).join(':');
+  }
+  function addPaint(el,g,text) {
+    const sample = document.createElement('i');
+    sample.className = 'ac-paint';
+    sample.style.setProperty('--paint',g.color);
+    el.replaceChildren(sample,document.createTextNode(text));
+  }
+  function drawVersion(id,data,fields,serverTime) {
+    const box = ac(id);
+    box.replaceChildren();
+    const add = (tag,text) => {
+      const node = document.createElement(tag);
+      node.textContent = text;
+      box.append(node);
+      return node;
+    };
+    if (fields.includes(ws.game)) {
+      const g = gameView(data);
+      if (g.exists) {
+        const pic=add('img','');
+        pic.alt=''; pic.src=g.image;
+        addPaint(add('b',''),g,g.paint);
+        add('span',g.coins+' 币');
+        add('span','第 '+g.round+' 站 · '+g.points+' 积分');
+      } else add('b','无游戏存档');
+      const time = stamp(serverTime || g.time);
+      if (time) add('time',time);
+    }
+    for (const k of fields) {
+      if (k===ws.game) continue;
+      if (k===ws.ids) {
+        const slots = safeParse(data[ws.slots],[]).filter(Boolean);
+        const items = slots.length ? slots.map(item=>item.productId+' · 套装 '+(Number(item.pkgIndex)+1)) : safeParse(data[k],[]);
+        add('span','商城对比 · '+(items.join('、')||'无'));
+      } else if (k==='af1_mall_pkg_map_v1') {
+        const choices = Object.entries(safeParse(data[k],{})).map(([key,i])=>key+' · 套装 '+(Number(i)+1));
+        add('span',choices.join('、') || '未选套餐');
+      } else {
+        const names = {a1_portal_bookmarks:'资讯收藏',af1_reading_dock_v1:'阅读记录',af1_subscribed_events_v1:'赛事订阅',af1_global_search_history_v1:'搜索历史',af1_read_notifications_v1:'已读通知'};
+        add('span',(names[k]||'浏览记录')+' · '+safeParse(data[k],[]).length+' 项');
+      }
+    }
+  }
+  let observed = null, busy = false, phase = 'syncing', reason = '', conflict = null;
+  let retryAt = 0, failures = 0, lastRead = 0;
+  const isOffline = () => navigator.onLine === false;
+  function status(next, message='') {
+    phase=next;
+    reason=message;
+    renderSync();
+  }
+  function renderSync() {
+    if (!ws.canWrite()) return;
+    const mode = !ws.owner ? 'local' : conflict ? 'conflict' : isOffline() ? 'offline' : phase;
+    const [label,glyph] = labels[mode];
+    const header = ac('af1AuthBtn');
+    if (header && ws.owner) {
+      const dot = ac('af1AuthBtnDot');
+      if (header.dataset.acState !== mode || !dot?.firstElementChild) {
+        header.dataset.acState = mode;
+        if (dot) { dot.className=''; dot.innerHTML=icon(glyph); }
+      }
+      const title='账户中心 · '+label;
+      header.title=title;
+      header.setAttribute('aria-label',title);
+      const name = ac('af1AuthBtnLabel');
+      if (name) name.textContent = mode==='synced' ? header.dataset.shortName || '账户' : label;
+    }
+    const modal = ac('af1AccountModal');
+    if (!modal || modal.classList.contains('hidden')) return;
+    const user=getCurrentUser();
+    if (!user) return;
+    const sheet = modal.querySelector('.ac-sheet');
+    sheet.dataset.acState=mode;
+    const badge = ac('af1StorageModeBadge');
+    if (badge.textContent!==label) badge.innerHTML=icon(glyph)+label;
+    sheet.toggleAttribute('data-conflict',!!conflict);
+    ac('af1Conflict').hidden = !conflict;
+    ac('acConflictBackup').hidden = !conflict;
+    ac('acMain').hidden = !!conflict;
+    sheet.toggleAttribute('data-retry',!!failures);
+    const maybeStale = conflict && conflict.sig!==ws.signature(user.data);
+    if (conflict) {
+      // Always pair the exact two snapshots checked during this comparison.
+      if (ac('af1Conflict')._comparison !== conflict) {
+        ac('af1Conflict')._comparison=conflict;
+        drawVersion('acLocalData',conflict.local,conflict.fields);
+        drawVersion('acRemoteData',conflict.remote.workspace_data,conflict.fields,conflict.version);
+        ac('acConflictHelp').textContent = conflict.fields.includes(ws.game)
+          ? '两端都修改了游戏进度。选定后，另一份游戏进度将被替换。'
+          : '两端的记录存在差异。所选版本会替换另一端的冲突项。';
+      }
+      const blocked=busy || isOffline() || maybeStale;
+      ac('af1KeepLocal').disabled=blocked;
+      ac('af1KeepCloud').disabled=blocked;
+      ac('acChoiceInfo').textContent=isOffline() ? '已离线。联网后将重新核对两个版本。'
+        : busy ? '正在核对最新版本…' : maybeStale ? '本机内容已变更，正在重新核对。'
+        : reason || '确认前，两个版本均会保留。';
+      return;
+    }
+    ac('af1Conflict')._comparison=null;
+    const g=gameView(user.data);
+    const stats=computeDataStats(user.data);
+    ac('af1StatBookmarks').textContent=stats.bookmarksCount;
+    ac('af1StatEvents').textContent=stats.eventsCount;
+    ac('af1StatCompares').textContent=stats.comparesCount;
+    ac('af1StatGame').textContent=g.points;
+    ac('acRaces').textContent=g.races;
+    ac('acWins').textContent=g.wins;
+    ac('acBalanceTitle').textContent=g.exists?'游戏币':'AF1 游戏';
+    ac('acBalance').textContent=g.exists?g.coins:'暂无存档';
+    ac('acBalance').classList.toggle('ac-wide',!g.exists||g.coins.length>7);
+    if (g.exists) addPaint(ac('acLivery'),g,g.paint+' · 第 '+g.round+' 站');
+    else ac('acLivery').textContent='首次操作后保存';
+    const img=ac('acPlane');
+    if (img.getAttribute('src')!==g.image) img.src=g.image;
+    const stampEl=ac('af1LastSyncedText');
+    stampEl.textContent='';
+    const hint=ac('af1StorageDescText');
+    if (mode==='synced' && observed) {
+      hint.textContent='云档更新于';
+      stampEl.textContent=stamp(observed.updated_at);
+    } else if (mode==='offline') {
+      hint.textContent='本机进度已保留，联网后自动核对';
+    } else if (mode==='local') {
+      hint.textContent='仅保存在当前浏览器';
+    } else hint.textContent=reason || '正在核对本机与云端进度…';
+    const sync=ac('af1SyncNowBtn');
+    sync.disabled=busy || (mode!=='local' && isOffline());
+    sync.innerHTML=icon('sync')+(mode==='local'?'保存到本机':mode==='offline'?'等待联网':busy?'正在同步':'立即同步');
+    ac('af1LogoutBtn').disabled=busy;
+    ac('af1ImportBackupBtn').disabled=busy;
+  }
+  function showConflict(local,remote,fields) {
+    const first=!conflict;
+    const previous=conflict;
+    conflict={version:remote.updated_at,sig:ws.signature(local),remote,local,fields};
+    showInlineMessage('account','','info');
+    const revised = previous && (previous.version!==conflict.version || previous.sig!==conflict.sig ||
+      ws.signature(previous.remote.workspace_data)!==ws.signature(remote.workspace_data) || previous.fields.join()!==fields.join());
+    if (previous && !revised) conflict=previous;
+    status('conflict',revised ? '有新修改，请重新核对后选择。' : '');
+    if (first && ac('af1AccountModal').classList.contains('hidden')) showToast('两端存档不同，请在账户中心选择要保留的版本');
+    return false;
+  }
+
+  async function synchronize(opts) {
+    if (!ws.owner || !ws.canWrite()) return false;
+    const {silent,force,nick,choice,leaving} = opts;
+    if (isOffline()) {
+      status('offline');
+      return false;
+    }
+    if (choice && !conflict) return false;
+    if (choice && opts.comparison!==conflict) {
+      status('conflict','版本已更新，请重新选择。');
+      return false;
+    }
+    try {
+      const initial = ws.current();
+      if (window.AF1Game?.inRace() && choice) {
+        showInlineMessage('account','请在完赛后切换存档','info');
+        return false;
+      }
+      if (!force) {
+        if (conflict || Date.now()<retryAt) return false;
+        if (initial.base && same(initial.data,initial.base.workspace_data)) {
+          if (observed && !failures && observed.updated_at===initial.base.updated_at) status('synced');
+          return true;
+        }
+      }
+      busy=true;
+      status('syncing');
+      const s = await ensureValidCloudToken();
+      if (!s || s.user.id !== ws.owner) throw Error('请重新验证当前账号');
+      for (let n = 0; n < 3; n++) {
+        const {profile:remote} = await sbFetchRemoteProfile(s);
+        if (!remote) throw Error('云端未返回原存档，已暂停写入');
+        lastRead = Date.now();
+        observed=remote;
+        const record = ws.current();
+        if (record.base) checked(record.base,s);
+        const local = record.data;
+        const confirmed = choice && conflict?.version === remote.updated_at && same(remote.workspace_data,conflict.remote.workspace_data) && conflict.sig === ws.signature(local);
+        const {result,conflicts} = reconcile(record,remote,confirmed ? choice : null,conflict?.fields);
+        if (conflicts.length && !confirmed) return showConflict(local,remote,conflicts);
+        const changed = !same(result,local);
+        if (changed && silent && !opts.logout && document.activeElement?.matches('input,textarea,[contenteditable=true]')) {
+          status('pending','输入完成后可载入云端更新');
+          return false;
+        }
+        if (changed && !opts.logout && window.AF1Game?.inRace()) {
+          status('pending','完赛后载入云端变化');
+          return false;
+        }
+        if (confirmed && conflicts.length) {
+          localStorage.setItem('af1_recovery_v2:'+ws.owner,JSON.stringify({local,remote:remote.workspace_data}));
+        }
+        if (nick != null && record.base && (record.base.nickname || '') !== (remote.nickname || '') && nick !== remote.nickname) {
+          throw Error('另一设备已更新昵称，请重新打开账户中心再修改');
+        }
+        const name = nick ?? remote.nickname ?? '';
+        let saved = remote;
+        if (!same(result,remote.workspace_data) || name !== (remote.nickname || '')) {
+          saved = await submit(s,remote,result,name,leaving);
+          if (!saved) continue;
+        }
+        const latest = ws.current();
+        if (latest.base?.updated_at !== record.base?.updated_at) continue;
+        if (!same(latest.data,local)) {
+          // An edit arrived during the request. Never replace it with the response.
+          if (!changed) ws.write(ws.owner,{base:saved,data:latest.data});
+          continue;
+        }
+        const next = {base:saved,data:changed ? saved.workspace_data : latest.data};
+        if (JSON.stringify(next) !== JSON.stringify(latest)) ws.write(ws.owner,next);
+        conflict = null;
+        observed=saved;
+        failures = retryAt = 0;
+        status('synced');
+        showInlineMessage('account','','info');
+        if (!silent && !changed && nick==null) showToast(choice ? '所选存档已同步' : '同步完成');
+        renderHeaderButton();
+        if (opts.logout) return true;
+        if (changed) {
+          showToast('已载入云端更新');
+          refreshPage();
+        } else if (!ac('af1AccountModal').classList.contains('hidden')) renderAccountStats(getCurrentUser());
+        return true;
+      }
+      throw Error('存档仍在更新，稍后将自动重试');
+    } catch (e) {
+      retryAt = Date.now() + Math.min(120000,3000 * 2 ** Math.min(6,failures++));
+      const disconnected=isOffline() || e instanceof TypeError && /fetch|network|load failed/i.test(e.message);
+      status(disconnected ? 'offline':'pending',disconnected?'已断开连接，保留本机进度':'同步未完成，本机进度已保留');
+      if (failures===1 && !disconnected) showToast('同步暂未完成，已保留本机进度');
+      if (!disconnected) showInlineMessage('account',translateSupabaseError(e.message)+'。可重试或重新验证邮箱','error');
+      return false;
+    } finally {
+      if (busy) { busy=false; renderSync(); }
+    }
+  }
+  function syncCloudNow(silent,force,extra = {}) {
+    return serial(() => synchronize({silent,force,...extra}));
   }
 
   // 自动捕获邮箱确认/免密链接跳转回来的 #access_token=...
@@ -635,109 +728,9 @@
         });
       }
     } catch (e) {
-      showToast('邮箱验证回调解析失败，请重新登录');
+      showToast('链接验证未完成，请重新发送登录邮件');
     }
     return false;
-  }
-
-  async function syncCloudNow(silent, forcePullCheck) {
-    if (!CLOUD_ENABLED || UI_STATE.isSyncing) return false;
-    const s = await ensureValidCloudToken();
-    if (!s) return false;
-
-    const currentData = captureCurrentWorkspaceData();
-    const currentSig = JSON.stringify(currentData);
-
-    // 若尚未完成本次会话的云端基线校验，必须先强制拉取校验，禁止盲推本地数据
-    const mustCheckRemote = Boolean(forcePullCheck || !UI_STATE.cloudHydrated);
-    if (silent && !mustCheckRemote && UI_STATE.lastPushedSig && UI_STATE.lastPushedSig === currentSig) {
-      return true;
-    }
-
-    UI_STATE.isSyncing = true;
-    try {
-      const cached = getCloudProfileCache();
-      let expectedUpdatedAt = cached && cached.updated_at ? cached.updated_at : null;
-      let nick = (cached && cached.nickname) || '';
-
-      if (mustCheckRemote) {
-        const fetchRes = await sbFetchRemoteProfile(s);
-        if (!fetchRes.found || !fetchRes.profile) {
-          // 远端无记录：不盲目覆盖，仅在确认从未同步过时才创建
-          const res = await sbUpsertRemoteProfile(s, nick, currentData, false, {
-            allowInsert: true,
-            expectedUpdatedAt: null
-          });
-          if (!silent && res && res.saved) {
-            renderAccountStats(getCurrentUser());
-            showInlineMessage('account', '已同步全部收藏、订阅与 AF1 游戏存档至云端', 'success');
-          }
-          return Boolean(res && res.saved);
-        }
-
-        const remote = fetchRes.profile;
-        const remoteData = (remote.workspace_data && typeof remote.workspace_data === 'object') ? remote.workspace_data : {};
-        const remoteSig = JSON.stringify(remoteData);
-        const remoteTs = remote.updated_at ? (Date.parse(remote.updated_at) || 0) : 0;
-        const localTs = cached && cached.updated_at ? (Date.parse(cached.updated_at) || 0) : 0;
-
-        UI_STATE.cloudHydrated = true;
-        expectedUpdatedAt = remote.updated_at || null;
-        nick = nick || remote.nickname || '';
-
-        if (remoteTs > localTs + 1000 && remoteSig !== currentSig) {
-          // 远端版本更新：检查本地自上次同步后是否有未提交修改
-          const localDirty = Boolean(UI_STATE.lastPushedSig && UI_STATE.lastPushedSig !== currentSig);
-          const resolvedData = localDirty ? mergeWorkspaceData(remoteData, currentData) : remoteData;
-          applyWorkspaceData(resolvedData);
-          saveCloudProfileCache(remote);
-          UI_STATE.lastPushedSig = JSON.stringify(resolvedData);
-
-          if (localDirty) {
-            // 双方都有修改：把无损合并结果按最新版本回写云端
-            await sbUpsertRemoteProfile(s, nick, resolvedData, false, { expectedUpdatedAt });
-            showToast('检测到多设备同时修改，已自动合并并同步最新存档');
-            if (!silent) {
-              renderAccountStats(getCurrentUser());
-              showInlineMessage('account', '检测到多设备修改，已完成无损合并并同步至云端', 'success');
-            }
-          } else {
-            showToast('检测到你在其他设备更新了云端存档，已自动拉取');
-            if (!silent) {
-              renderAccountStats(getCurrentUser());
-              showInlineMessage('account', '已从云端拉取最新跨设备存档（刷新页面可立即查看）', 'success');
-            }
-          }
-          return true;
-        }
-        saveCloudProfileCache(remote);
-      }
-
-      // 若本地与远端内容一致则无需写入
-      if (UI_STATE.lastPushedSig && UI_STATE.lastPushedSig === currentSig && silent) {
-        return true;
-      }
-
-      const res = await sbUpsertRemoteProfile(s, nick, currentData, false, { expectedUpdatedAt });
-      if (!silent) {
-        renderAccountStats(getCurrentUser());
-        showInlineMessage(
-          'account',
-          res && res.conflictMerged
-            ? '检测到其他设备刚更新过存档，已自动合并并同步至云端'
-            : '已成功同步全部收藏、订阅与 AF1 游戏存档至云端',
-          'success'
-        );
-      }
-      return Boolean(res && res.saved);
-    } catch (e) {
-      if (!silent) {
-        showInlineMessage('account', (e && e.message) ? e.message : '云端同步失败，已保留原有数据，请稍后重试', 'error');
-      }
-      return false;
-    } finally {
-      UI_STATE.isSyncing = false;
-    }
   }
 
   // ==================== 本地手机号账户（兜底模式） ====================
@@ -804,6 +797,7 @@
   // ==================== 统一当前用户视图 ====================
 
   function getCurrentUser() {
+    if (!ws.canWrite()) return null;
     const cs = getCloudSession();
     if (cs) {
       const profile = getCloudProfileCache() || {};
@@ -848,8 +842,7 @@
     if (user.type === 'phone') {
       return '飞手 ' + String(user.account).slice(-4);
     }
-    const prefix = String(user.account).split('@')[0] || '飞手';
-    return prefix.length > 8 ? prefix.slice(0, 7) + '…' : prefix;
+    return '账户';
   }
 
   // ==================== UI 渲染与交互 ====================
@@ -859,6 +852,13 @@
     const style = document.createElement('style');
     style.id = 'af1AuthStyles';
     style.textContent = `
+      #af1AccountModal > div, #af1AuthModal > div {
+        max-height: calc(100vh - 32px);
+        max-height: calc(100dvh - 32px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+      }
+      #af1AccountModal input { min-width: 0; }
       .af1-auth-backdrop {
         background: rgba(15, 23, 42, 0.42);
         backdrop-filter: blur(6px);
@@ -902,14 +902,11 @@
       <!-- 登录弹窗（纯邮箱云端账户） -->
       <div id="af1AuthModal" class="hidden fixed inset-0 z-[105] af1-auth-backdrop flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="af1AuthModalTitle">
         <div class="w-full max-w-[420px] bg-white rounded-[24px] border border-[#E5E7EB] shadow-[0_24px_64px_rgba(0,0,0,0.2)] overflow-hidden">
-          <div class="px-6 py-4 border-b border-[#F3F4F6] flex items-center justify-between gap-3">
-            <div class="flex items-center gap-2">
-              <h2 id="af1AuthModalTitle" class="text-lg font-extrabold text-[#1D1D1F] tracking-tight">登录 AF1 账户</h2>
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#ECFDF5] text-[#059669] border border-[#A7F3D0]">邮箱云端</span>
-            </div>
-            <button id="af1AuthCloseBtn" type="button" class="w-8 h-8 rounded-full bg-[#F3F4F6] hover:bg-[#E5E7EB] text-[#424245] flex items-center justify-center text-sm font-bold transition-colors shrink-0" aria-label="关闭登录窗">✕</button>
+          <div class="af1-login-head"><b>AF1　空中方程式</b><button id="af1AuthCloseBtn" type="button" class="w-8 h-8 rounded-full bg-[#F3F4F6]" aria-label="关闭登录窗">✕</button></div>
+          <div class="af1-login-hero">
+            <div><h2 id="af1AuthModalTitle">登录 AF1 账户</h2><p>电脑与手机共用一份云档</p></div>
+            <img src="./game-assets/ax07-v2/arctic/cards/full3.webp" width="160" height="115" alt="AX-07R 游隼">
           </div>
-
           <div class="px-6 py-5 space-y-4">
             <!-- 邮箱登录模式切换：默认先邮箱验证（免密登录），设置密码后可用密码登录 -->
             <div id="af1EmailModeBar" class="flex items-center gap-6 border-b border-[#E5E7EB]">
@@ -920,7 +917,7 @@
             <form id="af1AuthForm" class="space-y-3.5" novalidate>
               <div>
                 <label id="af1AuthAccountLabel" for="af1AuthAccountInput" class="block text-xs font-bold text-[#1D1D1F] mb-1.5">邮箱地址</label>
-                <input id="af1AuthAccountInput" type="email" autocomplete="username" placeholder="请输入常用邮箱，如 pilot@example.com" class="af1-auth-input w-full h-11 px-3.5 rounded-xl bg-[#FBFBFD] border border-[#E5E7EB] text-sm font-medium text-[#1D1D1F]" />
+                <input id="af1AuthAccountInput" type="email" autocomplete="username" placeholder="请输入邮箱地址" class="af1-auth-input w-full h-11 px-3.5 rounded-xl bg-[#FBFBFD] border border-[#E5E7EB] text-sm font-medium text-[#1D1D1F]" />
               </div>
 
               <!-- 密码输入 -->
@@ -931,11 +928,9 @@
 
               <!-- 验证码输入 -->
               <div id="af1AuthCodeGroup" class="hidden">
-                <label id="af1AuthCodeLabel" for="af1AuthCodeInput" class="block text-xs font-bold text-[#1D1D1F] mb-1.5">验证码</label>
-                <div class="flex items-center gap-2">
-                  <input id="af1AuthCodeInput" type="text" inputmode="numeric" maxlength="10" placeholder="请输入邮件中的数字验证码" class="af1-auth-input flex-1 h-11 px-3.5 rounded-xl bg-[#FBFBFD] border border-[#E5E7EB] text-sm font-medium text-[#1D1D1F] tracking-widest" />
-                  <button id="af1SendCodeBtn" type="button" class="h-11 px-3.5 rounded-xl bg-[#F3F4F6] hover:bg-[#E5E7EB] border border-[#E5E7EB] text-xs font-bold text-[#1D1D1F] whitespace-nowrap transition-colors shrink-0">发送登录邮件</button>
-                </div>
+                <button id="af1SendCodeBtn" type="button">发送登录邮件</button>
+                <button id="af1OtpToggle" type="button" aria-expanded="false" aria-controls="af1OtpBox">邮件里有数字验证码？</button>
+                <div id="af1OtpBox" hidden><input id="af1AuthCodeInput" aria-label="邮件验证码" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="请输入邮件中的数字验证码" class="af1-auth-input h-11 px-3 rounded-xl bg-[#FBFBFD] border border-[#E5E7EB]"></div>
               </div>
 
               <div id="af1AuthErrorMsg" class="hidden"></div>
@@ -943,151 +938,123 @@
               <button id="af1AuthSubmitBtn" type="submit" class="w-full h-11 rounded-xl bg-[#1D1D1F] hover:bg-[#333336] text-white text-sm font-extrabold tracking-wide transition-colors">登录云端账户</button>
             </form>
 
-            <div id="af1AuthFooterNote" class="pt-3 border-t border-[#F3F4F6] flex items-center gap-1.5 text-[11px] font-bold text-[#059669]">
-              <span class="w-1.5 h-1.5 rounded-full bg-[#10B981] shrink-0"></span>
-              <span>云端同步已开启</span>
-            </div>
+            <div id="af1AuthFooterNote">首次登录将自动注册。请在当前浏览器中打开邮件里的确认链接。</div>
           </div>
         </div>
       </div>
 
       <!-- 个人中心弹窗 -->
-      <div id="af1AccountModal" class="hidden fixed inset-0 z-[105] af1-auth-backdrop flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="af1AccountModalTitle">
-        <div class="w-full max-w-[460px] bg-white rounded-[24px] border border-[#E5E7EB] shadow-[0_24px_64px_rgba(0,0,0,0.2)] overflow-hidden">
-          <div class="px-6 pt-5 pb-4 border-b border-[#F3F4F6] flex items-center justify-between gap-3">
-            <div class="flex items-center gap-3 min-w-0">
-              <div id="af1AccountAvatar" class="w-11 h-11 rounded-full bg-[#1D1D1F] text-white flex items-center justify-center text-base font-extrabold shrink-0">飞</div>
-              <div class="min-w-0">
-                <div class="flex items-center gap-2">
-                  <h2 id="af1AccountModalTitle" class="text-base font-extrabold text-[#1D1D1F] truncate">飞手档案</h2>
-                  <span id="af1StorageModeBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#ECFDF5] text-[#059669] border border-[#A7F3D0] whitespace-nowrap">云端同步</span>
+      <div id="af1AccountModal" class="hidden fixed inset-0 af1-auth-backdrop" role="dialog" aria-modal="true" aria-labelledby="af1AccountModalTitle">
+        <div class="ac-sheet">
+          <header class="ac-heading">
+            <span id="acLogo" aria-hidden="true">AF1</span><h2 id="af1AccountModalTitle">账户中心</h2>
+            <button id="af1AccountCloseBtn" type="button" aria-label="关闭账户中心">${icon('close')}</button>
+          </header>
+          <div class="ac-body">
+            <div class="ac-user">
+              <div id="af1AccountAvatar">${icon('pilot')}</div>
+              <div class="ac-name"><strong id="acName"></strong><span id="af1AccountMeta"></span></div>
+              <span id="af1StorageModeBadge" role="status" aria-live="polite" aria-atomic="true"></span>
+            </div>
+            <div id="acMain">
+              <section id="acGarage" aria-label="本机比赛进度">
+                <div class="ac-hero">
+                  <div class="ac-copy"><span id="acBalanceTitle">游戏币</span>
+                    <strong id="acBalance"></strong><div id="acLivery"></div>
+                  </div>
+                  <img id="acPlane" alt="" width="212" height="124">
                 </div>
-                <p id="af1AccountMeta" class="text-xs text-[#6E6E73] truncate mt-0.5"></p>
+                <div class="ac-score">
+                  <div><b id="af1StatGame"></b>赛季积分</div>
+                  <div><b id="acRaces"></b>完赛站数</div>
+                  <div><b id="acWins"></b>分站冠军</div>
+                </div>
+              </section>
+              <div class="ac-sync-info"><span id="af1StorageDescText"></span><time id="af1LastSyncedText"></time></div>
+              <div class="ac-counts">
+                <span>${icon('star')}收藏资讯 <b id="af1StatBookmarks"></b></span>
+                <span>${icon('flag')}赛事订阅 <b id="af1StatEvents"></b></span>
+                <span>${icon('compare')}商城对比 <b id="af1StatCompares"></b></span>
               </div>
             </div>
-            <button id="af1AccountCloseBtn" type="button" class="w-8 h-8 rounded-full bg-[#F3F4F6] hover:bg-[#E5E7EB] text-[#424245] flex items-center justify-center text-sm font-bold transition-colors shrink-0" aria-label="关闭个人中心">✕</button>
-          </div>
-
-          <div class="px-6 py-5 space-y-4">
-            <div class="space-y-2.5">
-              <div class="flex items-center gap-2">
-                <input id="af1NicknameInput" type="text" maxlength="16" placeholder="设置你的飞手昵称" class="af1-auth-input flex-1 h-10 px-3.5 rounded-xl bg-[#FBFBFD] border border-[#E5E7EB] text-sm font-medium text-[#1D1D1F]" />
-                <button id="af1SaveNicknameBtn" type="button" class="h-10 px-4 rounded-xl bg-[#F3F4F6] hover:bg-[#E5E7EB] border border-[#E5E7EB] text-xs font-bold text-[#1D1D1F] whitespace-nowrap transition-colors">保存昵称</button>
+            <section id="af1Conflict" hidden aria-labelledby="acConflictTitle">
+              <h3 id="acConflictTitle">请选择要保留的版本</h3>
+              <p id="acConflictHelp" role="alert"></p>
+              <div class="ac-choices">
+                <div><h4>${icon('device')}本机</h4><div id="acLocalData"></div>
+                  <button type="button" id="af1KeepLocal">保留本机</button></div>
+                <div><h4>${icon('cloud')}云端</h4><div id="acRemoteData"></div>
+                  <button type="button" id="af1KeepCloud">保留云端</button></div>
               </div>
-              <div id="af1SetPwdRow" class="flex items-center gap-2">
-                <input id="af1NewPwdInput" type="password" autocomplete="new-password" minlength="6" maxlength="64" placeholder="设置 / 修改登录密码（至少 6 位）" class="af1-auth-input flex-1 h-10 px-3.5 rounded-xl bg-[#FBFBFD] border border-[#E5E7EB] text-sm font-medium text-[#1D1D1F]" />
-                <button id="af1SetPwdBtn" type="button" class="h-10 px-4 rounded-xl bg-[#F3F4F6] hover:bg-[#E5E7EB] border border-[#E5E7EB] text-xs font-bold text-[#1D1D1F] whitespace-nowrap transition-colors">设置密码</button>
-              </div>
+              <p id="acChoiceInfo" role="status"></p>
+            </section>
+            <div id="af1AccountStatusMsg" class="hidden" role="status"></div>
+            <div class="ac-tools">
+              <details id="acSettings">
+                <summary>${icon('person')}账号设置${icon('down')}</summary>
+                <div class="ac-settings">
+                  <label for="af1NicknameInput">飞手昵称</label>
+                  <div class="ac-row"><input id="af1NicknameInput" maxlength="16" placeholder="设置昵称，最多 16 个字"><button id="af1SaveNicknameBtn" type="button">保存昵称</button></div>
+                  <div id="af1SetPwdRow">
+                    <label for="af1NewPwdInput">登录密码</label>
+                    <div class="ac-row"><input id="af1NewPwdInput" type="password" autocomplete="new-password" minlength="6" maxlength="64" placeholder="新密码，至少 6 位"><button id="af1SetPwdBtn" type="button">设置密码</button></div>
+                  </div>
+                  <button id="af1Reauth" type="button">重新验证当前邮箱</button>
+                </div>
+              </details>
+              <details id="acBackup">
+                <summary>${icon('folder')}存档备份与迁移${icon('down')}</summary>
+                <div class="ac-row ac-backup">
+                  <button id="af1ExportBackupBtn" type="button">${icon('download')}导出本机备份</button>
+                  <button id="af1ImportBackupBtn" type="button">${icon('upload')}导入存档</button>
+                  <input id="af1ImportFileInput" type="file" accept=".json,application/json" hidden>
+                </div>
+              </details>
+              <button type="button" id="acConflictBackup" hidden>${icon('download')}先导出本机备份</button>
             </div>
-
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              <div class="rounded-2xl bg-[#FBFBFD] border border-[#E5E7EB] px-3 py-2.5 text-center">
-                <div id="af1StatBookmarks" class="text-base font-extrabold text-[#1D1D1F]">0</div>
-                <div class="text-[11px] text-[#6E6E73] mt-0.5">收藏资讯</div>
-              </div>
-              <div class="rounded-2xl bg-[#FBFBFD] border border-[#E5E7EB] px-3 py-2.5 text-center">
-                <div id="af1StatEvents" class="text-base font-extrabold text-[#1D1D1F]">0</div>
-                <div class="text-[11px] text-[#6E6E73] mt-0.5">订阅赛事</div>
-              </div>
-              <div class="rounded-2xl bg-[#FBFBFD] border border-[#E5E7EB] px-3 py-2.5 text-center">
-                <div id="af1StatCompares" class="text-base font-extrabold text-[#1D1D1F]">0</div>
-                <div class="text-[11px] text-[#6E6E73] mt-0.5">商城对比</div>
-              </div>
-              <div class="rounded-2xl bg-[#FBFBFD] border border-[#E5E7EB] px-3 py-2.5 text-center">
-                <div id="af1StatGame" class="text-sm font-extrabold text-[#1D1D1F] leading-6 truncate">暂无存档</div>
-                <div class="text-[11px] text-[#6E6E73] mt-0.5">AF1 游戏</div>
-              </div>
-            </div>
-
-            <div class="text-[11px] text-[#6E6E73] flex items-center justify-between px-1 gap-2">
-              <span id="af1StorageDescText">全设备云端实时同步已开启</span>
-              <span id="af1LastSyncedText" class="shrink-0"></span>
-            </div>
-
-            <div id="af1AccountStatusMsg" class="hidden"></div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <button id="af1SyncNowBtn" type="button" class="h-10 rounded-xl bg-[#1D1D1F] hover:bg-[#333336] text-white text-xs font-bold transition-colors">立即同步至云端</button>
-              <button id="af1ExportBackupBtn" type="button" class="h-10 rounded-xl bg-[#F3F4F6] hover:bg-[#E5E7EB] border border-[#E5E7EB] text-[#1D1D1F] text-xs font-bold transition-colors">导出数据（迁移/备份）</button>
-              <button id="af1ImportBackupBtn" type="button" class="h-10 rounded-xl bg-[#F3F4F6] hover:bg-[#E5E7EB] border border-[#E5E7EB] text-[#1D1D1F] text-xs font-bold transition-colors">导入迁移数据</button>
-              <button id="af1LogoutBtn" type="button" class="h-10 rounded-xl bg-white hover:bg-[#FEF2F2] border border-[#E5E7EB] hover:border-[#FECACA] text-[#991B1B] text-xs font-bold transition-colors">退出 / 切换账号</button>
-            </div>
-            <input id="af1ImportFileInput" type="file" accept=".json,application/json" class="hidden" />
+            <footer class="ac-footer"><button id="af1LogoutBtn" type="button">退出登录</button><button id="af1SyncNowBtn" type="button"></button></footer>
           </div>
         </div>
       </div>
+
     `;
     document.body.appendChild(wrapper);
+    const logo=document.querySelector('#brandHomeBtn .af1-logo-hero');
+    if (logo) ac('acLogo').replaceChildren(logo.cloneNode(true));
   }
 
   function renderHeaderButton() {
-    const btn = document.getElementById('af1AuthBtn');
-    const labelEl = document.getElementById('af1AuthBtnLabel');
-    const dotEl = document.getElementById('af1AuthBtnDot');
-    if (!btn || !labelEl) return;
-
-    const user = getCurrentUser();
+    const btn = ac('af1AuthBtn'), label=ac('af1AuthBtnLabel');
+    if (!btn || !label) return;
+    const user=getCurrentUser();
     if (user) {
-      labelEl.textContent = shortDisplayLabel(user);
-      if (dotEl) {
-        dotEl.className = 'w-2 h-2 rounded-full shrink-0 ' + (user.storageMode === 'cloud' ? 'bg-[#10B981]' : 'bg-[#6B7280]');
-      }
-      btn.title = user.storageMode === 'cloud'
-        ? `云端已登录：${user.maskedAccount}（点击管理跨设备存档）`
-        : `本地已登录：${user.maskedAccount}（点击管理档案）`;
-      btn.classList.add('border-[#1D1D1F]/20');
+      btn.dataset.shortName=shortDisplayLabel(user);
+      label.textContent=btn.dataset.shortName;
+      btn.title='账户中心';
+      renderSync();
     } else {
-      labelEl.textContent = '登录';
-      if (dotEl) dotEl.className = 'hidden';
-      btn.title = '登录或注册 AF1 账户，云端保存浏览与游戏存档';
-      btn.classList.remove('border-[#1D1D1F]/20');
+      label.textContent='登录';
+      delete btn.dataset.acState;
+      btn.removeAttribute('aria-label');
+      btn.title='登录或注册 AF1 账户';
+      ac('af1AuthBtnDot')?.classList.add('hidden');
     }
   }
 
-  function renderAccountStats(user) {
+  function renderAccountStats(user,reset=false) {
     if (!user) return;
-    const stats = computeDataStats(user.data);
-    const bm = document.getElementById('af1StatBookmarks');
-    const ev = document.getElementById('af1StatEvents');
-    const cp = document.getElementById('af1StatCompares');
-    const gm = document.getElementById('af1StatGame');
-    const avatar = document.getElementById('af1AccountAvatar');
-    const meta = document.getElementById('af1AccountMeta');
-    const nick = document.getElementById('af1NicknameInput');
-    const synced = document.getElementById('af1LastSyncedText');
-    const title = document.getElementById('af1AccountModalTitle');
-    const badge = document.getElementById('af1StorageModeBadge');
-    const desc = document.getElementById('af1StorageDescText');
-    const syncBtn = document.getElementById('af1SyncNowBtn');
-
-    if (bm) bm.textContent = String(stats.bookmarksCount);
-    if (ev) ev.textContent = String(stats.eventsCount);
-    if (cp) cp.textContent = String(stats.comparesCount);
-    if (gm) gm.textContent = stats.gameText;
-
-    const displayName = (user.nickname && user.nickname.trim()) || (user.type === 'phone' ? 'AF1 飞手' : String(user.account).split('@')[0]);
-    if (title) title.textContent = displayName;
-    if (avatar) avatar.textContent = displayName.charAt(0).toUpperCase();
-    if (meta) meta.textContent = `${user.type === 'phone' ? '手机号' : '邮箱'}：${user.maskedAccount}`;
-    if (nick) nick.value = user.nickname || '';
-    if (synced) synced.textContent = '同步于 ' + formatTime(user.lastSyncedAt);
-
-    if (user.storageMode === 'cloud') {
-      if (badge) {
-        badge.textContent = '云端同步';
-        badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#ECFDF5] text-[#059669] border border-[#A7F3D0] whitespace-nowrap';
-      }
-      if (desc) desc.textContent = '云端跨设备实时同步已开启';
-      if (syncBtn) syncBtn.textContent = '立即同步至云端';
-    } else {
-      if (badge) {
-        badge.textContent = '本地账户';
-        badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#F3F4F6] text-[#424245] border border-[#E5E7EB] whitespace-nowrap';
-      }
-      if (desc) desc.textContent = '仅存当前浏览器（可导出迁移）';
-      if (syncBtn) syncBtn.textContent = '立即保存本地存档';
+    ac('acName').textContent=user.nickname?.trim() || 'AF1 飞手';
+    ac('af1AccountMeta').textContent=user.maskedAccount;
+    const nick=ac('af1NicknameInput');
+    if (reset || nick.value===nick.defaultValue) {
+      nick.defaultValue=user.nickname||'';
+      nick.value=nick.defaultValue;
     }
+    ac('af1SetPwdRow').hidden=user.storageMode!=='cloud';
+    ac('af1Reauth').hidden=user.storageMode!=='cloud';
+    renderSync();
   }
+
 
   function updateFormLayout() {
     const pwdGroup = document.getElementById('af1AuthPwdGroup');
@@ -1102,6 +1069,13 @@
       el.classList.toggle('is-active', el.getAttribute('data-email-mode') === UI_STATE.emailMode);
     });
 
+    const otpBox = document.getElementById('af1OtpBox');
+    const toggle = document.getElementById('af1OtpToggle');
+    const showingCode = UI_STATE.emailMode === 'otp' && !otpBox.hidden;
+    submitBtn.hidden = UI_STATE.emailMode === 'otp' && !showingCode;
+    toggle.setAttribute('aria-expanded',String(showingCode));
+    toggle.textContent = showingCode ? '使用邮件中的登录链接' : '邮件里有数字验证码？';
+    toggle.onclick = () => { otpBox.hidden = !otpBox.hidden; updateFormLayout(); };
     if (UI_STATE.emailMode === 'signin') {
       if (pwdGroup) pwdGroup.classList.remove('hidden');
       if (codeGroup) codeGroup.classList.add('hidden');
@@ -1135,29 +1109,28 @@
 
   function openAccountModal() {
     buildModals();
-    const user = getCurrentUser();
-    if (!user) {
-      openAuthModal();
-      return;
-    }
-    renderAccountStats(user);
-    showInlineMessage('account', '', 'info');
-    const modal = document.getElementById('af1AccountModal');
-    if (modal) modal.classList.remove('hidden');
-    if (user.storageMode === 'cloud') {
-      syncCloudNow(true, true).then(() => {
-        const latest = getCurrentUser();
-        if (latest) renderAccountStats(latest);
-      });
-    } else {
-      syncLocalSnapshot(true);
-    }
+    const user=getCurrentUser();
+    if (!user) { openAuthModal(); return; }
+    const modal=ac('af1AccountModal');
+    modal.classList.remove('hidden');
+    const sheet=modal.querySelector('.ac-sheet');
+    sheet.scrollTop=0;
+    ac('acBackup').open=false;
+    ac('acSettings').open=false;
+    if (!failures) showInlineMessage('account','','info');
+    renderAccountStats(user,true);
+    ac('af1AccountCloseBtn').focus({preventScroll:true});
+    if (user.storageMode==='cloud') syncCloudNow(true,true);
+    else syncLocalSnapshot(true);
+  }
+  function closeAccountModal() {
+    const modal=ac('af1AccountModal');
+    if (!modal || modal.classList.contains('hidden')) return;
+    ac('af1NewPwdInput').value='';
+    modal.classList.add('hidden');
+    ac('af1AuthBtn')?.focus({preventScroll:true});
   }
 
-  function closeAccountModal() {
-    const modal = document.getElementById('af1AccountModal');
-    if (modal) modal.classList.add('hidden');
-  }
 
   function startCountdown(defaultLabel) {
     UI_STATE.countdown = 60;
@@ -1216,6 +1189,10 @@
 
   async function handleAuthSubmit(evt) {
     evt.preventDefault();
+    if (UI_STATE.emailMode==='otp' && document.getElementById('af1OtpBox').hidden) {
+      document.getElementById('af1SendCodeBtn').click();
+      return;
+    }
     const raw = (document.getElementById('af1AuthAccountInput') || {}).value || '';
     const submitBtn = document.getElementById('af1AuthSubmitBtn');
     const origBtnText = submitBtn ? submitBtn.textContent : '';
@@ -1285,7 +1262,7 @@
 
     if (user.storageMode === 'cloud') {
       try {
-        await sbUpsertRemoteProfile(null, nick, captureCurrentWorkspaceData(), false);
+        if (!await syncCloudNow(false,true,{nick}) || !ws.canWrite()) return;
         renderHeaderButton();
         renderAccountStats(getCurrentUser());
         showInlineMessage('account', '昵称已同步至云端', 'success');
@@ -1316,7 +1293,7 @@
       showInlineMessage('account', '密码长度至少需要 6 位', 'error');
       return;
     }
-    const s = await ensureValidCloudToken();
+    const s = await ensureValidCloudToken().catch(() => null);
     if (!s) {
       showInlineMessage('account', '登录状态已失效，请重新登录', 'error');
       return;
@@ -1382,21 +1359,23 @@
       }
       const user = getCurrentUser();
       if (!user) return;
-      const merged = mergeWorkspaceData(parsed.data, {});
-      applyWorkspaceData(merged);
-
-      if (user.storageMode === 'cloud') {
-        try {
-          const nick = user.nickname || (parsed.account && parsed.account.nickname) || '';
-          await sbUpsertRemoteProfile(null, nick, merged, false);
-        } catch (e) {}
-      } else {
-        const users = loadLocalUsers();
-        if (users[user.id]) {
-          users[user.id].data = merged;
-          users[user.id].lastSyncedAt = new Date().toISOString();
-          saveLocalUsers(users);
+      try {
+        const data = validate(parsed.data);
+        if (!ws.keys.some(k => k in data)) throw Error('没有可导入的存档');
+        if (window.AF1Game?.inRace()) throw Error('请在完赛后导入');
+        if (!window.confirm('导入会替换本机当前进度，确定继续吗？')) return;
+        if (user.storageMode === 'cloud') {
+          const record = ws.current();
+          localStorage.setItem('af1_recovery_v2:'+ws.owner,JSON.stringify(record));
+          ws.write(ws.owner,{...record,data:select(data,ws.keys)});
+        } else {
+          ws.setBatch(Object.fromEntries(ws.keys.map(k => [k,data[k] ?? null])));
+          syncLocalSnapshot(true);
         }
+        ws.freeze();
+      } catch (e) {
+        showInlineMessage('account',e.message,'error');
+        return;
       }
       showToast('存档导入成功，正在刷新页面...');
       setTimeout(() => location.reload(), 450);
@@ -1405,35 +1384,32 @@
     evt.target.value = '';
   }
 
-  async function handleLogout() {
-    const user = getCurrentUser();
-    if (user && user.storageMode === 'cloud') {
-      const s = await ensureValidCloudToken();
-      if (UI_STATE.cloudHydrated) {
-        try {
-          await sbUpsertRemoteProfile(s, user.nickname || '', captureCurrentWorkspaceData(), false);
-        } catch (e) {}
+  function handleLogout() {
+    window.AF1Game?.checkpointRace();
+    return serial(async () => {
+      const user = getCurrentUser();
+      if (!user) return false;
+      if (user.storageMode === 'cloud') {
+        if (!await synchronize({silent:true,force:true,logout:true}) || !ws.canWrite()) {
+          showInlineMessage('account','同步未完成，已暂停退出。请核对进度、恢复网络或重新验证邮箱。','error');
+          return false;
+        }
+        const s = getCloudSession();
+        if (!s || s.user.id !== ws.owner) return false;
+        ws.freeze();
+        saveCloudSession(null);
+        localStorage.removeItem('af1_workspace_v2:'+ws.owner);
+        // Revoke only this device. Never sign out another active device.
+        sbAuthFetch('/auth/v1/logout?scope=local',{
+          method:'POST',keepalive:true,headers:{Authorization:'Bearer '+s.access_token}
+        }).catch(() => {});
+      } else {
+        if (!syncLocalSnapshot(true)) return false;
+        localStorage.removeItem(LOCAL_SESSION_KEY);
       }
-      if (s) {
-        try {
-          await sbAuthFetch('/auth/v1/logout', {
-            method: 'POST',
-            headers: { Authorization: 'Bearer ' + s.access_token }
-          });
-        } catch (e) {}
-      }
-      saveCloudSession(null);
-    } else if (user) {
-      syncLocalSnapshot(true);
-      localStorage.removeItem(LOCAL_SESSION_KEY);
-    }
-
-    const guestBackup = safeParse(localStorage.getItem(GUEST_BACKUP_KEY), null);
-    applyWorkspaceData(guestBackup || {});
-    renderHeaderButton();
-    closeAccountModal();
-    showToast('已退出登录，正在刷新...');
-    setTimeout(() => location.reload(), 400);
+      refreshPage();
+      return true;
+    });
   }
 
   function bindEvents() {
@@ -1447,7 +1423,7 @@
     }
 
     document.addEventListener('click', evt => {
-      const target = evt.target;
+      const target = evt.target?.closest?.('button') || evt.target;
       if (!target) return;
 
       if (target.id === 'af1AuthCloseBtn' || target.id === 'af1AuthModal') {
@@ -1479,14 +1455,13 @@
       if (target.id === 'af1SyncNowBtn') {
         const u = getCurrentUser();
         if (u && u.storageMode === 'cloud') {
-          showInlineMessage('account', '正在同步至云端...', 'info');
           syncCloudNow(false, true);
         } else {
           syncLocalSnapshot(false);
         }
         return;
       }
-      if (target.id === 'af1ExportBackupBtn') {
+      if (target.id === 'af1ExportBackupBtn' || target.id === 'acConflictBackup') {
         handleExportBackup();
         return;
       }
@@ -1513,42 +1488,73 @@
     });
 
     document.addEventListener('keydown', evt => {
+      if (evt.key === 'Tab' && !ac('af1AccountModal').classList.contains('hidden')) {
+        const items = Array.from(ac('af1AccountModal').querySelectorAll('button:not(:disabled), input:not([hidden]), summary')).filter(n=>n.getClientRects().length);
+        const first=items[0],last=items[items.length-1];
+        if (evt.shiftKey && document.activeElement===first) { evt.preventDefault();last?.focus(); }
+        else if (!evt.shiftKey && document.activeElement===last) { evt.preventDefault();first?.focus(); }
+      }
       if (evt.key === 'Escape') {
         closeAuthModal();
         closeAccountModal();
       }
     });
 
-    // 页面离开 / 隐藏 / 定时自动同步
-    const flushOnLeave = () => {
-      const u = getCurrentUser();
-      if (!u) return;
-      if (u.storageMode === 'cloud' && UI_STATE.cloudHydrated) {
-        const s = getCloudSession();
-        if (s) {
-          const cur = captureCurrentWorkspaceData();
-          if (JSON.stringify(cur) !== UI_STATE.lastPushedSig) {
-            sbUpsertRemoteProfile(s, u.nickname || '', cur, true).catch(() => {});
-          }
-        }
-      } else {
-        syncLocalSnapshot(true);
-      }
-    };
-
-    window.addEventListener('pagehide', flushOnLeave);
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) flushOnLeave();
-    });
-
-    if (!UI_STATE.syncTimer) {
-      UI_STATE.syncTimer = setInterval(() => {
-        const u = getCurrentUser();
-        if (!u) return;
-        if (u.storageMode === 'cloud') syncCloudNow(true, false);
-        else syncLocalSnapshot(true);
-      }, 12000);
+    function choose(choice) {
+      if (!conflict || busy || isOffline()) return;
+      syncCloudNow(false,true,{choice,comparison:conflict});
     }
+    ac('af1KeepCloud').onclick=()=>choose('cloud');
+    ac('af1KeepLocal').onclick=()=>choose('local');
+    for (const name of ['acSettings','acBackup']) {
+      ac(name).addEventListener('toggle',()=>{
+        if (ac(name).open) {
+          ac(name==='acSettings'?'acBackup':'acSettings').open=false;
+          ac(name).scrollIntoView({block:'nearest'});
+        }
+      });
+    }
+    document.getElementById('af1Reauth').onclick = () => {
+      closeAccountModal();
+      openAuthModal();
+      document.getElementById('af1AuthAccountInput').value = getCloudSession()?.user?.email || '';
+    };
+    let dirtyTimer, focusTimer;
+    function flush() {
+      if (!ws.canWrite()) return;
+      clearTimeout(dirtyTimer);
+      window.AF1Game?.checkpointRace();
+      if (ws.owner) syncCloudNow(true,false,{leaving:true});
+      else if (getLocalSession()) syncLocalSnapshot(true);
+    }
+    function resume() {
+      if (!ws.canWrite() || !ws.owner || document.hidden) return;
+      if (isOffline()) { status('offline'); return; }
+      if (phase==='offline') status('syncing');
+      clearTimeout(focusTimer);
+      focusTimer = setTimeout(() => syncCloudNow(true,true),350);
+    }
+    window.addEventListener('af1-workspace-change',() => {
+      if (conflict) renderSync();
+      else if (isOffline()) status('offline');
+      else if (!failures) status('syncing','已保存到本机，准备上传…');
+      clearTimeout(dirtyTimer);
+      dirtyTimer = setTimeout(() => syncCloudNow(true,!!conflict),1600);
+    });
+    window.addEventListener('pagehide',flush);
+    window.addEventListener('offline',()=>{
+      clearTimeout(focusTimer);
+      if (ws.owner && ws.canWrite()) status('offline');
+    });
+    window.addEventListener('online',resume);
+    window.addEventListener('focus',resume);
+    document.addEventListener('visibilitychange',() => document.hidden ? flush() : resume());
+    UI_STATE.syncTimer = setInterval(() => {
+      if (document.hidden || !ws.canWrite()) return;
+      if (ws.owner && !isOffline() && Date.now() >= retryAt && (!conflict || failures)) {
+        syncCloudNow(true, !!failures || (Date.now()-lastRead >= 60000 && !window.AF1Game?.inRace()));
+      } else if (!ws.owner && getLocalSession()) syncLocalSnapshot(true);
+    },12000);
   }
 
   async function init() {
@@ -1562,12 +1568,7 @@
 
     const u = getCurrentUser();
     if (u && u.storageMode === 'cloud') {
-      const cached = getCloudProfileCache();
-      if (cached && cached.updated_at) {
-        UI_STATE.cloudHydrated = true;
-        UI_STATE.lastPushedSig = JSON.stringify(cached.workspace_data || {});
-      }
-      syncCloudNow(true, true).then(() => renderHeaderButton());
+      syncCloudNow(true,true);
     } else if (u) {
       syncLocalSnapshot(true);
     }

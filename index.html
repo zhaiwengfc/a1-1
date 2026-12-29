@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <meta name="af1-version" content="v184">
+  <meta name="af1-version" content="v185">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AF1 · Aerial Formula 1 | 低空信息站 · 空中商城 · AF1 游戏</title>
@@ -1320,13 +1320,15 @@
       left: 20px;
     }
   </style>
+  <script src="./af1-workspace.js?v=185.2"></script>
   <script src="./af1-graphics.js?v=184" defer></script>
   <script src="./three.min.js" defer></script>
   <script src="./game-assets/ax07-v2/physics.js" defer></script>
   <script src="./game-assets/ax07-v2/flight.js?v=184" defer></script>
-  <script src="./ax07-viewer.js?v=184" defer></script>
-  <script src="./af1-auth.js" defer></script>
+  <script src="./ax07-viewer.js?v=185" defer></script>
+  <script src="./af1-auth.js?v=185.2" defer></script>
   <script src="./af1-director.js" defer></script>
+  <link rel="stylesheet" href="./af1-account.css?v=185.2">
 </head>
 <body class="min-h-screen flex flex-col selection:bg-[#FEF08A] selection:text-[#1D1D1F]">
 
@@ -3669,7 +3671,7 @@
 
     // 从 localStorage 恢复收藏夹数据
     try {
-      const savedBookmarks = localStorage.getItem('a1_portal_bookmarks');
+      const savedBookmarks = window.AF1Workspace.getItem('a1_portal_bookmarks');
       if (savedBookmarks) {
         const parsed = JSON.parse(savedBookmarks);
         if (Array.isArray(parsed)) state.bookmarks = parsed;
@@ -3678,7 +3680,7 @@
 
     function saveStateToStorage() {
       try {
-        localStorage.setItem('a1_portal_bookmarks', JSON.stringify(state.bookmarks));
+        window.AF1Workspace.setItem('a1_portal_bookmarks', JSON.stringify(state.bookmarks));
       } catch (e) {}
     }
 
@@ -4086,7 +4088,7 @@
     }
 
     try {
-      const savedSlots = localStorage.getItem('af1_mall_compare_slots');
+      const savedSlots = window.AF1Workspace.getItem('af1_mall_compare_slots');
       if (savedSlots) {
         const parsed = JSON.parse(savedSlots);
         if (Array.isArray(parsed)) {
@@ -4100,7 +4102,7 @@
           });
         }
       } else {
-        const savedCmp = localStorage.getItem('af1_mall_compare_ids');
+        const savedCmp = window.AF1Workspace.getItem('af1_mall_compare_ids');
         if (savedCmp) {
           const parsed = JSON.parse(savedCmp);
           if (Array.isArray(parsed)) {
@@ -4115,8 +4117,10 @@
     function saveCompareToStorage() {
       syncCompareSelectedIdsFromSlots();
       try {
-        localStorage.setItem('af1_mall_compare_slots', JSON.stringify(mallCompareState.slots));
-        localStorage.setItem('af1_mall_compare_ids', JSON.stringify(mallCompareState.selectedIds));
+        window.AF1Workspace.setBatch({
+          af1_mall_compare_slots: JSON.stringify(mallCompareState.slots),
+          af1_mall_compare_ids: JSON.stringify(mallCompareState.selectedIds)
+        });
       } catch (e) {}
     }
 
@@ -5136,16 +5140,16 @@
     };
 
     try {
-      const savedSubs = JSON.parse(localStorage.getItem('af1_subscribed_events_v1') || '[]');
+      const savedSubs = JSON.parse(window.AF1Workspace.getItem('af1_subscribed_events_v1') || '[]');
       if (Array.isArray(savedSubs)) tvState.subscribedEventIds = savedSubs;
-      const savedReads = JSON.parse(localStorage.getItem('af1_read_notifications_v1') || '[]');
+      const savedReads = JSON.parse(window.AF1Workspace.getItem('af1_read_notifications_v1') || '[]');
       if (Array.isArray(savedReads)) tvState.readNotifyIds = savedReads;
     } catch (e) {}
 
     function saveTvSubscriptions() {
       try {
-        localStorage.setItem('af1_subscribed_events_v1', JSON.stringify(tvState.subscribedEventIds));
-        localStorage.setItem('af1_read_notifications_v1', JSON.stringify(tvState.readNotifyIds));
+        window.AF1Workspace.setItem('af1_subscribed_events_v1', JSON.stringify(tvState.subscribedEventIds));
+        window.AF1Workspace.setItem('af1_read_notifications_v1', JSON.stringify(tvState.readNotifyIds));
       } catch (e) {}
     }
 
@@ -6131,6 +6135,7 @@
       // 切换同一商品的不同套装时，仅原地更新套装选中态，避免重建 3D 画布导致模型重载与视角丢失
       const existingCanvas = document.getElementById('mall3dCanvas');
       if (isSameProduct && opts.pkgOnly && existingCanvas && !modal.classList.contains('hidden')) {
+        saveMallPkgChoice(item.id, pkgIdx || 0);
         body.querySelectorAll('button[data-select-mall-pkg]').forEach((btn) => {
           const i = parseInt(btn.getAttribute('data-select-mall-pkg'), 10) || 0;
           const isSel = i === pkgIdx;
@@ -8866,11 +8871,11 @@
     const mallPkgMemory = {};
 
     try {
-      const savedReading = JSON.parse(localStorage.getItem('af1_reading_dock_v1') || '[]');
+      const savedReading = JSON.parse(window.AF1Workspace.getItem('af1_reading_dock_v1') || '[]');
       if (Array.isArray(savedReading)) {
         readingDockState.items = savedReading.filter(x => x && x.id).slice(0, MAX_READING_DOCK_ITEMS);
       }
-      const savedPkgMap = JSON.parse(localStorage.getItem('af1_mall_pkg_map_v1') || '{}');
+      const savedPkgMap = JSON.parse(window.AF1Workspace.getItem('af1_mall_pkg_map_v1') || '{}');
       if (savedPkgMap && typeof savedPkgMap === 'object') {
         Object.assign(mallPkgMemory, savedPkgMap);
       }
@@ -8878,7 +8883,7 @@
 
     function saveReadingDockToStorage() {
       try {
-        localStorage.setItem('af1_reading_dock_v1', JSON.stringify(readingDockState.items));
+        window.AF1Workspace.setItem('af1_reading_dock_v1', JSON.stringify(readingDockState.items));
       } catch (e) {}
     }
 
@@ -8886,7 +8891,7 @@
       if (!productId) return;
       mallPkgMemory[productId] = pkgIdx || 0;
       try {
-        localStorage.setItem('af1_mall_pkg_map_v1', JSON.stringify(mallPkgMemory));
+        window.AF1Workspace.setItem('af1_mall_pkg_map_v1', JSON.stringify(mallPkgMemory));
       } catch (e) {}
     }
 
@@ -9227,7 +9232,7 @@
 
     function loadGlobalSearchHistory() {
       try {
-        const raw = localStorage.getItem(GLOBAL_SEARCH_HISTORY_KEY);
+        const raw = window.AF1Workspace.getItem(GLOBAL_SEARCH_HISTORY_KEY);
         const parsed = raw ? JSON.parse(raw) : [];
         globalSearchState.history = Array.isArray(parsed) ? parsed.filter(s => typeof s === 'string' && s.trim()).slice(0, 6) : [];
       } catch (e) {
@@ -9237,7 +9242,7 @@
 
     function saveGlobalSearchHistory() {
       try {
-        localStorage.setItem(GLOBAL_SEARCH_HISTORY_KEY, JSON.stringify(globalSearchState.history.slice(0, 6)));
+        window.AF1Workspace.setItem(GLOBAL_SEARCH_HISTORY_KEY, JSON.stringify(globalSearchState.history.slice(0, 6)));
       } catch (e) {}
     }
 
@@ -9954,7 +9959,7 @@
       if (scriptsInFlight.has(file)) return scriptsInFlight.get(file);
       const request = new Promise((resolve,reject) => {
         const script = document.createElement('script');
-        script.src = './' + file + '.js' + (['af1-game','af1-asset-engine','ax07-auto-lod','game-assets/ax07-v2/flight'].includes(file) ? '?v=184' : file==='af1-motion' ? '?v=173' : '');
+        script.src = './' + file + '.js' + (['af1-game','af1-craft-3d','af1-asset-engine','ax07-auto-lod','game-assets/ax07-v2/flight'].includes(file) ? '?v=185' : file==='af1-motion' ? '?v=173' : '');
         script.async = false;
         script.onload = () => window[symbol] ? resolve() : reject(Error(file));
         script.onerror = () => {script.remove();reject(Error(file));};

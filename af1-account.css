@@ -1,0 +1,155 @@
+/* AF1 v185 · Account and sync states */
+[data-ac-state="synced"]{--ac-ink:#08764c;--ac-bg:#e5f8ed}
+[data-ac-state="syncing"]{--ac-ink:#205db8;--ac-bg:#eaf2ff}
+[data-ac-state="offline"],[data-ac-state="pending"]{--ac-ink:#8f5100;--ac-bg:#fff2cc}
+[data-ac-state="conflict"]{--ac-ink:#b13127;--ac-bg:#ffebe7}
+[data-ac-state="local"]{--ac-ink:#4c5362;--ac-bg:#eff1f5}
+#mainSiteHeader #af1AuthBtn[data-ac-state]{color:var(--ac-ink);background:var(--ac-bg)}
+#mainSiteHeader #af1AuthBtn[data-ac-state="synced"]{color:#20252f;background:white}
+#af1AuthBtnDot:not(.hidden),#af1StorageModeBadge{color:var(--ac-ink);display:inline-flex;align-items:center;flex:none}
+.ac-svg{width:18px;height:18px;flex:none;display:inline-block;pointer-events:none;vertical-align:middle}
+[data-ac-state="syncing"] .ac-spin{animation:ac-spin 1.05s linear infinite}
+@keyframes ac-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){[data-ac-state="syncing"] .ac-spin{animation:none}}
+#af1AccountModal{z-index:105;color:#192130;font:500 16px/1.45 var(--apple-font,system-ui);font-variant-numeric:tabular-nums;padding:12px}
+#af1AccountModal:not(.hidden){display:flex;align-items:center;justify-content:center}
+#af1AccountModal [hidden]{display:none!important}
+#af1AccountModal .ac-sheet{--pad:24px;max-width:520px;width:100%;border-radius:28px;background:#fff;box-shadow:0 24px 80px #10203938,0 4px 16px #10203917;border:1px solid #fff;isolation:isolate;scrollbar-width:thin}
+.ac-heading,.ac-user,.ac-row,.ac-footer,.ac-tools summary,.ac-sync-info,.ac-counts,.ac-counts>span,.ac-choices h4,#acConflictBackup{display:flex;align-items:center}
+.ac-sheet button,.ac-tools summary{cursor:pointer;font-weight:700}
+.ac-sheet button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;border-radius:22px;padding:0 16px;white-space:nowrap;font-size:14px}
+.ac-sheet button:disabled{cursor:default;opacity:.56}
+.ac-sheet :is(summary,button,input):focus-visible{outline:3px solid #5581df;outline-offset:2px}
+.ac-heading{gap:12px;padding:15px var(--pad);border-bottom:1px solid #eceef2;background:white;position:sticky;top:0;z-index:2}
+.ac-heading h2{font-size:20px;letter-spacing:-.04em;font-weight:850}
+#acLogo{display:flex;align-items:center;color:#f4b900;font-style:italic;font-weight:950}
+#acLogo .af1-logo-hero{width:59px;height:25px}
+#acLogo path{fill:#facc15;stroke:#78350f;stroke-width:4.2px;paint-order:stroke fill}
+#af1AccountCloseBtn{margin-left:auto;min-height:38px;width:38px;padding:0;border-radius:50%;background:#f2f4f6;color:#383f4b}
+.ac-body{padding:0 var(--pad) 20px}
+.ac-user{gap:12px;padding:17px 0}
+#af1AccountAvatar{position:relative;display:grid;place-items:center;width:48px;height:48px;background:linear-gradient(115deg,#17263f 65%,#323f54 65% 74%,#ffce18 74% 82%,#17263f 82%);border-radius:50%;color:white;flex:none}
+#af1AccountAvatar svg{width:28px;height:28px;transform:translate(-1px,-1px)}
+.ac-name{flex:auto;min-width:0}
+.ac-name>*{white-space:nowrap;display:block;text-overflow:ellipsis;overflow:hidden}
+.ac-name strong{font-size:18px;font-weight:800}
+#af1AccountMeta{font-size:14px;color:#606978}
+#af1StorageModeBadge{gap:5px;background:var(--ac-bg);font-size:14px;font-weight:750;line-height:1.3;padding:7px 11px;border-radius:22px}
+#acGarage{border-radius:21px;overflow:hidden;background:#f1f5fb;border:1px solid #e6ebf3}
+.ac-hero{position:relative;isolation:isolate;display:flex;align-items:center;min-height:132px;background:linear-gradient(116deg,#e3edfc,#f6f9ff 49%,#fff 49.2% 51%,#ffda37 51.2% 52.5%,#edf3fc 52.7%,#f9fafc 96%);overflow:hidden}
+.ac-hero:before{content:"";position:absolute;inset:0 0 0 64%;transform:skewX(-26deg);opacity:.055;background:repeating-conic-gradient(#28579b 0 25%,transparent 0 50%) 0 0/44px 44px;mask-image:linear-gradient(110deg,transparent 5%,black 90%);z-index:-1}
+.ac-copy{padding:15px 0 15px 19px;max-width:54%;position:relative;z-index:1}
+#acBalanceTitle,#acLivery{font-size:14px;font-weight:650;color:#43526a}
+#acBalance{display:block;font:900 38px/1.12 Arial,sans-serif;letter-spacing:-1.4px;color:#142441;margin:3px 0 8px}
+#acBalance.ac-wide{font-size:26px;overflow-wrap:anywhere}
+#acLivery{display:flex;gap:6px;align-items:center;white-space:nowrap}
+.ac-paint{width:11px;height:11px;border-radius:100%;display:inline-block;background:linear-gradient(125deg,#172231 40%,var(--paint) 43%);box-shadow:0 0 0 1px #13244516}
+#acPlane{position:absolute;right:1%;width:48%;height:100%;object-fit:contain;filter:drop-shadow(0 7px 5px #13203e24)}
+.ac-score{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;background:#fafbfd;padding:12px 0;color:#5d6677;font-size:14px}
+.ac-score b{display:block;color:#18253e;font-size:20px;font-weight:800;line-height:1.25;margin-bottom:2px}
+.ac-score div+div{border-left:1px solid #dde3ec}
+.ac-sync-info{color:#586478;font-size:13px;gap:6px;justify-content:center;min-height:39px;text-align:center;flex-wrap:wrap;line-height:1.4;padding:8px 0}
+.ac-sync-info time{font-variant-numeric:tabular-nums}
+.ac-counts{justify-content:space-between;padding:11px 2px 16px;gap:6px;font-size:14px;white-space:nowrap;color:#4b5668}
+.ac-counts>span{gap:5px}
+.ac-counts b{font-size:16px;color:#172034;margin-left:2px}
+.ac-counts .ac-svg{color:#65768e;width:17px}
+.ac-tools{border-top:1px solid #e8ecf0}
+.ac-tools details{border-bottom:1px solid #e8ecf0}
+.ac-tools summary{gap:10px;min-height:49px;font-size:15px;list-style:none;padding:0 3px}
+.ac-tools summary::-webkit-details-marker{display:none}
+.ac-tools summary .ac-svg:last-child{margin-left:auto;color:#596372}
+.ac-tools details[open] summary .ac-svg:last-child{transform:rotate(180deg)}
+.ac-tools summary:hover{color:#234fa0}
+.ac-row{gap:8px}
+.ac-row button,.ac-footer #af1LogoutBtn{background:#f2f4f7;color:#374152}
+.ac-row input{min-width:0;width:0;flex:auto;border:1px solid #dde1e8;border-radius:14px;font-size:16px;padding:10px 11px;min-height:44px}
+.ac-row input::placeholder{font-size:14px}
+.ac-settings label{display:block;font-size:14px;font-weight:650;margin:5px 0}
+.ac-settings{padding-bottom:10px}
+#af1SetPwdRow{margin-top:12px}
+#af1Reauth{font-size:14px;color:#365783;padding:0 3px}
+.ac-backup{padding:3px 0 16px}
+.ac-backup button{flex:1;padding:0 10px}
+.ac-footer{padding-top:17px;gap:10px}
+.ac-footer button{flex:1;font-size:16px;min-height:46px}
+#af1SyncNowBtn{background:#ffda31;color:#172032;box-shadow:0 2px 7px #eac93742;flex:1.35}
+#af1AccountStatusMsg:not(.hidden){margin:4px 0 12px;padding:10px 12px;border-radius:12px;font-size:14px;overflow-wrap:anywhere}
+#af1Conflict h3{font-weight:800;font-size:18px}
+#af1Conflict p{font-size:14px;color:#5d6574;line-height:1.5;margin-top:4px}
+.ac-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:15px}
+.ac-choices>div{border:1px solid #dbe3ef;border-radius:19px;background:linear-gradient(155deg,#f0f5fd,#fff);padding:14px;display:flex;flex-direction:column;min-width:0}
+.ac-choices>div>div{flex:auto}
+.ac-choices h4{font-size:16px;gap:7px;font-weight:750}
+.ac-choices img{width:100%;height:99px;object-fit:contain;margin:3px auto}
+.ac-choices b{display:flex;align-items:center;font-size:18px;gap:6px;margin-bottom:4px;font-weight:800}
+.ac-choices time,.ac-choices span{display:block;font-size:14px;overflow-wrap:anywhere}
+.ac-choices time{font-size:13px;color:#55647c;margin-top:7px}
+.ac-choices button{background:#19283e;color:white;width:100%;margin-top:14px;font-size:15px}
+.ac-choices button:hover:not(:disabled){background:#ffda31;color:#111a28}
+#af1Conflict #acChoiceInfo{margin:12px 0;color:#774400}
+#acConflictBackup{margin:12px auto 0;color:#37465f}
+.ac-sheet[data-conflict] .ac-footer,.ac-sheet[data-conflict] #acBackup,.ac-sheet[data-conflict]:not([data-retry]) #acSettings{display:none}
+@media(max-width:490px){
+ #af1AccountModal{padding:9px}
+ #af1AccountModal .ac-sheet{--pad:16px;max-height:calc(100dvh - 20px);border-radius:23px}
+ .ac-heading{padding-block:12px;gap:9px}
+ .ac-heading h2{font-size:19px}
+ .ac-user{gap:9px;padding:14px 0}
+ #af1AccountAvatar{width:41px;height:41px}
+ #af1StorageModeBadge{font-size:13px;padding:7px 9px}
+ .ac-user strong{font-size:17px}
+ .ac-hero{min-height:110px}
+ .ac-copy{padding:13px 0 13px 14px}
+ #acBalance{font-size:32px}
+ #acBalance.ac-wide{font-size:22px}
+ #acLivery{font-size:13px}
+ .ac-score{font-size:13px;padding-block:10px}
+ .ac-score b{font-size:18px}
+ .ac-counts>span{gap:3px}
+ .ac-counts .ac-svg{display:none}
+ .ac-choices{gap:8px}
+ .ac-choices>div{padding:11px}
+ .ac-choices img{height:80px}
+ .ac-choices button{padding-inline:6px}
+ .ac-backup button{padding-inline:7px}
+ .ac-footer button{font-size:15px}
+}
+@media(max-width:365px){
+ #af1AccountModal .ac-sheet{--pad:12px}
+ #af1AccountAvatar,.ac-backup svg{display:none}
+ .ac-counts{font-size:13px}
+ .ac-counts b{font-size:14px}
+ .ac-choices time,.ac-choices span{font-size:12px}
+ #acLivery{font-size:12px;gap:3px}
+ .ac-row button{padding:0 10px}
+}
+body:has(#af1AccountModal:not(.hidden)){overflow:hidden}
+
+
+@media(max-width:1023px){#af1AuthBtn[data-ac-state="offline"] #af1AuthBtnLabel{max-width:66px}}
+
+#af1AuthModal button, #af1AuthModal label {font-size:14px}
+#af1AuthModal input{font-size:16px}
+#af1AuthModal .af1-login-head{display:flex;align-items:center;justify-content:space-between;padding:17px 21px 0}
+.af1-login-head b{font-size:13px;padding:5px 12px;background:#ffe169;color:#302600;border-radius:12px}
+#af1AuthModal .af1-login-hero{padding:0 22px;display:flex;align-items:center;justify-content:space-between;gap:6px;background:linear-gradient(white,#f2f6fc);border-bottom:1px solid #e6eaf0}
+.af1-login-hero h2{font-weight:800;font-size:21px;line-height:1.3;letter-spacing:-.03em;margin-bottom:6px}
+.af1-login-hero p{font-size:14px;color:#546477}
+.af1-login-hero img{width:42%;height:115px;object-fit:contain;mix-blend-mode:multiply}
+#af1AuthFooterNote {color:#536174;font-size:14px;font-weight:500;line-height:1.5}
+#af1AuthModal #af1AuthSubmitBtn, #af1AuthModal #af1SendCodeBtn{font-size:16px;letter-spacing:.02em;font-weight:750;min-height:46px}
+#af1AuthModal #af1SendCodeBtn{background:#ffda39;border-color:#f3ce30;width:100%;border-radius:24px}
+#af1AuthModal #af1AuthSubmitBtn{border-radius:24px}
+#af1AuthModal #af1AuthSubmitBtn[hidden]{display:none!important}
+#af1OtpToggle{display:block;margin:12px auto 0;color:#546477;text-decoration:underline;text-underline-offset:3px}
+#af1OtpBox{margin-top:8px}
+#af1OtpBox[hidden]{display:none}
+#af1OtpBox input{width:100%}
+#af1AccountModal #af1StorageModeBadge{white-space:nowrap}
+@media(max-width:480px){
+ #af1AuthModal .af1-login-hero{padding:0 17px}
+ .af1-login-hero h2{font-size:18px}
+ .af1-login-hero p{font-size:13px}
+ .af1-login-hero img{width:38%;height:100px}
+}

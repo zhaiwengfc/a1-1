@@ -499,11 +499,8 @@
       let raw = null;
       const keys = ['af1_game_save_v1', 'af1_game_state_v3', 'af1_game_state_v2'];
       for (let i = 0; i < keys.length; i++) {
-        const v = global.localStorage && global.localStorage.getItem(keys[i]);
+        const v = global.AF1Workspace && global.AF1Workspace.getItem(keys[i]);
         if (v) { raw = v; break; }
-      }
-      if (!raw && typeof global.name === 'string' && global.name.indexOf('AF1_GAME_SAVE_V1:') === 0) {
-        raw = global.name.slice('AF1_GAME_SAVE_V1:'.length);
       }
       if (raw) {
         const parsed = JSON.parse(raw);
