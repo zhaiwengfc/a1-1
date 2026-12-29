@@ -63,19 +63,22 @@
     },
     "zh_coast": {
       "name": "珠海金湾海风环",
-      "urls": [],
-      "scale": 1,
+      "urls": [
+        "./game-assets/maps/Zhuhai-Jinwan-White-Race.glb"
+      ],
+      "scale": 0.24,
       "offset": [
         0,
         0,
         0
       ],
       "rotationY": 0,
-      "skyColor": "#E8F1F8",
-      "fogNear": 1050,
-      "fogFar": 3000,
-      "cameraFar": 4400,
-      "hideFloorGrid": true
+      "skyColor": "#C8D0DC",
+      "fogNear": 980,
+      "fogFar": 2800,
+      "cameraFar": 4200,
+      "hideFloorGrid": true,
+      "style": "architectural-white"
     }
   },
   "aircraft": {

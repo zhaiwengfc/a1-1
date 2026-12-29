@@ -1827,7 +1827,7 @@
     trackFloorGrid.position.y = 0;
     trackGroup.add(trackFloorGrid);
 
-    window.AF1AssetEngine?.loadRegistry('./game-assets/registry.json?v=177');
+    window.AF1AssetEngine?.loadRegistry('./game-assets/registry.json?v=178');
     circuitDynamicGroup = new THREE.Group();
     trackGroup.add(circuitDynamicGroup);
     rebuildTrackForRound(state.round);

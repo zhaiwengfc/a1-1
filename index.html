@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <meta name="af1-version" content="v177">
+  <meta name="af1-version" content="v178">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AF1 · Aerial Formula 1 | 低空信息站 · 空中商城 · AF1 游戏</title>
@@ -1294,7 +1294,7 @@
       pointer-events: none;
     }
   </style>
-  <link rel="stylesheet" href="./af1-game.css?v=177">
+  <link rel="stylesheet" href="./af1-game.css?v=178">
   <style id="af1-game-host-layout">
     @media (min-width: 1024px) {
       body.af1-game-active main {
@@ -9958,7 +9958,7 @@
       if (scriptsInFlight.has(file)) return scriptsInFlight.get(file);
       const request = new Promise((resolve,reject) => {
         const script = document.createElement('script');
-        script.src = './' + file + '.js' + (file==='af1-game' ? '?v=177' : file==='af1-motion' ? '?v=173' : '');
+        script.src = './' + file + '.js' + (file==='af1-game' ? '?v=178' : file==='af1-motion' ? '?v=173' : '');
         script.async = false;
         script.onload = () => window[symbol] ? resolve() : reject(Error(file));
         script.onerror = () => {script.remove();reject(Error(file));};

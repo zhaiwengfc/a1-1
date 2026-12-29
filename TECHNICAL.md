@@ -1,6 +1,6 @@
 # AF1 技术架构与设计资产交接
 
-**v177 三维走线与重庆白色沙盘 · 2026-12-29**　网站工程副总裁维护　·　[项目总纲](AF1_MASTER.md)　·　[更新日志](CHANGELOG.md)
+**v178 珠海金湾白色沙盘 · 2026-12-29**　网站工程副总裁维护　·　[项目总纲](AF1_MASTER.md)　·　[更新日志](CHANGELOG.md)
 
 ## 运行与模块
 
@@ -13,6 +13,12 @@ GitHub Pages 在 `/a1-1/` 下托管静态单页，入口为 [index.html](index.h
 | 账号、备份与存档 | [af1-auth.js](af1-auth.js) | Supabase Auth 与 PostgREST。同步收藏、对比、套餐、已读通知、阅读记录、赛事订阅、搜索历史和游戏存档。保留 JSON 导入导出及并发更新检查。 |
 | 竞速、镜头、进站与赛季 | [af1-game.js](af1-game.js)、[af1-game.css](af1-game.css) | 入口 `AF1Game`。保留 `af1_game_save_v1` 及旧存档迁移逻辑。 |
 | 3D 加载与展示 | [af1-asset-engine.js](af1-asset-engine.js)、[资源注册表](game-assets/registry.json) | GLB 解析与场景资源管理。`af1-craft-3d.js` 提供程序化模型，`ax07-viewer.js` 负责首页和车库，`ax07-auto-lod.js` 控制比赛模型精度。 |
+
+## v178 珠海金湾海风环
+
+- [珠海站](index.html?af1=zh_coast#game)通过 `game-assets/registry.json?v=178` 的 `maps.zh_coast` 加载[比赛轻量版](game-assets/maps/Zhuhai-Jinwan-White-Race.glb)。文件为 1,048,764 字节，共 18,089 个三角面、38,932 个顶点、8 个网格。精细版留在设计交接包的 `archive` 目录，未加入站点或加载候选列表。
+- 材质沿用 `architectural-white`。注册表缩放 0.24，零位移、零旋转，赛道父节点沿 X/Z 轴乘 0.90 后的比例为 [0.216, 0.24, 0.216]。地标按比赛构图重建，客机和风机等物体为静态模型。
+- 沿用 v177 异步加载与缓存机制。分站切换回珠海时复用同一模型。赛道、进出站路径、256 组走线参数、Bay 07 和比赛机制均未更动。
 
 ## v177 竞速与沙盘集成
 
@@ -79,7 +85,7 @@ npx tailwindcss@3.4.17 -c scripts/af1-tailwind.cjs -i scripts/af1-base.input.css
 | AX-07R 游隼 | [离子绿](game-assets/ax07/manifest.json)、[俯冲橙](game-assets/ax07/dive/manifest.json)、[冰川蓝](game-assets/ax07/arctic/manifest.json)。每套含机身、旋翼、电驱、电池、气动件和尾部推进器，每类 3 级。共 54 个零件模型和 57 张卡片，含 3 张整机图。 |
 | 比赛精度 | [LOD 清单](game-assets/ax07/lod/manifest.json)含 9 个模型。每套涂装有 Race、Near、Full 三级模型，远处另用 Marker 标记。加载器按画面投影尺寸切换。 |
 | 四站赛道 | [Open Circuit 04](game-assets/tracks/manifest.json) 中 `sh_bund`、`sz_bay`、`cq_8d`、`zh_coast` 各有同名 GLB 和 JSON。后者包含飞行路径、12 个站位及进离站曲线。例见[上海站](game-assets/tracks/sh_bund.json)。 |
-| 城市背景 | [城市白模](game-assets/maps/)用于上海、深圳、重庆。珠海的 `maps.zh_coast.urls` 为空，保留天空背景。 |
+| 城市背景 | [城市白模](game-assets/maps/)用于上海、深圳、重庆、珠海四站。各站按注册表加载对应的比赛轻量版。 |
 | Bay 07 维修站 | [维修站清单](game-assets/pit/bay07-manifest.json)。12 个站位复用 `AF1-Bay07-Distant.glb`。玩家站位在进站或镜头距离小于 95 个世界单位时可切换 `AF1-Bay07.glb`。主画面保留玩家选定视角，v165 的强制切镜和竖屏画中画已在 v167 撤回。 |
 
 以上数量按当前主站所用资源统计。仓库中未使用的旧资源暂时保留。
