@@ -245,7 +245,26 @@
   // Project asset coordinates once per track. Keep deck heights and aircraft scale unchanged.
   const PLAN_SCALE=.90;
   let planCurve=null,planBox=null,gridCurve=null,gridAngle=0;
-  const SHOTS = {A:740,B:32,C:5.25};
+  const SHOTS = {A:740,B:27,C:5.25};
+  // Independent bearings from the tail and elevations above the horizon.
+  const followAxes = {
+    B:{bearing:'raceBearing',elevation:'raceElevation'},
+    C:{bearing:'closeBearing',elevation:'closeElevation'}
+  };
+  const followDefaults = {raceBearing:0,raceElevation:.65,closeBearing:0,closeElevation:.38};
+  function restoreFollowAngles(saved) {
+    for(const {bearing,elevation} of Object.values(followAxes)){
+      state[bearing]=Number.isFinite(saved?.[bearing]) ? saved[bearing] : followDefaults[bearing];
+      state[elevation]=Number.isFinite(saved?.[elevation]) ? bound(saved[elevation],.22,1.22) : followDefaults[elevation];
+    }
+  }
+  function followAngles() {
+    return {raceBearing:state.raceBearing,raceElevation:state.raceElevation,
+      closeBearing:state.closeBearing,closeElevation:state.closeElevation};
+  }
+  function focusOnPit() {
+    return window.AF1Director?.getFocusTarget?.()==='pit' && pitHubCenter;
+  }
   const legacyShot=h=>h>=340?'A':h<=10?'C':'B';
 
   // 4 条风格迥异的巡回分站立体赛道（按分站自动轮换）
@@ -316,6 +335,20 @@
     }
   ];
 
+  // Open Circuit 04 longitudinal width ratios. One closed lap, indexed in the
+  // same arc-length coordinate as getPointAt. Identical samples are baked into
+  // each GLB. Linear blending cannot overshoot the slope bound at a knot.
+  const courseWidths = {"sh_bund":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,0.9999998,0.9999894,0.9999308,0.9997266,0.999208,0.9982043,0.9966655,0.9947049,0.9925064,0.9902123,0.9878906,0.9855655,0.9832403,0.9809152,0.97859,0.9762649,0.9739397,0.9716146,0.9692894,0.9669643,0.9646391,0.962314,0.9599888,0.9576637,0.9553386,0.9530134,0.9506883,0.9483631,0.946038,0.9437128,0.9413877,0.9390625,0.9367374,0.9344122,0.9320871,0.9297619,0.9274368,0.9251116,0.9227865,0.9204613,0.9181362,0.915811,0.9134859,0.9111609,0.908846,0.9065788,0.9044561,0.9026462,0.9013205,0.9005301,0.9001629,0.900035,0.9000036,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.8999999,0.8999911,0.8999401,0.8997592,0.8992933,0.8983806,0.896967,0.8951521,0.8931073,0.8909684,0.8888021,0.886632,0.8844618,0.8822917,0.8801216,0.8779514,0.8757813,0.8736112,0.871441,0.8692709,0.8671008,0.8649306,0.8627605,0.8605904,0.8584282,0.8563062,0.8543091,0.8525899,0.8513125,0.850537,0.850169,0.8500367,0.8499871,0.8499039,0.8496499,0.849046,0.8479426,0.8463297,0.8443452,0.8421668,0.8399164,0.8376471,0.8353763,0.8331055,0.8308347,0.8285638,0.826293,0.824022,0.8217511,0.8194801,0.817209,0.8149378,0.8126665,0.8103959,0.8081402,0.8059459,0.8039243,0.8022498,0.8010733,0.8004078,0.800117,0.8000225,0.8000016,0.8,0.8,0.8,0.8,0.8000016,0.8000212,0.8001084,0.8003751,0.8009812,0.8020464,0.8035557,0.8053718,0.8073396,0.8093608,0.8113948,0.8134295,0.8154641,0.8174986,0.8195331,0.8215676,0.8236021,0.8256365,0.8276709,0.8297053,0.8317397,0.8337741,0.8358085,0.8378428,0.8398771,0.8419056,0.8439008,0.8457895,0.8474333,0.8486752,0.8494456,0.8498206,0.8499585,0.8499948,0.85,0.85,0.85,0.85,0.85,0.85,0.85,0.85,0.85,0.85,0.85,0.85,0.8499989,0.8499826,0.8499071,0.8496704,0.8491203,0.8481346,0.8467163,0.8449909,0.8431095,0.8411716,0.8392195,0.8372665,0.8353135,0.8333605,0.8314075,0.8294545,0.8275014,0.8255484,0.8235953,0.8216422,0.8196891,0.817736,0.8157828,0.8138296,0.8118764,0.8099232,0.8079742,0.8060528,0.8042234,0.8026131,0.8013751,0.8005893,0.8001964,0.8000474,0.8000066,0.8,0.8,0.8,0.8000001,0.800009,0.8000632,0.8002579,0.8007655,0.8017702,0.8033397,0.8053677,0.8076618,0.8100662,0.8125032,0.8149449,0.8173865,0.819828,0.8222695,0.824711,0.8271524,0.8295938,0.8320352,0.8344766,0.8369179,0.8393592,0.8418005,0.8442418,0.8466831,0.8491244,0.8515657,0.8540069,0.8564482,0.8588895,0.8613307,0.863772,0.8662132,0.8686545,0.8710957,0.873537,0.8759782,0.8784195,0.8808607,0.8833019,0.8857432,0.8881843,0.8906157,0.8929995,0.8952373,0.8971544,0.8985689,0.89942,0.8998196,0.8999606,0.8999957,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.899998,0.8999757,0.8998778,0.8995824,0.8989182,0.8977618,0.8961357,0.8941894,0.892087,0.8899302,0.8877607,0.8855906,0.8834205,0.8812503,0.8790802,0.8769101,0.87474,0.8725699,0.8703997,0.8682296,0.8660595,0.8638893,0.8617192,0.8595529,0.8574296,0.8554688,0.8539383,0.8532223,0.853608,0.8550592,0.857247,0.8597987,0.8624789,0.8651898,0.8679024,0.8706149,0.8733275,0.87604,0.8787526,0.8814652,0.8841777,0.8868903,0.8896029,0.8923154,0.895028,0.8977405,0.9004531,0.9031656,0.9058781,0.9085907,0.9113032,0.9140157,0.9167282,0.9194407,0.9221533,0.9248658,0.9275783,0.9302909,0.9330034,0.9357159,0.9384285,0.941141,0.9438535,0.946566,0.9492786,0.9519911,0.9547036,0.9574162,0.9601287,0.9628413,0.9655539,0.9682665,0.9709791,0.9736918,0.9764045,0.9791172,0.9818301,0.9845431,0.9872557,0.989954,0.9925892,0.9950389,0.9971007,0.9985826,0.9994452,0.9998347,0.9999662,0.999997,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"sz_bay":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,0.9999954,0.9999612,0.9998283,0.9994584,0.9986755,0.9973704,0.995586,0.9934825,0.9912248,0.9889131,0.9865885,0.9842634,0.9819383,0.9796131,0.977288,0.9749628,0.9726377,0.9703125,0.9679874,0.9656622,0.9633371,0.961012,0.9586868,0.9563617,0.9540365,0.9517114,0.9493862,0.9470611,0.944736,0.9424108,0.9400857,0.9377605,0.9354354,0.9331102,0.9307851,0.9284599,0.9261347,0.9238096,0.9214844,0.9191593,0.9168341,0.914509,0.9121838,0.9098631,0.9075718,0.9053783,0.9034203,0.9018741,0.9008499,0.9003059,0.9000825,0.9000143,0.9000006,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.8999948,0.899959,0.8998242,0.8994566,0.8986928,0.8974393,0.8957468,0.8937686,0.8916555,0.8894962,0.8873265,0.8851563,0.8829862,0.8808161,0.8786459,0.8764758,0.8743057,0.8721355,0.8699654,0.8677953,0.8656251,0.863455,0.8612848,0.8591193,0.8569828,0.8549414,0.8531262,0.8517014,0.8507651,0.8502726,0.8500725,0.8500122,0.8500004,0.8499999,0.8499911,0.8499413,0.8497672,0.8493203,0.8484384,0.8470539,0.8452477,0.8431848,0.8410086,0.8387961,0.8365765,0.8343569,0.8321374,0.8299178,0.8276983,0.8254788,0.8232593,0.8210399,0.8188204,0.816601,0.8143816,0.8121622,0.8099448,0.8077472,0.8056217,0.8036837,0.8020996,0.8010001,0.8003821,0.8001113,0.8000221,0.8000017,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.800001,0.8000183,0.8000997,0.8003584,0.8009719,0.8021008,0.8037729,0.8058605,0.8081786,0.8105896,0.8130276,0.8154693,0.817911,0.8203527,0.8227946,0.8252364,0.8276783,0.83012,0.8325617,0.8350034,0.837445,0.8398865,0.8423279,0.8447693,0.8472107,0.8496521,0.8520934,0.8545347,0.856976,0.8594172,0.8618585,0.8642997,0.866741,0.8691822,0.8716234,0.8740646,0.8765058,0.878947,0.8813882,0.8838294,0.8862706,0.8887106,0.8911332,0.8934887,0.8956608,0.8974706,0.8987606,0.89951,0.899851,0.8999684,0.8999969,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.8999977,0.8999749,0.8998798,0.8996,0.8989789,0.8978999,0.8963751,0.8945356,0.8925347,0.8904739,0.8883974,0.8863195,0.8842417,0.8821639,0.8800862,0.8780084,0.8759306,0.8738528,0.871775,0.8696972,0.8676195,0.8655417,0.8634639,0.8613861,0.8593102,0.8572529,0.855263,0.8534486,0.8519656,0.8509363,0.8503577,0.8501042,0.8500206,0.8500016,0.85,0.85,0.85,0.85,0.85,0.85,0.85,0.85,0.8499977,0.8499757,0.8498845,0.8496176,0.8490275,0.8480062,0.8465671,0.8448343,0.8429517,0.8410135,0.8390609,0.8371072,0.8351536,0.8332001,0.8312467,0.8292933,0.8273401,0.8253869,0.8234339,0.8214808,0.8195279,0.817575,0.8156221,0.8136693,0.8117165,0.8097638,0.8078179,0.805906,0.8040986,0.802524,0.8013264,0.8005713,0.8001931,0.8000478,0.800007,0.8000001,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8000002,0.8000115,0.8000742,0.8002907,0.8008415,0.8019193,0.8035996,0.8057798,0.8082605,0.8108721,0.8135246,0.8161839,0.8188424,0.8215002,0.8241575,0.8268145,0.8294711,0.8321276,0.8347839,0.8374402,0.8400963,0.8427525,0.8454085,0.8480646,0.8507206,0.8533766,0.8560326,0.8586886,0.8613446,0.8640006,0.8666566,0.8693126,0.8719686,0.8746246,0.8772807,0.8799367,0.8825928,0.8852488,0.8879049,0.8905611,0.8932172,0.8958735,0.8985298,0.9011862,0.9038428,0.9064996,0.9091568,0.9118145,0.9144728,0.9171317,0.919791,0.9224502,0.9251089,0.927767,0.9304247,0.933082,0.9357392,0.9383962,0.9410532,0.9437102,0.9463671,0.949024,0.9516809,0.9543378,0.9569947,0.9596515,0.9623084,0.9649652,0.9676222,0.9702791,0.9729361,0.9755931,0.9782502,0.9809074,0.9835647,0.9862221,0.9888737,0.9914891,0.9939862,0.9962032,0.9979393,0.9990764,0.9996723,0.9999133,0.9999855,0.9999995,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"cq_8d":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,0.9999985,0.9999767,0.9998745,0.9995526,0.9988106,0.9975049,0.995669,0.9934831,0.9911354,0.9887352,0.9863244,0.9839133,0.9815022,0.9790911,0.97668,0.9742689,0.9718578,0.9694466,0.9670355,0.9646244,0.9622132,0.959802,0.9573906,0.9549791,0.9525674,0.9501556,0.9477437,0.9453319,0.9429202,0.9405085,0.938097,0.9356855,0.9332741,0.9308627,0.9284514,0.9260401,0.9236289,0.9212177,0.9188065,0.9163954,0.9139843,0.9115732,0.909162,0.9067502,0.9043367,0.9019191,0.8994951,0.8970639,0.8946272,0.8921874,0.8897464,0.887305,0.8848637,0.8824224,0.879981,0.8775397,0.8750983,0.8726569,0.8702156,0.8677742,0.8653327,0.8628913,0.8604517,0.8580343,0.855703,0.853603,0.8519381,0.8508468,0.8502862,0.8500699,0.85001,0.8500001,0.8499995,0.8499859,0.849915,0.8496763,0.849094,0.8480185,0.8464463,0.8445234,0.8424267,0.8402701,0.8380997,0.8359289,0.8337584,0.8315882,0.8294182,0.8272483,0.8250785,0.8229089,0.8207393,0.8185698,0.8164003,0.8142309,0.8120615,0.8098925,0.8077357,0.8056333,0.8036925,0.8020874,0.8009712,0.8003546,0.8000958,0.8000167,0.8000008,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.800003,0.8000321,0.8001566,0.8005233,0.801322,0.8026602,0.8044713,0.8065731,0.8088,0.8110647,0.8133358,0.8156069,0.817878,0.820149,0.8224201,0.8246911,0.8269622,0.8292333,0.8315043,0.8337754,0.8360465,0.8383175,0.8405858,0.8428285,0.8449775,0.8468872,0.8483678,0.8493092,0.8497755,0.8499481,0.8499934,0.85,0.85,0.85,0.85,0.85,0.85,0.85,0.85,0.85,0.85,0.85,0.85,0.85,0.85,0.85,0.8499999,0.8499911,0.8499379,0.8497456,0.8492473,0.8482773,0.8467975,0.8449309,0.8428587,0.8407099,0.8385415,0.8363713,0.8342012,0.832031,0.8298609,0.8276908,0.8255207,0.8233505,0.8211804,0.8190103,0.8168402,0.8146701,0.8125,0.8103299,0.8081678,0.8060477,0.8040615,0.8023737,0.8011527,0.8004436,0.8001281,0.8000249,0.8000019,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8000064,0.8000522,0.8002295,0.8007145,0.8017045,0.8032756,0.8053155,0.8076204,0.8100303,0.8124689,0.8149108,0.8173524,0.8197939,0.8222352,0.8246765,0.8271176,0.8295588,0.8319999,0.8344409,0.836882,0.839323,0.841764,0.844205,0.846646,0.849087,0.8515279,0.8539689,0.8564099,0.8588509,0.8612919,0.8637328,0.8661738,0.8686149,0.8710559,0.8734969,0.875938,0.878379,0.8808202,0.8832613,0.8857025,0.8881438,0.890578,0.8929708,0.8952269,0.8971672,0.8985967,0.8994466,0.8998352,0.8999664,0.8999969,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.899992,0.8999402,0.8997473,0.899235,0.8982159,0.8966332,0.8946109,0.892348,0.889993,0.8876134,0.8852315,0.8828495,0.8804676,0.8780858,0.8757039,0.8733221,0.8709402,0.8685584,0.8661767,0.8637949,0.8614132,0.8590482,0.8567744,0.8547938,0.8534747,0.8532018,0.854089,0.8558787,0.8581607,0.860631,0.8631512,0.8656764,0.8682015,0.8707267,0.873252,0.8757772,0.8783025,0.8808278,0.8833532,0.8858787,0.8884042,0.8909299,0.8934557,0.8959818,0.8985081,0.9010346,0.9035614,0.9060883,0.908615,0.9111415,0.9136677,0.9161938,0.9187198,0.9212456,0.9237714,0.9262971,0.9288228,0.9313484,0.933874,0.9363996,0.9389252,0.9414507,0.9439763,0.9465018,0.9490272,0.9515527,0.9540782,0.9566036,0.959129,0.9616545,0.9641799,0.9667053,0.9692307,0.9717561,0.9742814,0.9768068,0.9793322,0.9818575,0.9843829,0.9869083,0.9894309,0.9919268,0.9943233,0.9964615,0.9981305,0.9992013,0.9997374,0.9999383,0.9999918,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"zh_coast":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,0.9999991,0.9999835,0.9999086,0.9996674,0.9990867,0.9980018,0.996372,0.9943137,0.9920102,0.9896048,0.9871684,0.9847271,0.9822858,0.9798444,0.9774031,0.9749618,0.9725205,0.9700792,0.9676379,0.9651966,0.9627552,0.9603139,0.9578726,0.9554313,0.95299,0.9505486,0.9481073,0.945666,0.9432247,0.9407834,0.938342,0.9359006,0.933459,0.9310174,0.9285758,0.9261341,0.9236925,0.9212508,0.9188092,0.9163676,0.9139261,0.9114856,0.909061,0.9066985,0.9045082,0.9026651,0.9013308,0.9005394,0.9001697,0.9000381,0.9000044,0.9,0.9,0.9,0.9,0.8999981,0.8999771,0.899887,0.8996157,0.898999,0.8979036,0.8963251,0.8943919,0.8922692,0.8900729,0.887856,0.8856367,0.8834173,0.881198,0.8789786,0.8767592,0.8745399,0.8723204,0.870101,0.8678815,0.865662,0.8634425,0.861223,0.8590108,0.8568352,0.8547729,0.8529662,0.8515789,0.8506919,0.8502394,0.8500615,0.8500098,0.8500002,0.85,0.85,0.85,0.85,0.849997,0.8499713,0.8498671,0.8495658,0.8489047,0.847766,0.8461659,0.8442413,0.8421507,0.8399983,0.8378296,0.8356595,0.8334894,0.8313193,0.8291492,0.8269791,0.824809,0.8226389,0.8204688,0.8182987,0.8161286,0.8139585,0.8117884,0.8096209,0.8074748,0.8054039,0.8035241,0.8019975,0.8009462,0.8003597,0.8001045,0.8000207,0.8000016,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8000023,0.800026,0.8001267,0.8004268,0.8011033,0.8022965,0.8040055,0.8060895,0.8083718,0.8107302,0.8131098,0.8154916,0.8178733,0.8202551,0.8226368,0.8250186,0.8274003,0.829782,0.8321637,0.8345454,0.8369272,0.8393089,0.8416906,0.8440723,0.846454,0.8488357,0.8512174,0.8535992,0.8559809,0.8583626,0.8607444,0.8631261,0.8655079,0.8678897,0.8702715,0.8726533,0.8750351,0.877417,0.8797989,0.8821809,0.884563,0.8869451,0.8893248,0.8916828,0.8939624,0.8960399,0.8977381,0.8989183,0.8995839,0.8998774,0.8999751,0.8999979,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.8999971,0.8999717,0.8998685,0.8995694,0.8989118,0.8977772,0.8961804,0.8942578,0.8921681,0.890016,0.8878474,0.8856773,0.8835071,0.881337,0.8791669,0.8769968,0.8748267,0.8726566,0.8704864,0.8683163,0.8661462,0.863976,0.8618058,0.8596382,0.8574918,0.8554198,0.8535379,0.8520079,0.8509526,0.8503629,0.8501056,0.850021,0.8500017,0.85,0.85,0.85,0.8499954,0.8499627,0.8498377,0.8494922,0.8487631,0.8475489,0.845888,0.843928,0.8418223,0.8396651,0.8374953,0.8353249,0.8331547,0.8309846,0.8288145,0.8266446,0.8244746,0.8223048,0.820135,0.8179652,0.8157954,0.8136257,0.811456,0.8092904,0.8071514,0.8051009,0.8032645,0.8018053,0.8008293,0.8003038,0.8000841,0.8000154,0.8000009,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8000007,0.800015,0.8000858,0.8003179,0.8008853,0.8019596,0.8035914,0.8056694,0.8080074,0.8104555,0.8129375,0.8154254,0.8179132,0.820401,0.8228887,0.8253764,0.8278642,0.8303519,0.8328395,0.8353272,0.8378149,0.8403026,0.8427902,0.8452779,0.8477656,0.8502532,0.8527409,0.8552286,0.8577163,0.860204,0.8626917,0.8651794,0.8676671,0.8701549,0.8726427,0.8751305,0.8776184,0.8801063,0.8825943,0.8850823,0.8875704,0.8900587,0.8925471,0.8950356,0.8975244,0.9000134,0.9025026,0.9049918,0.907481,0.9099698,0.9124583,0.9149467,0.9174348,0.919923,0.922411,0.9248991,0.9273872,0.9298752,0.9323632,0.9348512,0.9373392,0.9398272,0.9423152,0.9448032,0.9472912,0.9497792,0.9522672,0.9547551,0.9572431,0.9597311,0.9622191,0.9647071,0.9671951,0.9696831,0.9721711,0.9746591,0.9771472,0.9796353,0.9821234,0.9846116,0.9870998,0.9895819,0.9920295,0.9943651,0.9964379,0.9980616,0.9991272,0.9996879,0.9999162,0.9999855,0.9999994,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0]};
+  function trackRatio(circuit,u) {
+    const samples=courseWidths[circuit.id], n=samples.length;
+    const f=(u-Math.floor(u))*n, i=Math.floor(f);
+    return samples[i]+(samples[(i+1)%n]-samples[i])*(f-i);
+  }
+  for(const c of CIRCUITS)c.widthAt=u=>trackRatio(c,u);
+  function routeLimit(circuit,u) {
+    return 11.4*TRACK_XZ_SCALE*PLAN_SCALE*(state.raceStats ? trackRatio(circuit,u) : 1);
+  }
+
   function getLeagueConfig() {
     if (state.selectedLeague === 'af3') return { label: 'AF3', aiMult: 0.94, prizeMult: 1.0 };
     if (state.selectedLeague === 'af2') return { label: 'AF2', aiMult: 1.00, prizeMult: 1.3 };
@@ -331,13 +364,19 @@
   }
 
   // =========================================================================
-  // 六大飞行器零件分类库（AX-07R 游隼 · 离子绿：每类均含灰/蓝/橙三级稀有度）
+  // 六大飞行器零件分类库（AX-07R 游隼 · 2.0.1 三种涂装共享五档库存）
   // =========================================================================
   const LIVERIES = [
-    { id: 'ion',    label: '离子绿', ready: true, swatch: ['#261E47', '#A3E635'], modelsDir: './game-assets/ax07/models/',        cardsDir: './game-assets/ax07/cards/' },
-    { id: 'dive',   label: '俯冲橙', ready: true, swatch: ['#EA580C', '#334155'], modelsDir: './game-assets/ax07/dive/models/',   cardsDir: './game-assets/ax07/dive/cards/' },
-    { id: 'arctic', label: '冰川蓝', ready: true, swatch: ['#F8FAFC', '#2563EB'], modelsDir: './game-assets/ax07/arctic/models/', cardsDir: './game-assets/ax07/arctic/cards/' }
+    { id: 'ion',    label: '离子绿', ready: true, swatch: ['#261E47', '#A3E635'], modelsDir: './game-assets/ax07-v2/ion/models/',        cardsDir: './game-assets/ax07-v2/ion/cards/' },
+    { id: 'dive',   label: '俯冲橙', ready: true, swatch: ['#EA580C', '#334155'], modelsDir: './game-assets/ax07-v2/dive/models/',   cardsDir: './game-assets/ax07-v2/dive/cards/' },
+    { id: 'arctic', label: '冰川蓝', ready: true, swatch: ['#F8FAFC', '#2563EB'], modelsDir: './game-assets/ax07-v2/arctic/models/', cardsDir: './game-assets/ax07-v2/arctic/cards/' }
   ];
+
+  function raceCard() {
+    const spec=state.viewMode==='race' && state.raceSpec;
+    return getLiveryDef(spec?.livery || state.activeLivery).cardsDir+'full'+
+      (spec?.equipped || state.craftLoadout.equipped).body.slice(-1)+'.webp';
+  }
 
   function getLiveryDef(id) {
     return LIVERIES.find(l => l.id === id && l.ready) || LIVERIES[0];
@@ -352,7 +391,7 @@
     { key: 'thrust',  label: '尾部推进器', shortLabel: '尾部推进器' }
   ];
 
-  const PARTS_CATALOG = [
+  const LEGACY_PARTS = [
     // 1. 机身 (Body)
     { id: 'body1',    cat: 'body',    level: 1, rarity: 'basic', name: '流线单体壳', brand: 'AX-07R 普通', brandCode: 'T1', bodyHex: 0x261E47, accentHex: 0x84CC16, speedAdd: 0,  price: 800,  obtain: 'buy', desc: '平滑肩罩，保留机鼻编号和大面积深紫机身。' },
     { id: 'body2',    cat: 'body',    level: 2, rarity: 'mid',   name: '导流侧舱',   brand: 'AX-07R 稀有', brandCode: 'T2', bodyHex: 0x1E1B4B, accentHex: 0xA3E635, speedAdd: 6,  price: 2200, obtain: 'buy', desc: '侧面增加导流边，绿色肩罩带三道进气口。' },
@@ -393,6 +432,23 @@
     p_std: 'thrust1', p_race: 'thrust2', p_fact: 'thrust3'
   };
 
+  // Names from the 2.0.1 manifest. Inventory IDs are shared by all skins.
+  const PART_NAMES = [["流线单体壳", "导流侧舱", "双层侧翼", "裂风双肩", "流羽单体壳"],
+    ["四叶旋翼", "五叶旋翼", "六叶旋翼", "弯刀七叶", "叶脉五叶"],
+    ["封闭电驱", "环肋电驱", "纵鳍电驱", "叠环电驱", "镂空电驱"],
+    ["标准电池舱", "三段电池舱", "铜管电池舱", "桥式液冷舱", "蜂巢电池舱"],
+    ["短翼套件", "后掠套件", "展翼套件", "折角双翼", "回环翼"],
+    ["短筒尾推", "分段尾推", "钛环尾推", "齿冠尾推", "分瓣尾推"]];
+  const PARTS_CATALOG = AX07V2.slots.flatMap((cat,i) => PART_NAMES[i].map((name,j) => {
+    const level=j+1, id=cat+level;
+    const template=LEGACY_PARTS.find(p=>p.id===cat+Math.min(level,3));
+    return {...template,cat,id,level,name,brandCode:'T'+level,brand:'AX-07R '+AX07V2.grades[j],
+      rarity:['basic','mid','high','partner','eco'][j],
+      ...(level>3 ? {price:null,obtain:'preview',reqRaces:0,reqWins:0,
+        desc:AX07V2.impact[i]+(level===4?' · 与专业件性能相同':' · 减重 '+[7,4,3,5,3,2][i]+' kg'+(cat==='battery'?' · 强攻额外节电 8%':''))} : {})};
+  }));
+  let trialParts = {};
+
   function getPartDef(id) {
     const mapped = LEGACY_PART_MAP[id] || id;
     return PARTS_CATALOG.find(x => x.id === mapped) || PARTS_CATALOG[0];
@@ -424,7 +480,7 @@
   function normalizeWear(rawWear) {
     const def = getDefaultLoadout().wear;
     if (!rawWear || typeof rawWear !== 'object') return { ...def };
-    const clamp = (v) => (typeof v === 'number' && Number.isFinite(v)) ? Math.max(0, Math.min(100, Math.round(v))) : 100;
+    const clamp = (v) => (typeof v === 'number' && Number.isFinite(v)) ? Math.max(0, Math.min(100, v)) : 100;
     return {
       body:    clamp(rawWear.body    !== undefined ? rawWear.body    : rawWear.fuselage),
       rotor:   clamp(rawWear.rotor   !== undefined ? rawWear.rotor   : rawWear.rotors),
@@ -590,6 +646,7 @@
     draggingShowroom: false,
     managerYaw: 0.42,
     managerPitch: 0.72,
+    ...followDefaults,
     draggingManagerCam: false,
     dragMovedDist: 0,
     suppressNextClick: false,
@@ -601,19 +658,8 @@
     checkedInDate: '',
     claimedQuests: {},
     // 仓库备用库存（不含当前已装在主力赛机上的部件）
-    inventory: {
-      body1: 1, body3: 1,
-      rotor1: 1, rotor2: 1,
-      drive1: 1, drive3: 1,
-      battery1: 1, battery3: 1,
-      aero1: 1, aero3: 1,
-      thrust1: 1, thrust2: 1
-    },
-    // 玩家唯一主力赛机当前 6 大分类装配与寿命 (0~100%)
-    craftLoadout: {
-      equipped: { body: 'body2', rotor: 'rotor3', drive: 'drive2', battery: 'battery2', aero: 'aero2', thrust: 'thrust3' },
-      wear:     { body: 100,     rotor: 100,      drive: 100,      battery: 100,      aero: 100,     thrust: 100 }
-    },
+    inventory: getDefaultInventory(),
+    craftLoadout: getDefaultLoadout(),
     safetyDroneActive: false,
     pitReleaseQueue: [],
     pitExitOccupantId: null,
@@ -649,23 +695,16 @@
     return Math.round(sum / PART_CATEGORIES.length);
   }
 
-  function getCraftBaseTopSpeed() {
-    const eq = state.craftLoadout.equipped;
-    let bonus = 0;
-    PART_CATEGORIES.forEach(c => { bonus += (getPartDef(eq[c.key]).speedAdd || 0); });
-    return 275 + bonus;
+  function craftStats() {
+    return AX07V2.stats(normalizeEquipped(state.craftLoadout.equipped));
   }
-
-  function getPartRarity(item) {
-    if (!item) return 'basic';
-    if (item.rarity === 'high' || item.rarity === 'mid' || item.rarity === 'basic') return item.rarity;
-    if (item.level === 3) return 'high';
-    if (item.level === 2) return 'mid';
-    return 'basic';
-  }
+  function getCraftBaseTopSpeed() { return craftStats().top; }
+  function getPartRarity(item) { return item?.rarity || 'basic'; }
 
   function getRarityCardStyle(rarity, muted = false) {
     const op = muted ? 'opacity:0.74;' : '';
+    if (rarity === 'eco') return 'background:linear-gradient(145deg,#f3fff9,#c5f1de);border-color:#4ab58a;';
+    if (rarity === 'partner') return 'background:linear-gradient(145deg,#fff8f8,#ffdade);border-color:#ee7983;';
     if (rarity === 'high') {
       return `background:linear-gradient(155deg,#FFF7ED 0%,#FFEDD5 48%,#FED7AA 100%);border-color:#FB923C;box-shadow:0 2px 10px rgba(251,146,60,0.22);${op}`;
     }
@@ -681,20 +720,11 @@
     return '#EF4444';                 // 红色：重度损耗
   }
 
-  function getCraftOverallRating() {
-    let score = 100;
-    PART_CATEGORIES.forEach(c => {
-      const def = getPartDef(state.craftLoadout.equipped[c.key]);
-      if (!def) return;
-      const tier = getPartRarity(def);
-      const tierBonus = tier === 'high' ? 12 : tier === 'mid' ? 6 : 0;
-      score += (def.speedAdd || 0) * 2 + tierBonus;
-    });
-    return Math.round(score);
-  }
+  function getCraftOverallRating() { return craftStats().score; }
 
   function getDefaultInventory() {
     return {
+      ...Object.fromEntries(PARTS_CATALOG.map(p=>[p.id,0])),
       body1: 1, body3: 1,
       rotor1: 1, rotor2: 1,
       drive1: 1, drive3: 1,
@@ -720,9 +750,11 @@
     if (state.viewMode !== 'race' || state.phase !== 'racing' || !state.pilots.length) return null;
     return {
       phase: 'racing',
+      raceSpec: state.raceSpec,
       simSpeed: state.simSpeed,
       camMode: state.camMode,
       shot: state.shot,
+      ...followAngles(),
       safetyDroneActive: state.safetyDroneActive,
       safetyDroneTimer: state.safetyDroneTimer,
       safetyDroneProgress: state.safetyDroneProgress,
@@ -783,6 +815,7 @@
     const ss = String(now.getSeconds()).padStart(2, '0');
     const payload = {
       version: 1,
+      craftVersion: '2.0.1',
       savedAt: `${hh}:${mm}:${ss}`,
       round: state.round,
       selectedLeague: state.selectedLeague,
@@ -840,6 +873,12 @@
         return;
       }
       const data = JSON.parse(raw);
+      if (!data.craftVersion) {
+        try {
+          const backup = STORAGE_KEY + '_pre184';
+          if (!localStorage.getItem(backup)) localStorage.setItem(backup,raw);
+        } catch (_) {}
+      }
       if (typeof data.round === 'number' && data.round >= 1) state.round = data.round;
       if (typeof data.selectedLeague === 'string') state.selectedLeague = data.selectedLeague;
       if (typeof data.selectedCircuitId === 'string') state.selectedCircuitId = data.selectedCircuitId;
@@ -885,11 +924,12 @@
     state.activeLivery = 'ion';
     state.startCompound = 'soft';
     state.pitSelectedComp = 'medium';
+    trialParts={};
     state.inventory = getDefaultInventory();
     state.craftLoadout = getDefaultLoadout();
     PILOT_ROSTER.forEach(p => { state.seasonPoints[p.id] = 0; });
     pendingRestoredRace = null;
-    try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+    try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(STORAGE_KEY+'_pre184'); } catch (e) {}
     try {
       if (typeof window.name === 'string' && window.name.startsWith(WIN_NAME_PREFIX)) window.name = '';
     } catch (e) {}
@@ -899,12 +939,13 @@
   }
 
   function restoreActiveRaceSnapshot(snap) {
-    initRaceGrid();
+    initRaceGrid(snap.raceSpec || null);
     state.phase = 'racing';
     state.paused = true;
     state.simSpeed = snap.simSpeed || 1;
     state.camMode = snap.camMode === 'race' ? 'race' : 'manager';
     state.shot = ['A','B','C'].includes(snap.shot) ? snap.shot : legacyShot(snap.camHeight);
+    restoreFollowAngles(snap);
     syncCameraDockButtons();
     state.safetyDroneActive = !!snap.safetyDroneActive;
     state.safetyDroneTimer = snap.safetyDroneTimer || 0;
@@ -943,7 +984,7 @@
         compound: sp.compound,
         usedCompounds: new Set(sp.usedCompounds || [sp.compound]),
         battery: sp.battery,
-        wear: sp.wear,
+        wear: normalizeWear(sp.wear),
         powerUnit: sp.powerUnit,
         pitRequested: sp.pitRequested,
         pitNextComp: sp.pitNextComp,
@@ -1232,8 +1273,22 @@
     circuitDynamicGroup.add(proceduralTrackGroup);
 
     const TRACK_RADIUS = 15.0 * TRACK_XZ_SCALE * PLAN_SCALE;
+    // Match the loading/fallback tube to the open rails without reducing headroom.
+    const tube=new THREE.TubeGeometry(trackCurve,280,TRACK_RADIUS,24,true);
+    const vertices=tube.attributes.position, side=new THREE.Vector3(),vtx=new THREE.Vector3();
+    for(let i=0;i<=280;i++){
+      const u=i/280,mid=trackCurve.getPointAt(u),delta=circuit.widthAt(u)-1;
+      side.crossVectors(trackCurve.getTangentAt(u),worldUp).normalize();
+      for(let j=0;j<=24;j++){
+        const k=i*25+j;
+        vtx.fromBufferAttribute(vertices,k).sub(mid);
+        vtx.addScaledVector(side,vtx.dot(side)*delta).add(mid);
+        vertices.setXYZ(k,vtx.x,vtx.y,vtx.z);
+      }
+    }
+    tube.computeVertexNormals();
     proceduralTrackGroup.add(new THREE.Mesh(
-      new THREE.TubeGeometry(trackCurve, 280, TRACK_RADIUS, 24, true),
+      tube,
       new THREE.MeshPhysicalMaterial({
         color: circuit.glassHex,
         emissive: circuit.railHex,
@@ -1260,9 +1315,9 @@
         const t = trackCurve.getTangentAt(u);
         rVec.crossVectors(t, worldUp).normalize();
         pts.push(new THREE.Vector3(
-          c.x + rVec.x * off.r * TRACK_RADIUS,
+          c.x + rVec.x * off.r * TRACK_RADIUS * circuit.widthAt(u),
           c.y + off.u * TRACK_RADIUS,
-          c.z + rVec.z * off.r * TRACK_RADIUS
+          c.z + rVec.z * off.r * TRACK_RADIUS * circuit.widthAt(u)
         ));
       }
       const railCurve = new THREE.CatmullRomCurve3(pts, true);
@@ -1280,6 +1335,7 @@
       const ring = new THREE.Mesh(ribGeo, stdRibMat);
       ring.position.copy(pt);
       ring.lookAt(pt.clone().add(tan));
+      ring.scale.x=circuit.widthAt(u);
       proceduralTrackGroup.add(ring);
 
       if (i % 6 === 0) {
@@ -1827,7 +1883,7 @@
     trackFloorGrid.position.y = 0;
     trackGroup.add(trackFloorGrid);
 
-    window.AF1AssetEngine?.loadRegistry('./game-assets/registry.json?v=178');
+    window.AF1AssetEngine?.loadRegistry('./game-assets/registry.json?v=179');
     circuitDynamicGroup = new THREE.Group();
     trackGroup.add(circuitDynamicGroup);
     rebuildTrackForRound(state.round);
@@ -1870,7 +1926,7 @@
     weatherFxGroup.add(windLines);
     trackGroup.add(weatherFxGroup);
 
-    craftMeshes.clear();
+    releaseRaceCraft();
     const aiSkins = ['Ion', 'Dive', 'Arctic'];
     PILOT_ROSTER.forEach((cfg, idx) => {
       const rig = buildConfig2Craft3D(cfg, false);
@@ -1883,10 +1939,6 @@
       const skin = cfg.isPlayer ? getLiveryDef(state.activeLivery).id : aiSkins[idx % aiSkins.length];
       attachRaceLodToRig(cfg, rig, skin);
     });
-    if (window.AF1AutoLOD && typeof window.AF1AutoLOD.preloadRacePack === 'function') {
-      window.AF1AutoLOD.preloadRacePack(null);
-    }
-
     trackGroup.visible = false;
     scene.add(trackGroup);
     // 后台预加载资产注册表与当前赛道外部 3D 地图，进入比赛时直接呈现
@@ -1901,20 +1953,35 @@
     }
   }
 
+  function releaseRaceCraft() {
+    for (const rig of craftMeshes.values()) {
+      rig.lodSeq=(rig.lodSeq||0)+1;
+      rig.lodCtrl?.dispose();
+    }
+    craftMeshes.clear();
+    window.AX07Flight?.clearCache();
+  }
+
   function attachRaceLodToRig(cfg, rig, skinId, detail=false) {
-    if (!rig || !window.AF1AutoLOD || typeof window.AF1AutoLOD.spawnRaceCraft !== 'function') return;
-    const resolvedSkin = window.AF1AutoLOD.resolveSkin(skinId);
-    if (rig.lodSkin === resolvedSkin && (rig.lodLoading || (rig.lodCtrl && (!detail||rig.full)))) return;
-    if (rig.lodSkin !== resolvedSkin) { rig.full=false;rig.fullFailed=false; }
-    rig.lodSkin = resolvedSkin;
-    rig.lodLoading = true;
+    if (!rig || !window.AF1AutoLOD || !window.AX07Flight) return;
+    const spec = cfg.isPlayer && state.viewMode==='race' && state.raceSpec;
+    const resolvedSkin = AF1AutoLOD.resolveSkin(spec?.livery || skinId);
+    const options = {base:'./game-assets/ax07-v2/',skin:resolvedSkin,forwardZ:true,fadeSeconds:.25,
+      equipped:cfg.isPlayer ? (spec?.equipped || normalizeEquipped(state.craftLoadout.equipped)) : [3,3,3,3,3,3],
+      focus:detail};
+    const {key}=AX07Flight.keyOf(options);
+    if (rig.lodLoading && rig.pendingKey===key && (!detail || rig.pendingDetail)) return;
+    if (rig.lodLoading && rig.pendingKey!==key) {
+      ++rig.lodSeq;
+      rig.lodLoading=false;
+    }
+    if (rig.loadoutKey===key && rig.lodCtrl && (!detail || rig.full)) return;
+    if (rig.loadoutKey!==key) rig.fullFailed=false;
+    rig.pendingKey=key;
+    rig.pendingDetail=detail;
+    rig.lodLoading=true;
     const reqSeq = (rig.lodSeq = (rig.lodSeq || 0) + 1);
-    window.AF1AutoLOD.spawnRaceCraft({
-      skin: resolvedSkin,
-      focus: detail,
-      forwardZ: true,
-      fadeSeconds: 0.25
-    }).then((lodCtrl) => {
+    AX07Flight.spawnRaceCraft(options).then((lodCtrl) => {
       if (rig.lodSeq !== reqSeq) {
         lodCtrl.dispose();
         return;
@@ -1929,11 +1996,24 @@
       }
       rig.model.add(lodCtrl.root);
       rig.lodCtrl = lodCtrl;
+      rig.loadoutKey = key;
+      rig.lodSkin = resolvedSkin;
+      rig.fullFailed = false;
       rig.full = detail;
       const battery = lodCtrl.root.getObjectByName('Battery');
       rig.pack = battery ? { node:battery, y:battery.position.y } : null;
     }).catch((err) => {
-      if (rig.lodSeq === reqSeq) {rig.lodLoading=false; rig.fullFailed=detail;}
+      if (rig.lodSeq !== reqSeq) return;
+      rig.lodLoading=false;
+      rig.fullFailed=detail;
+      if (rig.loadoutKey!==key && rig.lodCtrl) {
+        rig.lodCtrl.dispose();
+        rig.lodCtrl=null;
+        rig.loadoutKey=null;
+        rig.pack=null;
+        rig.full=false;
+        rig.legacyVisualNodes.forEach(n=>{n.visible=true;});
+      }
       console.warn('[AF1Game] 加载比赛简化 LOD 模型失败，沿用默认赛机模型：', err);
     });
   }
@@ -1986,11 +2066,11 @@
       : null;
     const activeLiveryId = getLiveryDef(state.activeLivery).id;
     const p0Rig = craftMeshes.get('p0');
-    if (p0Rig && !mapActive) {
+    if (p0Rig && !mapActive && state.viewMode==='race') {
       attachRaceLodToRig({ id: 'p0', isPlayer: true }, p0Rig, activeLiveryId);
     }
     if (state.viewMode === 'lobby' && lobbyAx07Viewer && equippedCopy && typeof lobbyAx07Viewer.updateLoadout === 'function') {
-      lobbyAx07Viewer.updateLoadout(equippedCopy, activeLiveryId);
+      lobbyAx07Viewer.updateLoadout({...equippedCopy,...trialParts}, activeLiveryId);
     }
     try {
       const detailPayload = Object.assign({}, visual, equippedCopy ? { equipped: equippedCopy } : {}, { livery: activeLiveryId });
@@ -2062,14 +2142,19 @@
         weight:(ahead?1:.18)*bound(1.35-46*Math.min(Math.abs(gap),Math.abs(future)),.32,1)});
     }
     if(!traffic.length && !a.hold){a.choice=0;return}
-    const ref=profileAt(table,p.progress+.75*p.speedKmh/6200);
+    // Check the corridor now and ahead before committing to a pass. Retain
+    // the lateral/vertical acceleration caps and the existing holding time.
+    const look=p.progress+.75*p.speedKmh/6200;
+    const ref=profileAt(table,look),course=getCurrentCircuit();
+    const width=!state.raceStats ? 1 : Math.min(course.widthAt(p.progress),course.widthAt(look));
+    const softEdge=16*width;
     let best=Infinity,choice=0;
     for(let j=0;j<options.length;j++){
       const [x,y]=options[j];
       const move=(x-a.x)**2+1.6*(y-a.y)**2;
       const grade=ref.ky*y;
       let cost=.016*move+.03*x*x+.063*y*y+.42*Math.max(0,y)
-        +1.45*Math.max(0,Math.abs(x+ref.x)-16)**2+2*Math.max(0,Math.abs(y+ref.y)-7.2)**2
+        +1.45*Math.max(0,Math.abs(x+ref.x)-softEdge)**2+2*Math.max(0,Math.abs(y+ref.y)-7.2)**2
         -16*(x*ref.k+grade);
       if(j!==a.choice)cost+=a.hold>0?7:.65;
       for(const o of traffic){
@@ -2388,7 +2473,9 @@
           setBay07Signal(b7, sigMode);
 
           const initial=p.serviceDuration || (p.isPlayer ? 2.2 : 2.05+(1-(p.skill||.9))*2.2);
-          AF1Motion.place(b7,rig.pack,isServicing ? 1-p.pitTimer/initial : 0,CRAFT_WORLD_SCALE);
+          const u=isServicing ? 1-p.pitTimer/initial : 0;
+          if (rig.lodCtrl?.packs) AX07Flight.service(b7,rig.lodCtrl,u,CRAFT_WORLD_SCALE);
+          else AF1Motion.place(b7,rig.pack,u,CRAFT_WORLD_SCALE);
         }
       }
     });
@@ -2445,7 +2532,7 @@
     // Never interpolate world positions across frames. At speed that loses a close subject.
     const target=pilotRig.root.position;
     const dir=window.AF1Director;
-    const pitFocus=dir?.getFocusTarget?.()==='pit' && pitHubCenter;
+    const pitFocus=focusOnPit();
     const orbit=dir?.getOrbitSpeed?.()||0;
     const lens=overview?44:cockpit?93:close?40:49;
     camera.fov=lens;
@@ -2482,19 +2569,25 @@
       camera.rotateZ(-roll);
       camera.rotateX(-.143);
     } else {
-      if(orbit&&!state.draggingManagerCam)state.managerYaw+=dt*orbit;
-      if(close && !pilotRig.full && !pilotRig.lodLoading && !pilotRig.fullFailed)
+      const axes=pitFocus ? null : followAxes[state.shot];
+      if(orbit&&!state.draggingManagerCam) {
+        if(axes)state[axes.bearing]+=dt*orbit;
+        else state.managerYaw+=dt*orbit;
+      }
+      if(close && !AF1Graphics.limited() && !AF1Graphics.lowData() && !pilotRig.full && !pilotRig.lodLoading && !pilotRig.fullFailed)
         attachRaceLodToRig(playerPilot,pilotRig,getLiveryDef(state.activeLivery).id,true);
       const focus=camCurrentLook.copy(pitFocus?pitHubCenter:target);
-      const distance=(close?5.25:32)*Math.max(1,.94/aspect);
-      // Frame the starting rows diagonally. The orbit remains world-fixed during racing.
-      if (gridCurve!==trackCurve) {
+      const distance=SHOTS[state.shot]*Math.max(1,.94/aspect);
+      // The director's stationary pit subject retains its world-space orbit.
+      if (!axes && gridCurve!==trackCurve) {
         gridCurve=trackCurve;
         const front=trackCurve.getPointAt(.985),rear=trackCurve.getPointAt(.969);
         gridAngle=Math.atan2(front.x-rear.x,front.z-rear.z)+.46;
       }
-      const yaw=state.managerYaw+gridAngle-.49;
-      const pitch=Math.max(.22,state.managerPitch-.16);
+      // Use the exact yaw rendered this frame, including the line and bay manoeuvre.
+      // Do not inherit pitch or bank, or smooth in world space across the +/- pi seam.
+      const yaw=axes ? pilotRig.model.rotation.y+Math.PI+state[axes.bearing] : state.managerYaw+gridAngle-.49;
+      const pitch=axes ? state[axes.elevation] : Math.max(.22,state.managerPitch-.16);
       const arm=distance*Math.cos(pitch);
       camera.position.set(focus.x+Math.sin(yaw)*arm,focus.y+distance*Math.sin(pitch),focus.z+Math.cos(yaw)*arm);
       camera.lookAt(focus);
@@ -2514,7 +2607,7 @@
       const rObj = craftMeshes.get(pl.id);
       if (!rObj || !rObj.lodCtrl) return;
       const lodSt = rObj.lodCtrl.update(camera, cssHeight, secNow, dt, {
-        lock: overview ? 0 : pl.isPlayer ? (close ? 3 : 2) : !close && rObj.root.position.distanceToSquared(target)<1600 ? 1 : null,
+        lock: pl.inPit && pl.pitPhase==='service' ? (close && pl.isPlayer && rObj.full ? 3 : 2) : overview ? 0 : pl.isPlayer ? (close && rObj.full ? 3 : 2) : !close && rObj.root.position.distanceToSquared(target)<1600 ? 1 : null,
         limit: pl.isPlayer ? 3 : 2,
         fullAt: fullAtPx
       });
@@ -2586,6 +2679,7 @@
   // VIEW SWITCHER & 5-CATEGORY PARTS WAREHOUSE RENDERER
   // =========================================================================
   function setViewMode(mode) {
+    trialParts={};
     state.viewMode = mode;
     if(mode==='lobby')syncClearView();
     const isLobby = mode === 'lobby';
@@ -2822,6 +2916,26 @@
     `;
   }
 
+  // Trial parts are only passed to the local viewer, never to saves, events or the grid.
+  function updateTrial() {
+    const slots=Object.keys(trialParts);
+    const eq={...state.craftLoadout.equipped,...trialParts};
+    const stats=AX07V2.stats(eq);
+    const bar=$('ax07Spec');
+    if (!bar) return;
+    bar.innerHTML=slots.length
+      ? `<span>试装 · 不参赛</span><b>${stats.score} 分 · ${stats.mass} kg · ${stats.top} km/h</b><button type="button" data-trial="0">复原</button>`
+      : `<b>${stats.mass} kg · ${stats.top} km/h</b><button type="button" data-trial="4">试装 T4</button><button type="button" data-trial="5">试装 T5</button>`;
+    bar.classList.toggle('trial',!!slots.length);
+    if (state.viewMode==='lobby') lobbyAx07Viewer?.updateLoadout(eq,getLiveryDef(state.activeLivery).id);
+    document.querySelectorAll('[data-af1-action="trial"]').forEach(btn=>{
+      const id=btn.dataset.af1Part, on=Object.values(trialParts).includes(id);
+      btn.setAttribute('aria-pressed',String(on));
+      btn.textContent=on?'撤下':'试装';
+      btn.closest('.ax07-part').classList.toggle('trying',on);
+    });
+  }
+
   function renderPartsCatalog() {
     renderPartsOverview();
     const container = $('af1GamePartsCatalogBody');
@@ -2903,6 +3017,8 @@
           if (item.obtain === 'buy') {
             const canAfford = state.coins >= item.price;
             footerHtml = `<button type="button" data-af1-action="buy" data-af1-part="${item.id}" class="arcade-btn arcade-btn-cream ${canAfford ? '' : 'opacity-50'} w-full py-1 px-1 text-[10px] font-bold af1-game-tabular">${item.price.toLocaleString()}币</button>`;
+          } else if (item.obtain === 'preview') {
+            footerHtml = `<button type="button" data-af1-action="trial" data-af1-part="${item.id}" class="arcade-btn arcade-btn-cream">试装</button>`;
           } else {
             const met = (item.reqRaces && state.racesCompleted >= item.reqRaces) || (item.reqWins && state.winsCount >= item.reqWins);
             const claimed = !!state.claimedQuests[item.id];
@@ -2919,9 +3035,11 @@
 
         const eqRing = isEquipped ? 'ring-2 ring-[#1D1D1F] ring-offset-1' : '';
         return `
-          <div style="${rarityStyle}" title="${item.name} · ${item.brand} · ${item.desc}" class="relative rounded-[14px] border-[1.5px] p-1.5 flex flex-col gap-1 ${eqRing}">
+          <div style="${rarityStyle}" title="${item.name} · ${item.brand} · ${item.desc}" class="ax07-part relative rounded-[14px] border-[1.5px] p-1.5 flex flex-col gap-1 ${eqRing}">
             ${statusBadge}
-            ${renderPartCardArtwork(item, 'h-[68px]', !isOwned)}
+            <span class="ax07-tier">T${item.level}</span>
+            ${renderPartCardArtwork(item, 'h-[68px]', !isOwned && item.level<4)}
+            <span class="ax07-label">${AX07V2.grades[item.level-1]} · ${item.name}</span>
             <div class="mt-auto">${footerHtml}</div>
           </div>
         `;
@@ -2937,7 +3055,7 @@
             </div>
             <span class="text-[11px] font-black ${isPinned ? 'text-[#1D1D1F]' : 'text-[#6E6E73]'}">${ownedUniqueCount}/${catItems.length}</span>
           </div>
-          <div class="grid grid-cols-3 gap-2">
+          <div class="ax07-tiers">
             ${cardsHtml}
           </div>
         </section>
@@ -3151,6 +3269,7 @@
 
     renderPartsCatalog();
     applyLoadoutTo3D();
+    updateTrial();
   }
 
   // =========================================================================
@@ -3159,9 +3278,14 @@
   function setModalOpen(modalId, open) {
     const el = $(modalId);
     if (!el) return;
+    if (modalId === 'af1GameStandingsModal') {
+      const arena = $('viewAf1Game').querySelector('.arcade-window');
+      if (arena) arena.inert = open;
+    }
     if (open) {
       el.classList.remove('hidden'); el.classList.add('flex');
       document.documentElement.classList.add('af1-game-modal-lock');
+      if (modalId === 'af1GameStandingsModal') $('af1GameCloseStandings').focus({preventScroll:true});
     } else {
       el.classList.add('hidden'); el.classList.remove('flex');
       const anyOpen = ['af1GameStandingsModal', 'af1GameLeagueModal', 'af1GamePrepModal']
@@ -3232,10 +3356,19 @@
       : 'af1-game-comp-ring af1-game-comp-medium';
   }
 
-  function initRaceGrid() {
+  function initRaceGrid(spec = {version:'2.0.1',equipped:state.craftLoadout.equipped,livery:state.activeLivery}) {
+    trialParts = {};
+    state.raceSpec = spec?.version==='2.0.1' ? {
+      version:spec.version, equipped:normalizeEquipped(spec.equipped), livery:getLiveryDef(spec.livery).id
+    } : null;
+    state.raceStats = state.raceSpec ? AX07V2.stats(state.raceSpec.equipped) : null;
+    // A resumed pre-184 race keeps the original additive top speed until its finish.
+    const raceTop = state.raceStats?.top ?? PART_CATEGORIES.reduce((v,c)=>
+      v+(getPartDef(state.craftLoadout.equipped[c.key]).speedAdd||0),275);
     clearView.reset();
     state.camMode='manager';state.shot='B';
     state.managerPitch=.81;state.managerYaw=.49;
+    restoreFollowAngles();
     syncCameraDockButtons();
     rebuildTrackForRound(state.round);
     // 若当前预约换电配方与首发相同，自动预选另一种配方方便一键满足 F1 双配方规则
@@ -3286,7 +3419,7 @@
       return {
         ...cfg,
         color: cfg.badgeColor,
-        baseTopSpeed: cfg.isPlayer ? getCraftBaseTopSpeed() : 288 * cfg.skill * getLeagueConfig().aiMult,
+        baseTopSpeed: cfg.isPlayer ? raceTop : 288 * cfg.skill * getLeagueConfig().aiMult,
         gridPos: gridIdx + 1,
         rank: gridIdx + 1,
         lap: 1,
@@ -3741,7 +3874,7 @@
       const load=bound((1-ref.limit)/.4,0,1);
       const opening=profileAt(table,p.progress+p.speedKmh*.19/6200);
       const release=bound((opening.limit-ref.limit)*2.6,0,1);
-      const cornerMult=straight+(curCircuit.cornerDrag-straight)*load*(.87-.4*release);
+      const baseCorner=straight+(curCircuit.cornerDrag-straight)*load*(.87-.4*release);
       const wakeAdd = p.wakeState === 'slipstream' ? 24 : p.wakeState === 'downwash' ? -18 : 0;
 
       let threatCount=0;
@@ -3778,9 +3911,9 @@
         p.powerUnit = Math.max(0, p.powerUnit - 2.6 * simDt);
       }
 
-      // 虚拟赛道边界检测：不与赛道发生物理碰撞，但因大幅闪避或抄近道飞出虚拟管桶外（|lateral| > 11.4）将触发赛道边界警告/罚时
-      const lateralWorld = Math.abs(p.laneOffset * (0.68 * TRACK_XZ_SCALE));
-      if (lateralWorld > (11.4 * TRACK_XZ_SCALE) && p.offTrackCooldown <= 0) {
+      // Test the aircraft centre against the local sporting limit, in world units.
+      const lateralWorld = Math.abs(p.laneOffset*sideUnit);
+      if (lateralWorld > routeLimit(curCircuit,p.progress) && p.offTrackCooldown <= 0) {
         p.offTrackCooldown = 3.6;
         p.trackLimitWarns++;
         const reasonStr = p.isAvoiding ? '规避动作过大冲出虚拟赛道边界' : '利用虚拟赛道外空间获利';
@@ -3814,7 +3947,6 @@
         launchAdd = 24;
       }
 
-      let targetKmh = (p.baseTopSpeed * paceMult * compMult * softSagMult * healthMult * cornerMult * penaltyMult) + wakeAdd + weatherSpeedAdd + launchAdd;
       // Share available thrust between climb, banking and forward acceleration.
       const a=p.line;
       const work=Math.min(1,(a.vx/15)**2+(a.vy/10)**2);
@@ -3822,10 +3954,13 @@
       const sample=profileAt(table,p.progress+.002);
       const dx=(sample.x-ref.x)/(.002*length)+a.vx/forward, dy=(sample.y-ref.y)/(.002*length)+a.vy/forward;
       const climb=bound(dy*forward/9,0,1);
-      const effort=.035*work+.022*climb+.48*load*Math.max(0,a.x*ref.k+a.y*ref.ky);
+      const mod=p.isPlayer && state.raceStats ? AX07V2.apply(state.raceStats,load,climb,p.pace) : null;
+      const cornerMult=baseCorner+(mod?.cornerAdd ?? 0);
+      let targetKmh = (p.baseTopSpeed * paceMult * compMult * softSagMult * healthMult * cornerMult * penaltyMult) + wakeAdd + weatherSpeedAdd + launchAdd;
+      const effort=.035*work+(mod?.climbCost ?? .022*climb)+.48*load*Math.max(0,a.x*ref.k+a.y*ref.ky);
       targetKmh*=1-effort;
       if(state.safetyDroneActive)targetKmh=Math.min(targetKmh,135);
-      const follow=targetKmh<p.speedKmh?5.35:3.85+1.5*release;
+      const follow=targetKmh<p.speedKmh?5.35:(3.85+1.5*release)*(mod?.accel ?? 1);
       p.speedKmh+=(targetKmh-p.speedKmh)*(-Math.expm1(-follow*simDt));
       const prevProg=p.progress;
       // Local arc-length metric. A cut shortens the line, a sideways manoeuvre costs distance.
@@ -3842,6 +3977,7 @@
         p.pitDockBlend = 0;
         p.progress = 0.84;
         p.pitSubProgress = 0;
+        if (p.isPlayer) syncPlayerCardUI();
         if (p.isPlayer) setRadio(`${p.name} 已切入黄色「维修进入赛道」，正沿玻璃通道驶向环形维修区...`);
         continue;
       }
@@ -3871,13 +4007,13 @@
       const paceDrain = p.pace === 'attack' ? 1.38 : p.pace === 'eco' ? 0.65 : 1.0;
       const scDrainMult = state.safetyDroneActive ? 0.35 : 1.0;
       const weatherDrainMult = state.weatherType === 'windshear' ? 1.20 : state.weatherType === 'tailwind' ? 0.85 : state.weatherType === 'rain' ? 0.92 : 1.0;
-      p.battery = Math.max(0, p.battery - compDrain * paceDrain * scDrainMult * weatherDrainMult * 1.15 * simDt * (1+effort));
+      p.battery = Math.max(0, p.battery - compDrain * paceDrain * scDrainMult * weatherDrainMult * 1.15 * simDt * (1+effort) * (mod?.drain ?? 1));
 
       const wearMult = (p.pace === 'attack' ? 1.4 : p.pace === 'eco' ? 0.65 : 1.0) * scDrainMult;
       p.wear.body     = Math.max(0, p.wear.body     - 0.12 * wearMult * simDt);
       p.wear.rotor    = Math.max(0, p.wear.rotor    - (p.wakeState === 'downwash' ? 0.65 : 0.18) * wearMult * simDt);
       p.wear.drive    = Math.max(0, p.wear.drive    - (p.pace === 'attack' ? 0.32 : 0.15) * wearMult * simDt);
-      p.wear.battery  = Math.max(0, p.wear.battery  - 0.18 * compDrain * wearMult * simDt);
+      p.wear.battery  = Math.max(0, p.wear.battery  - 0.18 * compDrain * wearMult * simDt * (mod?.wear ?? 1));
       p.wear.aero     = Math.max(0, p.wear.aero     - (p.isBraking ? 0.45 : 0.14) * wearMult * simDt);
       p.wear.thrust   = Math.max(0, p.wear.thrust   - (p.isBraking ? 0.48 : 0.16) * wearMult * simDt);
 
@@ -3951,14 +4087,7 @@
 
     // 回写 6 大部件赛后寿命至机库持久化档案
     if (p0) {
-      state.craftLoadout.wear = {
-        body:    Math.round(p0.wear.body),
-        rotor:   Math.round(p0.wear.rotor),
-        drive:   Math.round(p0.wear.drive),
-        battery: Math.round(p0.wear.battery),
-        aero:    Math.round(p0.wear.aero),
-        thrust:  Math.round(p0.wear.thrust)
-      };
+      state.craftLoadout.wear = normalizeWear(p0.wear);
     }
 
     const rivalP = state.pilots.find(p => p.id === state.rivalPilotId);
@@ -3973,56 +4102,56 @@
     syncPlayerCardUI();
     savePersistentState(false);
 
-    const banner = $('af1GameSponsorBanner');
-    banner.classList.remove('hidden');
-    const rivalNote = beatRival && rivalP ? ` 击败目标对手 ${rivalP.short}(+500币) ·` : '';
-    const compPenaltyNote = p0?.dnf ? ' 本场退赛 · ' : p0 && p0.compoundPenalty
-      ? ' 未满足双配方规则（已加罚 +20 秒）· '
-      : ' 已满足双配方规则 · ';
-    banner.textContent = podiumBonus > 0
-      ? `领奖台悬赏达成！${compPenaltyNote}${rivalNote} 本站入账奖金 +${totalEarned.toLocaleString()} 币（机库右侧可领限定件）`
-      : `本站完赛结算（${getCurrentCircuit().name}）：${compPenaltyNote}${rivalNote} 入账奖金 +${totalEarned.toLocaleString()} 币`;
-
-    const wearItems = PART_CATEGORIES.map(c => ({
-      label: c.label,
-      val: Math.round(p0.wear[c.key])
-    }));
-
-    const outcome=pilot=>pilot.dnf?'退赛':'P'+pilot.rank;
-    $('af1GamePostWearGrid').innerHTML = `
-      ${rivalP?`<div class="af1-duel-score"><b>我方 ${outcome(p0)}</b><span>目标对手 ${rivalP.short} · ${outcome(rivalP)}</span></div>`:''}
-      <div class="af1-game-group p-4 flex items-center justify-between gap-3 af1-game-tabular">
-        <div>
-          <div class="text-sm font-extrabold text-[#1D1D1F]">★ zavaEV1 · 本站成绩</div>
-          <div class="text-[11px] text-[#6E6E73] mt-0.5">
-            本场积分 <strong class="text-[#1D1D1F]">+${p0EarnedPts}</strong>${p0HasFL ? '（含最快圈 +1）' : ''} · 整机总耐久 <strong class="text-[#1D1D1F]">${getCraftTotalDurability()}%</strong>
-          </div>
-        </div>
-        <span class="px-3.5 py-1.5 rounded-full bg-white border border-[#1D1D1F] text-sm font-black text-[#1D1D1F]">
-          ${p0.dnf ? '退赛 DNF' : `完赛 P${p0.rank}`}
-        </span>
-      </div>
-      <div class="af1-game-group p-4 space-y-2.5 af1-game-tabular">
-        <div class="text-xs font-extrabold text-[#1D1D1F]">六大核心部件赛后剩余寿命</div>
-        ${wearItems.map(item => {
-          const barCol = item.val <= 0 ? 'bg-[#DC2626]' : item.val < 30 ? 'bg-[#EF4444]' : item.val < 60 ? 'bg-[#1D1D1F]' : 'bg-[#22C55E]';
-          const txtCol = item.val <= 0 ? 'text-[#B91C1C]' : item.val < 30 ? 'text-[#DC2626]' : item.val < 60 ? 'text-[#1D1D1F]' : 'text-[#15803D]';
-          return `
-            <div class="space-y-1">
-              <div class="flex justify-between text-xs">
-                <span class="text-[#424245] font-semibold">${item.label}</span>
-                <strong class="${txtCol}">${item.val <= 0 ? '已报废 0%' : item.val + '%'}</strong>
-              </div>
-              <div class="h-1.5 bg-white rounded-full overflow-hidden border border-[#E5E7EB]">
-                <div class="h-full ${barCol}" style="width:${item.val}%"></div>
-              </div>
-            </div>
-          `;
-        }).join('')}
-      </div>
-    `;
-
+    renderRaceResult(p0, rivalP, {p0EarnedPts, p0HasFL, totalEarned, podiumBonus, rivalBonus});
     setModalOpen('af1GameStandingsModal', true);
+  }
+
+  // Display only. Reopening the result never scores the race a second time.
+  function renderRaceResult(me, rival, {p0EarnedPts, p0HasFL, totalEarned, podiumBonus, rivalBonus}) {
+    const outcome = p => p.dnf ? '退赛' : 'P' + p.rank;
+    const cards = getLiveryDef(state.raceSpec?.livery || state.activeLivery).cardsDir;
+    const wear = PART_CATEGORIES.map(c => Math.max(0, Math.round(me.wear[c.key])));
+    const broken = wear.includes(0);
+    const total = Math.round(wear.reduce((s,n)=>s+n,0)/wear.length);
+    const rule = me.dnf ? '退赛，未计入完赛排名' : me.compoundPenalty
+      ? '仅使用一种电池，罚时 +20 秒' : '已满足双配方规则';
+    const bonus = [podiumBonus && '领奖台 +' + podiumBonus.toLocaleString(),
+      rivalBonus && '击败对手 +' + rivalBonus].filter(Boolean);
+    const compounds = ['soft','medium','hard'].filter(c=>me.usedCompounds.has(c));
+    $('af1ResultCircuit').textContent = getCurrentCircuit().name;
+    $('af1GamePostWearGrid').innerHTML = `
+      <div class="af-result-hero">
+        <div class="af-result-position">
+          <span>zavaEV1 · ${me.dnf?'本站退赛':'最终排名'}</span>
+          <strong>${me.dnf?'DNF':outcome(me)}</strong>
+          ${rival?`<span>目标对手　<b id="af1ResultRival"></b> · <b>${outcome(rival)}</b></span>`:''}
+        </div>
+        <img src="${raceCard()}" alt="AX-07R 游隼">
+      </div>
+      <div class="af-result-stats">
+        <div><span>本站积分</span><b>+${p0EarnedPts}</b>${p0HasFL?'<small>含最快圈 +1</small>':''}</div>
+        <div><span>入账奖金</span><b>+${totalEarned.toLocaleString()} <small>币</small></b></div>
+        <div><span>整机耐久</span><b>${total}%</b></div>
+      </div>
+      ${bonus.length?`<div class="af-result-bonus">奖金已含${bonus.join(' 币 · ')} 币</div>`:''}
+      <div class="af-result-rule" data-alert="${me.dnf||!!me.compoundPenalty}">
+        <div aria-label="本站使用的电池">${compounds.map(c=>`<span class="${compRingClass(c)}" title="${compLabel(c)}">${compLetter(c)}</span>`).join('')}</div>
+        <strong>${rule}</strong>
+      </div>
+      <div class="af-result-title"><b>部件耐久</b><span>${broken?'存在报废部件，请回机库更换':podiumBonus?'可回机库领取限定件':'可回机库更换部件'}</span></div>
+      <div class="af-result-parts">${PART_CATEGORIES.map((c,i)=>{
+        const val=wear[i], part=getPartDef((state.raceSpec?.equipped || state.craftLoadout.equipped)[c.key]);
+        return `<div class="af-result-part" title="${c.label} · ${part.name}" data-wear="${val<30?'low':val<60?'mid':'good'}">
+          <img src="${cards}${encodeURIComponent(part.id)}.webp" alt="">
+          <div><span>${c.shortLabel}</span><b>${val?val+'%':'已报废'}</b>
+          <i><i style="width:${val}%"></i></i></div>
+        </div>`;
+      }).join('')}</div>`;
+    if(rival) $('af1ResultRival').textContent = rival.short;
+    $('af1GamePostWearGrid').scrollTop = 0;
+    $('af1GameNextRoundBtn').disabled = broken;
+    $('af1GameFinishToLobbyBtn').classList.toggle('af-result-primary',broken);
+    $('af1GameNextRoundBtn').classList.toggle('af-result-primary',!broken);
   }
 
   // =========================================================================
@@ -4087,6 +4216,57 @@
     if(coins.textContent!==total)coins.textContent=total;
   }
 
+  // The main clock follows the battery service only, independently of the
+  // whole-stop progress shown in the pit panel. Use simulation time throughout.
+  function syncPitClock(p) {
+    const clock = $('af1PitClock');
+    const swapping = p.pitPhase === 'service';
+    const justDone = ['release_wait','exit_funnel','exit'].includes(p.pitPhase)
+      && p.liftStart != null && state.raceElapsed - p.liftStart < .85;
+    if (!p.inPit || p.finished || p.dnf || (!swapping && !justDone)) {
+      clock.hidden = true;
+      return;
+    }
+    const duration = p.serviceDuration || 2.2;
+    const remaining = swapping ? Math.min(duration, Math.max(0, p.pitTimer)) : 0;
+    const value = swapping ? (Math.ceil(remaining*10 - 1e-8)/10).toFixed(1) : duration.toFixed(1);
+    const status = swapping ? 'running' : 'done';
+    if (clock.dataset.status !== status) {
+      clock.dataset.status = status;
+      $('af1PitClockText').textContent = swapping ? '换电剩余' : '换电用时';
+    }
+    if ($('af1PitSeconds').textContent !== value) $('af1PitSeconds').textContent = value;
+    const offset = (100*remaining/duration).toFixed(1);
+    const ring = $('af1PitArc');
+    if (ring.getAttribute('stroke-dashoffset') !== offset) ring.setAttribute('stroke-dashoffset',offset);
+    if (clock.hidden) clock.hidden = false;
+  }
+
+  function syncPitProgress(p) {
+    // Keep the same phase milestones for every compound, including a queue hold.
+    const sub = p.pitSubProgress || 0;
+    const t = p.pitProgress || 0;
+    const q = state.pitReleaseQueue.indexOf(p.id) + 1;
+    let status, progress;
+    switch (p.pitPhase) {
+      case 'entry': status='驶入通道'; progress=20*t; break;
+      case 'approach': status='降落至维修站'; progress=20+12*sub; break;
+      case 'service': status='维修站作业中'; progress=32+38*(1-p.pitTimer/(p.serviceDuration||2.2)); break;
+      case 'release_wait': status=q>0?'等待放飞 #'+q:'申请放飞'; progress=74; break;
+      case 'exit_funnel': status='起飞离站'; progress=74+12*sub; break;
+      default: status='驶离通道'; progress=86+14*t;
+    }
+    const percent = Math.round(Math.max(0, Math.min(100,progress)));
+    const label = $('af1GamePitBpLabel');
+    if (label.textContent !== status) label.textContent=status;
+    const pct = $('af1GamePitBpPct');
+    if (pct.textContent !== percent+'%') {
+      pct.textContent = percent+'%';
+      $('af1GamePitBpBar').style.width = percent+'%';
+      $('af1PitTrack').setAttribute('aria-valuenow',String(percent));
+    }
+  }
+
   function syncPlayerCardUI() {
     const p = state.pilots.find(x => x.id === 'p0');
     if (!p) return;
@@ -4137,69 +4317,42 @@
       b.className = `af1-game-pace-btn arcade-btn ${cls} py-3 text-sm font-extrabold !rounded-[16px]`;
     });
 
-    // 4. 红区：三枚纯图标电池按钮 + 进站换电主按钮
+    // Bind the target to the actual request when restoring an in-progress race.
+    const targetComp = (p.inPit || p.pitRequested) ? p.pitNextComp : state.pitSelectedComp;
     document.querySelectorAll('.af1-game-pit-comp').forEach(b => {
-      b.disabled=p.finished||p.dnf;
-      const active = state.pitSelectedComp === b.dataset.af1Pitcomp;
-      b.className = `af1-game-pit-comp arcade-btn py-3 !rounded-[16px] ${active ? 'arcade-btn-yellow' : 'arcade-btn-cream'}`;
+      const locked = p.finished || p.dnf || p.inPit;
+      const pressed = String(!p.finished && !p.dnf && targetComp === b.dataset.af1Pitcomp);
+      if (b.disabled !== locked) b.disabled = locked;
+      if (b.getAttribute('aria-pressed') !== pressed) b.setAttribute('aria-pressed', pressed);
     });
 
-    const pitGridEl = $('af1GamePitCompGrid');
-    const pitBpEl   = $('af1GamePitBlueprintBox');
-    if (pitGridEl && pitBpEl) {
-      const showBp = p.inPit && !p.dnf;
-      pitGridEl.classList.toggle('hidden', showBp);
-      pitBpEl.classList.toggle('hidden', !showBp);
-      if (showBp) {
-        const qPos = state.pitReleaseQueue ? (state.pitReleaseQueue.indexOf(p.id) + 1) : 0;
-        const pct = p.pitPhase === 'entry' ? Math.round(5 + (p.pitProgress || 0) * 15)
-          : p.pitPhase === 'approach' ? Math.round(20 + (p.pitSubProgress || 0) * 12)
-          : p.pitPhase === 'service' ? Math.round(32 + (1 - Math.max(0, p.pitTimer) / 2.2) * 38)
-          : p.pitPhase === 'release_wait' ? 74
-          : p.pitPhase === 'exit_funnel' ? 84
-          : Math.round(86 + (p.pitProgress || 0) * 14);
-        const phaseLabel = p.pitPhase === 'entry' ? '黄色进入隧道'
-          : p.pitPhase === 'approach' ? '降落至维修站'
-          : p.pitPhase === 'service' ? '维修站作业中'
-          : p.pitPhase === 'release_wait' ? (qPos > 0 ? `等待放飞 #${qPos}` : '申请放飞许可')
-          : p.pitPhase === 'exit_funnel' ? '切入蓝色出口'
-          : '蓝色离开隧道';
-        $('af1GamePitBpBar').style.width = `${Math.min(100, pct)}%`;
-        $('af1GamePitBpLabel').textContent = phaseLabel;
-        $('af1GamePitBpTime').textContent = p.pitPhase === 'service'
-          ? `${Math.max(0, p.pitTimer).toFixed(1)}s`
-          : p.pitPhase === 'release_wait'
-            ? (qPos > 0 ? `顺位 #${qPos}` : '待命')
-            : `${Math.round(p.speedKmh || 65)} km/h`;
-      }
+    const dock = $('af1PitDock');
+    if (dock.dataset.pack !== targetComp) dock.dataset.pack = targetComp;
+    const craft = $('af1PitCraft');
+    const card=raceCard();
+    if (craft.dataset.livery !== card) {
+      craft.dataset.livery = card;
+      craft.src = card;
     }
+    const inStation = p.inPit && !p.dnf && !p.finished;
+    $('af1GamePitCompGrid').classList.toggle('hidden',inStation);
+    $('af1GamePitBlueprintBox').classList.toggle('hidden',!inStation);
+    if (inStation) syncPitProgress(p);
+    syncPitClock(p);
 
     const pitBtn = $('af1GamePitToggleBtn');
-    if (pitBtn) {
-      pitBtn.toggleAttribute('data-coast',p.finished);
-      if (p.finished) {
-        const rival=state.pilots.find(q=>q.id===state.rivalPilotId);
-        pitBtn.disabled=true;
-        pitBtn.textContent=state.phase==='finished'?'已完赛':!resolved(rival)?'等待 '+rival.short+' 冲线':'冲线减速中';
-        pitBtn.className='arcade-btn py-3 text-sm w-full font-extrabold';
-      } else if (p.dnf) {
-        pitBtn.disabled = true;
-        const target=state.pilots.find(q=>q.id===state.rivalPilotId);
-        pitBtn.textContent=resolved(target)?'已退赛':'退赛 · 等待 '+target.short;
-        pitBtn.className = 'arcade-btn arcade-btn-cream py-3 text-sm w-full font-extrabold';
-      } else if (p.inPit) {
-        pitBtn.disabled = true;
-        pitBtn.textContent = '进站换电中...';
-        pitBtn.className = 'arcade-btn arcade-btn-yellow py-3 text-sm w-full font-extrabold';
-      } else if (p.pitRequested) {
-        pitBtn.disabled = false;
-        pitBtn.textContent = '取消进站换电';
-        pitBtn.className = 'arcade-btn arcade-btn-cream py-3 text-sm w-full font-extrabold';
-      } else {
-        pitBtn.disabled = false;
-        pitBtn.textContent = '进站换电';
-        pitBtn.className = 'arcade-btn arcade-btn-yellow py-3 text-sm w-full font-extrabold';
-      }
+    const rival = state.pilots.find(q=>q.id===state.rivalPilotId);
+    const mode = p.dnf ? 'dnf' : p.finished ? 'finished' : p.inPit ? 'busy' : p.pitRequested ? 'booked' : 'ready';
+    const label = mode==='dnf' ? (resolved(rival)?'已退赛':'退赛 · 等待 '+rival.short)
+      : mode==='finished' ? (state.phase==='finished'?'已完赛':!resolved(rival)?'等待 '+rival.short+' 冲线':'冲线减速中')
+      : mode==='busy' ? (['release_wait','exit_funnel','exit'].includes(p.pitPhase)?'换电完成':'换电中')
+      : mode==='booked' ? '已预约' : '进站换电';
+    if (pitBtn.dataset.mode!==mode || $('af1PitAction').textContent!==label) {
+      pitBtn.dataset.mode=mode;
+      pitBtn.disabled = mode!=='booked' && mode!=='ready';
+      pitBtn.setAttribute('aria-pressed', String(mode==='booked'||mode==='busy'));
+      $('af1PitAction').textContent=label;
+      $('af1PitCancel').hidden=mode!=='booked';
     }
   }
 
@@ -4401,6 +4554,7 @@
   }
   function syncCameraDockButtons() {
     const dock=$('af1TouchCamera');
+    $('af1GameCanvasWrap').classList.toggle('is-pilot-follow',!!followAxes[state.shot] && state.camMode==='manager');
     dock.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===state.shot)));
     syncClearView();
     $('af1DetailState').hidden=true;
@@ -4500,6 +4654,12 @@
         state.dragMovedDist += Math.hypot(dx, dy);
         if (state.dragMovedDist > 6) state.suppressNextClick = true;
         if(state.shot==='A')return;
+        const axes=focusOnPit() ? null : followAxes[state.shot];
+        if(axes){
+          state[axes.bearing]-=dx*.008;
+          state[axes.elevation]=bound(state[axes.elevation]+dy*.006,.22,1.22);
+          return;
+        }
         state.managerYaw -= dx * 0.008;
         state.managerPitch = Math.max(0.18, Math.min(1.38, state.managerPitch + dy * 0.006));
       }
@@ -4607,6 +4767,14 @@
       syncLobbyUI();
     });
 
+    $('ax07Spec').addEventListener('click',e=>{
+      const btn=e.target.closest('[data-trial]');
+      if (!btn || state.viewMode!=='lobby') return;
+      const tier=Number(btn.dataset.trial);
+      trialParts=[4,5].includes(tier) ? Object.fromEntries(AX07V2.slots.map(k=>[k,k+tier])) : {};
+      updateTrial();
+    });
+
     // 右窗动态零件操作委托（装备 / 替换受损件 / 购买入库 / 免费领取任务限定件）
     $('af1GamePartsCatalogBody').addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-af1-action]');
@@ -4616,6 +4784,13 @@
       const def = getPartDef(partId);
       const loadout = state.craftLoadout;
 
+      if (def.id!==partId || state.viewMode!=='lobby') return;
+      if (action==='trial' && def.obtain==='preview') {
+        if (trialParts[def.cat]===partId) delete trialParts[def.cat];
+        else trialParts[def.cat]=partId;
+        updateTrial();
+        return;
+      }
       if (action === 'equip') {
         const qty = state.inventory[partId] || 0;
         if (qty <= 0) return;
@@ -4625,6 +4800,7 @@
           state.inventory[oldId] = (state.inventory[oldId] || 0) + 1;
         }
         state.inventory[partId] = qty - 1;
+        trialParts={};
         loadout.equipped[def.cat] = partId;
         loadout.wear[def.cat] = 100;
         savePersistentState();
@@ -4638,14 +4814,15 @@
         savePersistentState();
         syncLobbyUI();
       } else if (action === 'buy') {
-        if (state.coins < def.price) return;
+        if (def.obtain!=='buy' || !(def.price>0) || state.coins < def.price) return;
         AudioFX.pitGun();
         state.coins -= def.price;
         state.inventory[partId] = (state.inventory[partId] || 0) + 1;
         savePersistentState();
         syncLobbyUI();
       } else if (action === 'claim') {
-        if (state.claimedQuests[partId]) return;
+        if (state.claimedQuests[partId] || def.obtain==='preview' ||
+            !(def.reqWins && state.winsCount>=def.reqWins || def.reqRaces && state.racesCompleted>=def.reqRaces)) return;
         AudioFX.pitGun();
         state.claimedQuests[partId] = true;
         state.inventory[partId] = (state.inventory[partId] || 0) + 1;
@@ -4687,6 +4864,7 @@
     $('af1GameOpenPrepBtn').addEventListener('click', () => {
       if (PART_CATEGORIES.some(c => Math.round(state.craftLoadout.wear[c.key]) <= 0)) return;
       AudioFX.click();
+      trialParts={};
       syncLobbyUI();
       setModalOpen('af1GamePrepModal', true);
     });
@@ -4812,9 +4990,24 @@
         setRadio(`${pilot.name} 收到进站指令！本圈驶入 S5 支道更换【${compLabel(pilot.pitNextComp)}】。`);
       }
       syncPlayerCardUI();
+      savePersistentState(state.phase === 'racing');
     });
 
-    $('af1GameCloseStandings').addEventListener('click', () => { AudioFX.click(); setModalOpen('af1GameStandingsModal', false); });
+    $('af1GameCloseStandings').addEventListener('click', () => {
+      AudioFX.click();
+      setModalOpen('af1GameStandingsModal', false);
+      $('af1GamePlayPauseBtn').focus({preventScroll:true});
+    });
+    $('af1GameStandingsModal').addEventListener('keydown', e => {
+      if (e.key === 'Escape') $('af1GameCloseStandings').click();
+      if (e.key !== 'Tab') return;
+      const first = $('af1GameCloseStandings');
+      const last = $('af1GameNextRoundBtn').disabled ? $('af1GameFinishToLobbyBtn') : $('af1GameNextRoundBtn');
+      if (e.target === (e.shiftKey ? first : last)) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+      }
+    });
     $('af1GameFinishToLobbyBtn').addEventListener('click', () => {
       AudioFX.click(); state.round++; state.selectedCircuitId = CIRCUITS[(state.round - 1) % CIRCUITS.length].id; savePersistentState(false);
       setModalOpen('af1GameStandingsModal', false); setViewMode('lobby');
@@ -4845,7 +5038,7 @@
     $('af1ModeGL').setAttribute('aria-pressed', String(!map));
     $('af1ModeMap').setAttribute('aria-pressed', String(map));
     $('af1ModeHint').textContent = glUnavailable ? '当前环境无法启用 3D，仍可完整参与比赛。' :
-      map ? '省流量模式，保留策略、排名和进站换电。' : '滚轮切换 A/B/C，点击画面进入第一人称。';
+      map ? '省流量模式，保留策略、排名和进站换电。' : 'B、C 镜头可拖动调整跟随角度，点击画面切换第一人称。';
   }
   function useMap(value) {
     const canvas = $('af1GameCanvas');
@@ -4879,7 +5072,7 @@
       console.warn('[AF1Game] 切换到战术图',err);
       if (renderer) renderer.dispose();
       renderer = scene = camera = circuitDynamicGroup = null;
-      craftMeshes.clear();
+      releaseRaceCraft();
       glUnavailable=true; refreshDisplayChoice(); useMap(true);
     }
   }
@@ -5026,6 +5219,7 @@
       updateSimulation(dt * (dirScale / baseSpd));
     }
     const p0Hum = state.pilots.find(x => x.id === 'p0');
+    if (state.viewMode === 'race' && p0Hum?.inPit) syncPitClock(p0Hum);
     const humOn = state.viewMode === 'race' && state.phase === 'racing' && !state.paused && p0Hum && !p0Hum.dnf && p0Hum.speedKmh>0;
     AudioFX.updateMotorHum(humOn, p0Hum ? p0Hum.speedKmh : 0, p0Hum && p0Hum.wakeState === 'slipstream', p0Hum && (p0Hum.launchBoostTimer || 0) > 0);
 
@@ -5157,6 +5351,10 @@
     if (!isMounted) return;
     isActive = false;
     if (lobbyAx07Viewer) lobbyAx07Viewer.pause();
+    if (state.viewMode==='lobby' && Object.keys(trialParts).length) {
+      trialParts={};
+      updateTrial();
+    }
     setViewportLock(false);
     if (state.rafId) {
       cancelAnimationFrame(state.rafId);
@@ -5248,13 +5446,15 @@
 
   function getDirectorCamera() {
     return {camMode:state.camMode,shot:state.shot,camHeight:SHOTS[state.shot],
-      managerYaw:state.managerYaw,managerPitch:state.managerPitch};
+      managerYaw:state.managerYaw,managerPitch:state.managerPitch,
+      ...followAngles()};
   }
   function setDirectorCamera(s) {
     if(!s)return;
     state.shot=Object.hasOwn(SHOTS,s.shot)?s.shot:legacyShot(s.camHeight);
     if(Number.isFinite(s.managerYaw))state.managerYaw=s.managerYaw;
     if(Number.isFinite(s.managerPitch))state.managerPitch=s.managerPitch;
+    restoreFollowAngles(s);
     setCameraMode(s.camMode);
   }
   function resetDirectorCamera() {
@@ -5267,6 +5467,7 @@
       if (target==='ax07') { lobbyAx07Viewer?.setExploded?.(true);return true; }
       if (!CIRCUITS.some(c=>c.id===target)) return false;
       if (PART_CATEGORIES.some(c=>Math.round(state.craftLoadout.wear[c.key])<=0)) return false;
+      trialParts={};
       state.selectedCircuitId=target;
       syncLobbyUI();
       setModalOpen('af1GamePrepModal',true);

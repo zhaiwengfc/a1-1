@@ -10,11 +10,11 @@
 (function (global) {
   'use strict';
 
-  const REGISTRY_URL = './game-assets/registry.json';
+  const REGISTRY_URL = './game-assets/registry.json?v=184';
 
   // 内置默认注册表（确保 registry.json 尚未返回或离线环境时也能零延迟工作）
   const DEFAULT_REGISTRY = {
-    version: '1.0',
+    version: '1.2',
     maps: {
       sh_bund: {
         name: '上海滨江长直道',
@@ -47,9 +47,11 @@
     },
     aircraft: {
       ax07: {
-        manifest: './game-assets/ax07/manifest.json',
-        modelsDir: './game-assets/ax07/models/',
-        cardsDir: './game-assets/ax07/cards/'
+        version: '2.0.1', tiers: 5, liveries: ['ion','dive','arctic'],
+        lodManifest: './game-assets/ax07-v2/lod/manifest.json',
+        manifest: './game-assets/ax07-v2/ion/manifest.json',
+        modelsDir: './game-assets/ax07-v2/ion/models/',
+        cardsDir: './game-assets/ax07-v2/ion/cards/'
       }
     }
   };

@@ -1,5 +1,5 @@
 {
-  "version": "1.1",
+  "version": "1.2",
   "description": "AF1 外部 3D 资产统一注册表（新增 ChatGPT 制作的 3D 赛道地图或机型时，只需把 .glb 放入对应目录并在此登记，无需改写加载器代码）",
   "maps": {
     "sh_bund": {
@@ -83,9 +83,13 @@
   },
   "aircraft": {
     "ax07": {
-      "manifest": "./game-assets/ax07/manifest.json",
-      "modelsDir": "./game-assets/ax07/models/",
-      "cardsDir": "./game-assets/ax07/cards/"
+      "version": "2.0.1",
+      "lodManifest": "./game-assets/ax07-v2/lod/manifest.json",
+      "liveries": ["ion", "dive", "arctic"],
+      "tiers": 5,
+      "manifest": "./game-assets/ax07-v2/ion/manifest.json",
+      "modelsDir": "./game-assets/ax07-v2/ion/models/",
+      "cardsDir": "./game-assets/ax07-v2/ion/cards/"
     }
   },
   "tracks": {

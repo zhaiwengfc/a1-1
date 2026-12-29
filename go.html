@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-CN"><head>
-  <meta name="af1-version" content="v178">
+  <meta name="af1-version" content="v184">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>AF1 空中方程式 · 游隼出战</title>
 <style id="entryCSS">
@@ -51,7 +51,7 @@ body.af-entry{background:#eaf0f5;margin:0;padding:0;font-family:-apple-system,Bl
 <div class="afTop"><b class="mark">AF1</b> 空中方程式 <span class="small">AERIAL FORMULA 1</span></div>
 <div id="launch">
 <div><h1><em>AX-07R</em> 游隼</h1><p class="sub">滚轮或按钮切换三档镜头，轻点画面切换 93° 无边框第一人称。</p>
-<img alt="离子绿涂装 AX-07R 游隼" class="hero" width="1280" height="841" src="./game-assets/ax07/cards/full.webp"></div>
+<img alt="离子绿涂装 AX-07R 游隼" class="hero" width="1280" height="841" src="./game-assets/ax07-v2/ion/cards/full3.webp"></div>
 <div><div class="card"><h2>选择赛道 <span class="small">12 架赛机同场</span></h2>
 <div class="tracks" role="group" aria-label="选择赛道"><button data-course="sh_bund"><svg class="af1-circuit-svg w-12 h-10 overflow-visible" viewBox="0 0 60 48" fill="none" aria-hidden="true"><path class="af1-circuit-base" d="M12 38 L11 10 C18 6 42 6 49 10 L48 34 C46 40 36 41 24 41 Z" stroke="#0D9488" stroke-width="3.2" stroke-linejoin="round"/><path class="af1-circuit-neon-trace" pathLength="100" d="M12 38 L11 10 C18 6 42 6 49 10 L48 34 C46 40 36 41 24 41 Z" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="38" r="2.8" fill="#1D1D1F"/></svg>上海滨江</button><button data-course="sz_bay"><svg class="af1-circuit-svg w-12 h-10 overflow-visible" viewBox="0 0 60 48" fill="none" aria-hidden="true"><path class="af1-circuit-base" d="M14 38 L12 18 C12 9 22 6 32 7 C44 8 50 14 48 22 C46 27 38 26 42 32 C46 37 42 41 30 41 Z" stroke="#0284C7" stroke-width="3.2" stroke-linejoin="round"/><path class="af1-circuit-neon-trace" pathLength="100" d="M14 38 L12 18 C12 9 22 6 32 7 C44 8 50 14 48 22 C46 27 38 26 42 32 C46 37 42 41 30 41 Z" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="14" cy="38" r="2.8" fill="#1D1D1F"/></svg>深圳湾</button><button data-course="cq_8d"><svg class="af1-circuit-svg w-12 h-10 overflow-visible" viewBox="0 0 60 48" fill="none" aria-hidden="true"><path class="af1-circuit-base" d="M14 38 L10 24 L22 18 L12 8 C24 6 38 6 48 14 L34 24 L50 32 L44 41 L26 41 Z" stroke="#4F46E5" stroke-width="3.2" stroke-linejoin="round"/><path class="af1-circuit-neon-trace" pathLength="100" d="M14 38 L10 24 L22 18 L12 8 C24 6 38 6 48 14 L34 24 L50 32 L44 41 L26 41 Z" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="14" cy="38" r="2.8" fill="#1D1D1F"/></svg>重庆8D</button><button data-course="zh_coast"><svg class="af1-circuit-svg w-12 h-10 overflow-visible" viewBox="0 0 60 48" fill="none" aria-hidden="true"><path class="af1-circuit-base" d="M14 38 L12 22 L20 15 L16 8 C28 6 42 9 48 16 L38 24 L50 33 L44 41 L26 41 Z" stroke="#2563EB" stroke-width="3.2" stroke-linejoin="round"/><path class="af1-circuit-neon-trace" pathLength="100" d="M14 38 L12 22 L20 15 L16 8 C28 6 42 9 48 16 L38 24 L50 33 L44 41 L26 41 Z" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="14" cy="38" r="2.8" fill="#1D1D1F"/></svg>珠海金湾</button></div>
 <a id="startRun" class="cta" href="index.html?af1=sh_bund#game"><span>上海滨江 · 准备比赛</span><span>→</span></a></div>
@@ -95,7 +95,7 @@ el('bayRace').onclick=()=>{closeBay();link.click()};
 async function prepare(){
  if(!window.AF1Bay){
   for(const src of ['three.min','af1-graphics','af1-asset-engine','ax07-auto-lod','af1-motion','af1-bay-demo']){
-   await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='./'+src+'.js'+(['af1-graphics','af1-bay-demo','af1-motion'].includes(src)?'?v=173':'');s.onload=resolve;s.onerror=reject;document.head.append(s)});
+   await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='./'+src+'.js'+(['af1-graphics','af1-asset-engine','af1-bay-demo','ax07-auto-lod','af1-motion'].includes(src)?'?v=184':'');s.onload=resolve;s.onerror=reject;document.head.append(s)});
   }
  }
  return AF1Bay();

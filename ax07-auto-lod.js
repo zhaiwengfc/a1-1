@@ -12,7 +12,7 @@
 (function (global) {
   'use strict';
 
-  const LOD_MODEL_BASE = './game-assets/ax07/lod/';
+  const LOD_MODEL_BASE = './game-assets/ax07-v2/lod/T3/';
   const VALID_SKINS = new Set(['Ion', 'Dive', 'Arctic']);
   const SKIN_ALIAS = {
     ion: 'Ion',
@@ -293,7 +293,7 @@
             for (let j = 0; j < item.spinners.length; j++) {
               const n = item.spinners[j];
               if (n.userData.spin) n.rotation.y = seconds * 8 * n.userData.spin;
-              else n.rotation.x = seconds * 13;
+              else n.rotation.x = seconds * 13 * n.userData.spinX;
             }
           }
         }

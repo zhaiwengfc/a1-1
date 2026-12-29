@@ -3,7 +3,7 @@
  * ----------------------------------------------------------------------------
  * 1. 基于主站已有 Three.js r128，零外部依赖，直接解析二进制 GLB 零件模型。
  * 2. 支持六大核心零件实时换装（机身 / 旋翼 / 电驱 / 电池 / 气动件 / 尾部推进器），
- *    每类均含 3 种稀有度（1 灰普通 / 2 蓝稀有 / 3 橙史诗）独立几何与涂装。
+ *    每类 5 档，三套涂装跨品阶混装，拆解时使用所选的六份精细件。
  * 3. 读取 GLB 节点 extras.offset 驱动 6 栏精确拆解，读取 extras.spin / spinX
  *    驱动四组对转主旋翼与尾部推进桨转动。
  * 4. 自动兼容旧版 5 栏本地存档，无痛迁移至 6 栏配置。
@@ -12,9 +12,9 @@
   'use strict';
 
   const LIVERY_BASES = {
-    ion:    { models: './game-assets/ax07/models/',        cards: './game-assets/ax07/cards/' },
-    dive:   { models: './game-assets/ax07/dive/models/',   cards: './game-assets/ax07/dive/cards/' },
-    arctic: { models: './game-assets/ax07/arctic/models/', cards: './game-assets/ax07/arctic/cards/' }
+    ion:    { models: './game-assets/ax07-v2/ion/models/',        cards: './game-assets/ax07-v2/ion/cards/' },
+    dive:   { models: './game-assets/ax07-v2/dive/models/',   cards: './game-assets/ax07-v2/dive/cards/' },
+    arctic: { models: './game-assets/ax07-v2/arctic/models/', cards: './game-assets/ax07-v2/arctic/cards/' }
   };
   const MODEL_BASE = LIVERY_BASES.ion.models;
   const MODEL_JS_BASE = './game-assets/ax07/models-js/';
@@ -37,14 +37,9 @@
     thrust: 'thrust3'
   };
 
-  const VALID_PART_IDS = {
-    body:    new Set(['body1', 'body2', 'body3']),
-    rotor:   new Set(['rotor1', 'rotor2', 'rotor3']),
-    drive:   new Set(['drive1', 'drive2', 'drive3']),
-    battery: new Set(['battery1', 'battery2', 'battery3']),
-    aero:    new Set(['aero1', 'aero2', 'aero3']),
-    thrust:  new Set(['thrust1', 'thrust2', 'thrust3'])
-  };
+  const VALID_PART_IDS = Object.fromEntries(SLOT_KEYS.map(k =>
+    [k,new Set([1,2,3,4,5].map(level=>k+level))]));
+  const wholeCard = eq => 'full'+eq.body.slice(-1)+'.webp';
 
   const LEGACY_PART_MAP = {
     f_std: 'body1', f_sky: 'body2', f_dji: 'body2', f_xpeng: 'body3',
@@ -340,7 +335,7 @@
             if (!res.ok) throw new Error(`HTTP ${res.status} for ${cacheKey}`);
             return res.arrayBuffer();
           })
-          .catch(() => loadViaScript(id))
+
     ).catch((err) => {
       bufCache.delete(cacheKey);
       throw err;
@@ -545,7 +540,7 @@
 
     const fallback = document.createElement('div');
     fallback.className = 'ax07-fallback';
-    fallback.innerHTML = `<img src="${CARD_BASE}full.webp" alt="AX-07R 游隼 3D 模型预览" />`;
+    fallback.innerHTML = `<img src="${CARD_BASE}full2.webp" alt="AX-07R 游隼 3D 模型预览" />`;
 
     const modeToggle = document.createElement('div');
     modeToggle.className = 'ax07-mode-toggle';
@@ -605,7 +600,7 @@
         fallback.innerHTML = parts ? SLOT_KEYS.map((k,i) =>
           '<figure><img src="'+base+eq[k]+'.webp" alt=""><figcaption>'+
           ['机身','旋翼','电驱','电池','气动','尾推'][i]+'</figcaption></figure>').join('')
-          : '<img alt="游隼整机涂装示意图" src="'+base+'full.webp">';
+          : '<img alt="游隼整机涂装示意图" src="'+base+wholeCard(eq)+'">';
       }
       function updateLoadout(next,skin) {
         eq = normalizeEquipped(next);
@@ -775,26 +770,32 @@
     async function loadAssembly(eq, liveryId) {
       const norm = normalizeEquipped(eq);
       const liv = resolveLiveryId(liveryId || currentLivery);
-      const stock = SLOT_KEYS.every(k => norm[k] === DEFAULT_EQUIPPED[k]);
       const simple = (AF1Graphics.light() || AF1Graphics.lowData()) && !hdMode &&
-        stock && !wantDetail && !exploded && location.protocol !== 'file:';
+        global.AX07Flight?.previewNear && !wantDetail && !exploded && location.protocol !== 'file:';
       const ids = SLOT_KEYS.map(k => norm[k]);
       const key = [liv, simple ? 'near' : 'full', ...ids].join('/');
       if (key === pending || (!pending && key === displayed)) return;
       const seq = ++loadSeq;
       pending = key;
-      const oldPreview = loaded && usingPreview && displayed.startsWith(liv+'/') && stock;
+      const oldPreview = loaded && usingPreview && displayed === [liv,'near',...ids].join('/');
       detailButton.hidden = simple;
       detailButton.disabled = true;
       detailButton.textContent = '载入中…';
-      fallback.querySelector('img').src = LIVERY_BASES[liv].cards+'full.webp';
+      fallback.querySelector('img').src = LIVERY_BASES[liv].cards+wholeCard(norm);
       if (!oldPreview && loaded) { loaded=false; showPreview(true); }
       const next = new T.Group(), offsets = [], spins = [];
       try {
         const skin = {ion:'Ion',dive:'Dive',arctic:'Arctic'}[liv];
-        const buffers = simple
-          ? [await AF1Graphics.binary('./game-assets/ax07/lod/AX-07R-'+skin+'-Near.glb')]
-          : await Promise.all(ids.map(id => fetchGlbBuffer(id,liv)));
+        if (simple) {
+          const preview=await global.AX07Flight.previewNear({skin,equipped:norm});
+          next.add(preview);
+          preview.traverse(node=>{
+            const {spin,spinX}=node.userData;
+            if (spin) spins.push({node,axis:new T.Vector3(0,1,0),speed:14*spin});
+            else if (spinX) spins.push({node,axis:new T.Vector3(1,0,0),speed:15*spinX});
+          });
+        }
+        const buffers = simple ? [] : await Promise.all(ids.map(id => fetchGlbBuffer(id,liv)));
         for (const buf of buffers) {
           if (disposed || seq !== loadSeq) { disposeObject(next); return; }
           const parsed = parseGlbHierarchy(buf, T);
@@ -819,6 +820,7 @@
         showPreview(lost);
         if (!lost && active) { resize(); updateCamera(); renderer.render(scene,camera); }
       } catch (err) {
+        if (!next.parent) disposeObject(next);
         if (seq !== loadSeq || disposed) return;
         console.warn('[AF1] 模型载入失败，保留预览',err);
         pending = '';

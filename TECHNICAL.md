@@ -1,6 +1,6 @@
 # AF1 技术架构与设计资产交接
 
-**v178 珠海金湾白色沙盘 · 2026-12-29**　网站工程副总裁维护　·　[项目总纲](AF1_MASTER.md)　·　[更新日志](CHANGELOG.md)
+**v184 AX-07R 游隼 2.0.1 · 2026-12-29**　网站工程副总裁维护　·　[项目总纲](AF1_MASTER.md)　·　[更新日志](CHANGELOG.md)
 
 ## 运行与模块
 
@@ -13,6 +13,16 @@ GitHub Pages 在 `/a1-1/` 下托管静态单页，入口为 [index.html](index.h
 | 账号、备份与存档 | [af1-auth.js](af1-auth.js) | Supabase Auth 与 PostgREST。同步收藏、对比、套餐、已读通知、阅读记录、赛事订阅、搜索历史和游戏存档。保留 JSON 导入导出及并发更新检查。 |
 | 竞速、镜头、进站与赛季 | [af1-game.js](af1-game.js)、[af1-game.css](af1-game.css) | 入口 `AF1Game`。保留 `af1_game_save_v1` 及旧存档迁移逻辑。 |
 | 3D 加载与展示 | [af1-asset-engine.js](af1-asset-engine.js)、[资源注册表](game-assets/registry.json) | GLB 解析与场景资源管理。`af1-craft-3d.js` 提供程序化模型，`ax07-viewer.js` 负责首页和车库，`ax07-auto-lod.js` 控制比赛模型精度。 |
+
+## v184 游隼 2.0.1
+
+本次以 v178（`6db8df2`）为基线，合并 v179–183 的验收改动。赛道宽度沿主线弧长渐变，总宽每 20 米变化不超过 1 米。改变宽度时必须同时更新 GLB、压缩副本、宽度采样、地图和越界判定。
+
+- `game-assets/ax07-v2/` 独立于旧素材。按顺序加载 Three.js r128、[配装参数](game-assets/ax07-v2/physics.js)、[模型适配器](game-assets/ax07-v2/flight.js)。适配器增加 `previewNear`，让轻量设备直接组合所选品阶的近景。展示和比赛独立拥有实例，拆解按需取六个原件。比赛保留 0.34 比例、0.25 秒过渡及 Marker，维修时同步移动 Battery 与 NearPack。合并壳体须保留 `extras.ranges` 对应的顶点顺序。
+- 装配键依次为 body、rotor、drive、battery、aero、thrust，后缀为 1 至 5。三款涂装共用库存。T1–T3 延续已有获取方式，T4、T5 未定义价格和获取条件，默认库存 0。车库试装不写库存、存档或比赛。整机静态示意图按机身品阶取图，混装以 3D 和零件清单为准。
+- `AX07V2.stats` 决定评分、极速和性能。全专业与全品牌合作均为 280 分、480 kg、344 km/h。全珍藏环保为 286 分、456 kg、344 km/h，电池耐久消耗降至全专业的 76%。`apply` 仅在强攻且装备 T5 电池时再乘 0.92，其他策略无额外节电。沿用六圈与双配方规则。设计包五圈试算与实际比赛的天气、交通和策略条件不同。
+- 沿用 `af1_game_save_v1`，首次迁移前在本地保留 `af1_game_save_v1_pre184`。活动赛事快照用 `raceSpec` 保存版本、装备和涂装，缺少该字段的旧比赛沿用原动力、耗电、耐久和宽度判定。零件耐久保存小数，换电只恢复电量。
+- 核验命令为 `node tests/ax07-v2.cjs`。设计交付包内的 assembled 整机与试算资料留存归档，不参与网页加载。
 
 ## v178 珠海金湾海风环
 
@@ -82,8 +92,8 @@ npx tailwindcss@3.4.17 -c scripts/af1-tailwind.cjs -i scripts/af1-base.input.css
 | 已交付成果 | 文件与使用方式 |
 | --- | --- |
 | 商城 21 款飞行器 | [商品数据](data/mall_products.json)与[模型清单](aircraft/manifest.json)按商品 ID 对应。`aircraft/models/<id>.glb` 与 `aircraft/previews/<id>.webp` 供主站使用。主站直接加载模型，独立展厅是另一个入口。 |
-| AX-07R 游隼 | [离子绿](game-assets/ax07/manifest.json)、[俯冲橙](game-assets/ax07/dive/manifest.json)、[冰川蓝](game-assets/ax07/arctic/manifest.json)。每套含机身、旋翼、电驱、电池、气动件和尾部推进器，每类 3 级。共 54 个零件模型和 57 张卡片，含 3 张整机图。 |
-| 比赛精度 | [LOD 清单](game-assets/ax07/lod/manifest.json)含 9 个模型。每套涂装有 Race、Near、Full 三级模型，远处另用 Marker 标记。加载器按画面投影尺寸切换。 |
+| AX-07R 游隼 | [离子绿](game-assets/ax07-v2/ion/manifest.json)、[俯冲橙](game-assets/ax07-v2/dive/manifest.json)、[冰川蓝](game-assets/ax07-v2/arctic/manifest.json)。每套 6 类 × 5 档，共 90 个精细部件、105 张卡片（含 15 张整机图）。 |
+| 比赛精度 | [LOD 清单](game-assets/ax07-v2/lod/manifest.json) 含 45 个模型，T1–T5 各有三种涂装及 Race、Near、Full 三档，远处使用 Marker。 |
 | 四站赛道 | [Open Circuit 04](game-assets/tracks/manifest.json) 中 `sh_bund`、`sz_bay`、`cq_8d`、`zh_coast` 各有同名 GLB 和 JSON。后者包含飞行路径、12 个站位及进离站曲线。例见[上海站](game-assets/tracks/sh_bund.json)。 |
 | 城市背景 | [城市白模](game-assets/maps/)用于上海、深圳、重庆、珠海四站。各站按注册表加载对应的比赛轻量版。 |
 | Bay 07 维修站 | [维修站清单](game-assets/pit/bay07-manifest.json)。12 个站位复用 `AF1-Bay07-Distant.glb`。玩家站位在进站或镜头距离小于 95 个世界单位时可切换 `AF1-Bay07.glb`。主画面保留玩家选定视角，v165 的强制切镜和竖屏画中画已在 v167 撤回。 |

@@ -58,7 +58,7 @@
       path = null;
     }
     const routes = new Map();
-    let pit;
+    let pit,outline,ribbon;
     function route(circuit) {
       // The small route JSON also describes the pit lanes, without any GLB download.
       if (!routes.has(circuit.id)) {
@@ -73,7 +73,8 @@
           }).catch(() => {}); // file:// preview keeps the built-in circuit
       }
       const data = routes.get(circuit.id);
-      const vec = p => new THREE.Vector3(...p);
+      const vec = ([x,y,z]) => data ? new THREE.Vector3(.90*x,y,.90*z) :
+        new THREE.Vector3(1.98*x,1.8*(y-22)+122,1.98*z);
       pit = data && ['entry','approach','clear','exit'].map(k => data[k].map(vec));
       const curve = data ? new THREE.CatmullRomCurve3(data.main.slice(0,-1).map(vec),true)
         : new THREE.CatmullRomCurve3(circuit.points.map(vec),true,'catmullrom',0.5);
@@ -86,6 +87,22 @@
       path = new Path2D();
       points.forEach((p,i) => path[i ? 'lineTo' : 'moveTo'](...project(p)));
       path.closePath();
+      // Two closed rings are cached until the course or viewport changes.
+      function strip(padding) {
+        const shape=new Path2D();
+        for(const sign of [1,-1]){
+          for(let k=0;k<480;k++){
+            const i=sign===1?k:479-k;
+            const a=points[(i+479)%480],b=points[(i+1)%480];
+            const dx=b.x-a.x,dz=b.z-a.z,[x,y]=project(points[i]);
+            const shift=sign*(6.5*circuit.widthAt(i/480)+padding)/(Math.hypot(dx,dz)||1);
+            shape[k?'lineTo':'moveTo'](x-dz*shift,y+dx*shift);
+          }
+          shape.closePath();
+        }
+        return shape;
+      }
+      outline=strip(2);ribbon=strip(0);
     }
     function project(p) {
       return [offset + span/2 + (p.x-midX)*scale, (h+top-20)/2 + (p.z-midZ)*scale];
@@ -98,7 +115,7 @@
     function mapPosition(p) {
       const t=((p.progress%1+1)%1)*480,i=Math.min(479,Math.floor(t));
       const a=project(points[i]),b=project(points[i+1]),dx=b[0]-a[0],dy=b[1]-a[1];
-      const side=Math.max(-5,Math.min(5,p.laneOffset*.43))/(Math.hypot(dx,dy)||1);
+      const side=Math.max(-6,Math.min(6,p.laneOffset*.387))/(Math.hypot(dx,dy)||1);
       return [a[0]+dx*(t-i)-dy*side,a[1]+dy*(t-i)+dx*side];
     }
     function draw(circuit, pilots) {
@@ -108,9 +125,9 @@
       g.fillStyle='#dbe3eb';
       for (let x=12;x<w;x+=22) for(let y=12;y<h;y+=22) g.fillRect(x,y,1.5,1.5);
       g.lineJoin='round';
-      for (const [width,color] of [[17,'#fff'],[13,'#344356'],[1,'#92a4b6']]) {
-        g.strokeStyle=color; g.lineWidth=width; g.stroke(path);
-      }
+      g.fillStyle='#fff';g.fill(outline,'evenodd');
+      g.fillStyle='#344356';g.fill(ribbon,'evenodd');
+      g.strokeStyle='#92a4b6';g.lineWidth=1;g.stroke(path);
       if (pit) pit.forEach((segment,i) => {
         g.beginPath();
         segment.forEach((p,j) => g[j ? 'lineTo' : 'moveTo'](...project(p)));
@@ -148,7 +165,7 @@
   async function binary(url) {
     if (global.DecompressionStream && url.startsWith('./game-assets/tracks/') && url.endsWith('.glb')) {
       try {
-        const r = await fetch(url + '.gz');
+        const r = await fetch(url + '.gz?v=184');
         if (!r.ok) throw Error('compressed model unavailable');
         const bytes = new Uint8Array(await r.arrayBuffer());
         const raw = bytes[0] === 31 && bytes[1] === 139
@@ -158,11 +175,11 @@
         if (header.getUint32(0,true) === 0x46546c67 && header.getUint32(8,true) === raw.byteLength) return raw;
       } catch (_) {}
     }
-    const response = await fetch(url);
+    const response = await fetch(url.startsWith('./game-assets/tracks/') ? url+'?v=184' : url);
     if (!response.ok) throw Error('HTTP ' + response.status + ' ' + url);
     return response.arrayBuffer();
   }
-  // Share only the three small display models between garage, portal and racing.
+  // Share only small Near buffers between garage, portal and racing.
   const displayModels = new Map();
   function model(url) {
     if (!url.endsWith('-Near.glb')) return binary(url);

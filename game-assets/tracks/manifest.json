@@ -94,7 +94,7 @@
     },
     {
       "file": "tracks/sh_bund.glb",
-      "bytes": 4893168,
+      "bytes": 4893164,
       "triangles": 83764,
       "id": "sh_bund",
       "name": "上海滨江长直道",
@@ -135,7 +135,7 @@
     },
     {
       "file": "tracks/zh_coast.glb",
-      "bytes": 4875812,
+      "bytes": 4875808,
       "triangles": 83376,
       "id": "zh_coast",
       "name": "珠海金湾海风环",
@@ -184,5 +184,6 @@
       "bytes": 1173176,
       "triangles": 25509
     }
-  ]
+  ],
+  "widthProfile": "v183"
 }

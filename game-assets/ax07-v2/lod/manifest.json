@@ -1,0 +1,452 @@
+[
+  {
+    "skin": "Arctic",
+    "level": "Full",
+    "file": "T1/AX-07R-Arctic-Full.glb",
+    "bytes": 1579612,
+    "tier": 1,
+    "triangles": 74338,
+    "draws": 49,
+    "budget": 3000000
+  },
+  {
+    "skin": "Arctic",
+    "level": "Near",
+    "file": "T1/AX-07R-Arctic-Near.glb",
+    "bytes": 118228,
+    "tier": 1,
+    "triangles": 5280,
+    "draws": 7,
+    "budget": 200000
+  },
+  {
+    "skin": "Arctic",
+    "level": "Race",
+    "file": "T1/AX-07R-Arctic-Race.glb",
+    "bytes": 35660,
+    "tier": 1,
+    "triangles": 1534,
+    "draws": 1,
+    "budget": 60000
+  },
+  {
+    "skin": "Dive",
+    "level": "Full",
+    "file": "T1/AX-07R-Dive-Full.glb",
+    "bytes": 1561648,
+    "tier": 1,
+    "triangles": 74432,
+    "draws": 49,
+    "budget": 3000000
+  },
+  {
+    "skin": "Dive",
+    "level": "Near",
+    "file": "T1/AX-07R-Dive-Near.glb",
+    "bytes": 118224,
+    "tier": 1,
+    "triangles": 5280,
+    "draws": 7,
+    "budget": 200000
+  },
+  {
+    "skin": "Dive",
+    "level": "Race",
+    "file": "T1/AX-07R-Dive-Race.glb",
+    "bytes": 35656,
+    "tier": 1,
+    "triangles": 1534,
+    "draws": 1,
+    "budget": 60000
+  },
+  {
+    "skin": "Ion",
+    "level": "Full",
+    "file": "T1/AX-07R-Ion-Full.glb",
+    "bytes": 1581676,
+    "tier": 1,
+    "triangles": 75290,
+    "draws": 49,
+    "budget": 3000000
+  },
+  {
+    "skin": "Ion",
+    "level": "Near",
+    "file": "T1/AX-07R-Ion-Near.glb",
+    "bytes": 118224,
+    "tier": 1,
+    "triangles": 5280,
+    "draws": 7,
+    "budget": 200000
+  },
+  {
+    "skin": "Ion",
+    "level": "Race",
+    "file": "T1/AX-07R-Ion-Race.glb",
+    "bytes": 35656,
+    "tier": 1,
+    "triangles": 1534,
+    "draws": 1,
+    "budget": 60000
+  },
+  {
+    "skin": "Arctic",
+    "level": "Full",
+    "file": "T2/AX-07R-Arctic-Full.glb",
+    "bytes": 1688024,
+    "tier": 2,
+    "triangles": 81884,
+    "draws": 49,
+    "budget": 3000000
+  },
+  {
+    "skin": "Arctic",
+    "level": "Near",
+    "file": "T2/AX-07R-Arctic-Near.glb",
+    "bytes": 134548,
+    "tier": 2,
+    "triangles": 6052,
+    "draws": 7,
+    "budget": 200000
+  },
+  {
+    "skin": "Arctic",
+    "level": "Race",
+    "file": "T2/AX-07R-Arctic-Race.glb",
+    "bytes": 38312,
+    "tier": 2,
+    "triangles": 1638,
+    "draws": 1,
+    "budget": 60000
+  },
+  {
+    "skin": "Dive",
+    "level": "Full",
+    "file": "T2/AX-07R-Dive-Full.glb",
+    "bytes": 1670000,
+    "tier": 2,
+    "triangles": 82084,
+    "draws": 49,
+    "budget": 3000000
+  },
+  {
+    "skin": "Dive",
+    "level": "Near",
+    "file": "T2/AX-07R-Dive-Near.glb",
+    "bytes": 134544,
+    "tier": 2,
+    "triangles": 6052,
+    "draws": 7,
+    "budget": 200000
+  },
+  {
+    "skin": "Dive",
+    "level": "Race",
+    "file": "T2/AX-07R-Dive-Race.glb",
+    "bytes": 38308,
+    "tier": 2,
+    "triangles": 1638,
+    "draws": 1,
+    "budget": 60000
+  },
+  {
+    "skin": "Ion",
+    "level": "Full",
+    "file": "T2/AX-07R-Ion-Full.glb",
+    "bytes": 1677128,
+    "tier": 2,
+    "triangles": 82344,
+    "draws": 49,
+    "budget": 3000000
+  },
+  {
+    "skin": "Ion",
+    "level": "Near",
+    "file": "T2/AX-07R-Ion-Near.glb",
+    "bytes": 134540,
+    "tier": 2,
+    "triangles": 6052,
+    "draws": 7,
+    "budget": 200000
+  },
+  {
+    "skin": "Ion",
+    "level": "Race",
+    "file": "T2/AX-07R-Ion-Race.glb",
+    "bytes": 38304,
+    "tier": 2,
+    "triangles": 1638,
+    "draws": 1,
+    "budget": 60000
+  },
+  {
+    "skin": "Arctic",
+    "level": "Full",
+    "file": "T3/AX-07R-Arctic-Full.glb",
+    "bytes": 1795840,
+    "tier": 3,
+    "triangles": 87678,
+    "draws": 49,
+    "budget": 3000000
+  },
+  {
+    "skin": "Arctic",
+    "level": "Near",
+    "file": "T3/AX-07R-Arctic-Near.glb",
+    "bytes": 145452,
+    "tier": 3,
+    "triangles": 6560,
+    "draws": 7,
+    "budget": 200000
+  },
+  {
+    "skin": "Arctic",
+    "level": "Race",
+    "file": "T3/AX-07R-Arctic-Race.glb",
+    "bytes": 39084,
+    "tier": 3,
+    "triangles": 1654,
+    "draws": 1,
+    "budget": 60000
+  },
+  {
+    "skin": "Dive",
+    "level": "Full",
+    "file": "T3/AX-07R-Dive-Full.glb",
+    "bytes": 1776676,
+    "tier": 3,
+    "triangles": 87956,
+    "draws": 49,
+    "budget": 3000000
+  },
+  {
+    "skin": "Dive",
+    "level": "Near",
+    "file": "T3/AX-07R-Dive-Near.glb",
+    "bytes": 145448,
+    "tier": 3,
+    "triangles": 6560,
+    "draws": 7,
+    "budget": 200000
+  },
+  {
+    "skin": "Dive",
+    "level": "Race",
+    "file": "T3/AX-07R-Dive-Race.glb",
+    "bytes": 39080,
+    "tier": 3,
+    "triangles": 1654,
+    "draws": 1,
+    "budget": 60000
+  },
+  {
+    "skin": "Ion",
+    "level": "Full",
+    "file": "T3/AX-07R-Ion-Full.glb",
+    "bytes": 1782588,
+    "tier": 3,
+    "triangles": 88546,
+    "draws": 49,
+    "budget": 3000000
+  },
+  {
+    "skin": "Ion",
+    "level": "Near",
+    "file": "T3/AX-07R-Ion-Near.glb",
+    "bytes": 145444,
+    "tier": 3,
+    "triangles": 6560,
+    "draws": 7,
+    "budget": 200000
+  },
+  {
+    "skin": "Ion",
+    "level": "Race",
+    "file": "T3/AX-07R-Ion-Race.glb",
+    "bytes": 39076,
+    "tier": 3,
+    "triangles": 1654,
+    "draws": 1,
+    "budget": 60000
+  },
+  {
+    "skin": "Arctic",
+    "level": "Full",
+    "file": "T4/AX-07R-Arctic-Full.glb",
+    "bytes": 2100616,
+    "tier": 4,
+    "triangles": 119502,
+    "draws": 49,
+    "budget": 3000000
+  },
+  {
+    "skin": "Arctic",
+    "level": "Near",
+    "file": "T4/AX-07R-Arctic-Near.glb",
+    "bytes": 182940,
+    "tier": 4,
+    "triangles": 8368,
+    "draws": 7,
+    "budget": 200000
+  },
+  {
+    "skin": "Arctic",
+    "level": "Race",
+    "file": "T4/AX-07R-Arctic-Race.glb",
+    "bytes": 42636,
+    "tier": 4,
+    "triangles": 1798,
+    "draws": 1,
+    "budget": 60000
+  },
+  {
+    "skin": "Dive",
+    "level": "Full",
+    "file": "T4/AX-07R-Dive-Full.glb",
+    "bytes": 2110588,
+    "tier": 4,
+    "triangles": 120152,
+    "draws": 49,
+    "budget": 3000000
+  },
+  {
+    "skin": "Dive",
+    "level": "Near",
+    "file": "T4/AX-07R-Dive-Near.glb",
+    "bytes": 182936,
+    "tier": 4,
+    "triangles": 8368,
+    "draws": 7,
+    "budget": 200000
+  },
+  {
+    "skin": "Dive",
+    "level": "Race",
+    "file": "T4/AX-07R-Dive-Race.glb",
+    "bytes": 42632,
+    "tier": 4,
+    "triangles": 1798,
+    "draws": 1,
+    "budget": 60000
+  },
+  {
+    "skin": "Ion",
+    "level": "Full",
+    "file": "T4/AX-07R-Ion-Full.glb",
+    "bytes": 2081364,
+    "tier": 4,
+    "triangles": 120710,
+    "draws": 49,
+    "budget": 3000000
+  },
+  {
+    "skin": "Ion",
+    "level": "Near",
+    "file": "T4/AX-07R-Ion-Near.glb",
+    "bytes": 182936,
+    "tier": 4,
+    "triangles": 8368,
+    "draws": 7,
+    "budget": 200000
+  },
+  {
+    "skin": "Ion",
+    "level": "Race",
+    "file": "T4/AX-07R-Ion-Race.glb",
+    "bytes": 42632,
+    "tier": 4,
+    "triangles": 1798,
+    "draws": 1,
+    "budget": 60000
+  },
+  {
+    "skin": "Arctic",
+    "level": "Full",
+    "file": "T5/AX-07R-Arctic-Full.glb",
+    "bytes": 2057052,
+    "tier": 5,
+    "triangles": 110244,
+    "draws": 49,
+    "budget": 3000000
+  },
+  {
+    "skin": "Arctic",
+    "level": "Near",
+    "file": "T5/AX-07R-Arctic-Near.glb",
+    "bytes": 168052,
+    "tier": 5,
+    "triangles": 7676,
+    "draws": 7,
+    "budget": 200000
+  },
+  {
+    "skin": "Arctic",
+    "level": "Race",
+    "file": "T5/AX-07R-Arctic-Race.glb",
+    "bytes": 41148,
+    "tier": 5,
+    "triangles": 1774,
+    "draws": 1,
+    "budget": 60000
+  },
+  {
+    "skin": "Dive",
+    "level": "Full",
+    "file": "T5/AX-07R-Dive-Full.glb",
+    "bytes": 2076704,
+    "tier": 5,
+    "triangles": 111550,
+    "draws": 49,
+    "budget": 3000000
+  },
+  {
+    "skin": "Dive",
+    "level": "Near",
+    "file": "T5/AX-07R-Dive-Near.glb",
+    "bytes": 168048,
+    "tier": 5,
+    "triangles": 7676,
+    "draws": 7,
+    "budget": 200000
+  },
+  {
+    "skin": "Dive",
+    "level": "Race",
+    "file": "T5/AX-07R-Dive-Race.glb",
+    "bytes": 41144,
+    "tier": 5,
+    "triangles": 1774,
+    "draws": 1,
+    "budget": 60000
+  },
+  {
+    "skin": "Ion",
+    "level": "Full",
+    "file": "T5/AX-07R-Ion-Full.glb",
+    "bytes": 2016496,
+    "tier": 5,
+    "triangles": 111186,
+    "draws": 49,
+    "budget": 3000000
+  },
+  {
+    "skin": "Ion",
+    "level": "Near",
+    "file": "T5/AX-07R-Ion-Near.glb",
+    "bytes": 168044,
+    "tier": 5,
+    "triangles": 7676,
+    "draws": 7,
+    "budget": 200000
+  },
+  {
+    "skin": "Ion",
+    "level": "Race",
+    "file": "T5/AX-07R-Ion-Race.glb",
+    "bytes": 41144,
+    "tier": 5,
+    "triangles": 1774,
+    "draws": 1,
+    "budget": 60000
+  }
+]
