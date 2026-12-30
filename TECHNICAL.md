@@ -1,6 +1,13 @@
 # AF1 技术架构与设计资产交接
 
-**v185 云端账户与数据稳定性 · 2026-12-29**　网站工程副总裁维护　·　[项目总纲](AF1_MASTER.md)　·　[更新日志](CHANGELOG.md)
+**v185.1 · AeroFlevon One 品牌更新 · 2026-12-30**　网站工程副总裁维护　·　[项目总纲](AF1_MASTER.md)　·　[更新日志](CHANGELOG.md)
+
+## v185.1 品牌与发布检查
+
+- 对照 [主入口](index.html) 与 [快捷入口](go.html) 的标题、字标、图标及 `af1-version`。共用 [AF1 图标](af1-mark.svg)。窄屏采用上下布局，宽屏保留中文副标。页脚与历史稿件注记使用英文全称 AeroFlevon One。
+- 保留 `#brandHomeBtn`、原始 SVG、游戏资源版本参数、文章 ID、深链接、账户回调和存储键。此次不启用自定义域名，不接入预发布钱包。
+- 在仓库根目录执行 `node tests/brand.cjs` 和 `node tests/cloud-sync.cjs`。前者核对品牌、首页与归档，后者模拟账户同步。检查数据时读取实际 JSON，文档所列数量为当日快照。
+- 提交前重新读取主分支。若有新提交，逐项合并本次改动并重跑检查。不得用验收站的游客模式、测试配置或旧首页覆盖正式文件。
 
 ## 运行与模块
 
@@ -85,10 +92,10 @@ npx tailwindcss@3.4.17 -c scripts/af1-tailwind.cjs -i scripts/af1-base.input.css
 
 ## 资讯数据如何保存
 
-| 文件 | v168 的内容 | 用途 |
+| 文件 | 2026-12-30 08:00 快照 | 用途 |
 | --- | --- | --- |
-| [data/news.json](data/news.json) | 233 篇，233 个独立 ID | HTTP 模式下的完整资讯库 |
-| [data/news_archive.js](data/news_archive.js) | 与新闻 JSON 内容一致 | 同版归档副本，两份合计仍是 233 篇 |
+| [data/news.json](data/news.json) | 247 篇，247 个独立 ID | HTTP 模式下的完整资讯库 |
+| [data/news_archive.js](data/news_archive.js) | 与新闻 JSON 内容一致 | 同版归档副本，两份合计仍是 247 篇 |
 | [index.html](index.html) | `INITIAL_ARTICLES` 为前 15 篇 | 首屏快照。与 INITIAL_NEWS_META 一起随全量数据更新 |
 
 **08:00 站内展示**　特稿使用带时区的 `publishAt`，例如 `2026-12-28T08:00:00+08:00`，另保留 `publishTime` 为 `08:00`。旧文章和即时资讯无须增加该字段。首屏、远端 JSON 和离线归档均先筛选已到发布时间的文章，再用于卡片、搜索、阅读与深链接。首页兼容 `window.AF1_NEWS_ARCHIVE` 和 `window.__AF1_NEWS_ARCHIVE__`。完整 3D 预览仍请使用 HTTP。
