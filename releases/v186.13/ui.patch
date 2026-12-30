@@ -1,0 +1,2972 @@
+--- a/af1-game.css
++++ b/af1-game.css
+@@ -483,12 +483,2 @@
+ .af1-map-mode #af1GameCanvasWrap { cursor:default }
+-.af1-static-view .ax07-fallback { background:#eff3f7; padding:48px 10px 8px }
+-.af1-static-view .ax07-fallback img { max-height:100%;mix-blend-mode:multiply }
+-.af1-static-view .ax07-fallback.parts {
+-  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));
+-  gap:6px;padding:58px 12px 12px;
+-}
+-.af1-static-view figure { height:100%;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:white;border-radius:12px }
+-.af1-static-view figure img { min-height:0;max-width:100%;height:calc(100% - 24px) }
+-.af1-static-view figcaption { font-size:12px;line-height:22px;color:#344356;font-weight:700 }
+-.af1-static-view::after { content:'2D 预览';position:absolute;top:21px;left:16px;z-index:3;color:#485a6c;font-size:12px;font-weight:700 }
+ @media(max-width:1150px) {
+@@ -871 +861,25 @@
+ @media (max-width:1023px) {#ax07Spec button,.ax07-part [data-af1-action="trial"] {min-height:36px}}
++
++#afCalendar{margin-top:9px;min-width:0;color:#19283a;line-height:1.3;font-variant-numeric:tabular-nums}
++#afCalendar .af-CalToggle{display:flex;align-items:center;justify-content:space-between;gap:4px;width:100%;padding:5px 3px 9px;background:transparent;color:inherit;cursor:pointer;font:inherit;font-size:12px;border:0;border-radius:6px;min-height:35px;touch-action:pan-x;user-select:none}
++#afCalendar .af-CalToggle b{font-weight:750}
++#afCalendar .af-CalToggle span{margin-left:auto;font-size:11px;font-weight:600;color:#04785a}
++.af-CalToggle i{width:7px;height:7px;border:solid #64748b;border-width:0 1.7px 1.7px 0;transform:rotate(45deg);margin:-4px 4px 0;transition:transform .16s}
++.af-CalToggle[aria-expanded=true] i{transform:rotate(225deg);margin-top:4px}
++.af-CalGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));place-items:center;row-gap:5px;font-size:11px;color:#728096;text-align:center}
++#afDays{margin-top:6px;font-size:12px;color:#364559}
++#afDays span{width:100%;display:grid;place-items:center}
++#afDays b{display:grid;place-items:center;width:min(26px,96%);aspect-ratio:1;border-radius:50%;font-weight:600;position:relative}
++#afDays [aria-current] b{box-shadow:inset 0 0 0 1.6px #e5ae08;color:#714c00;background:#fff8d6}
++#afDays .checked b{background:#087556;color:#fff}
++#afDays .checked[aria-current] b{box-shadow:0 0 0 1px white,0 0 0 2px #edbf13}
++#afDays .checked b:after{content:'';position:absolute;bottom:0;right:0;width:8px;height:8px;border-radius:50%;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1.5 5L4 7.5L8.5 2.5' fill='none' stroke='%23087556' stroke-width='1.7'/%3E%3C/svg%3E") center/contain}
++#afDays .future{color:#a1aab8}
++#wCard{flex:none}#wCard #wNotice:empty,#wCard #wStatus:empty{display:none}
++.af-model-note{font:500 12px/1.4 system-ui;color:#607289;position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
++.af-model-note[hidden],.af1-load-model[hidden]{display:none!important}
++.af-card-canvas{position:absolute;inset:10% 0 0;width:100%;height:90%;pointer-events:none}
++#mall3dViewport .af1-load-model{top:10px;left:10px}
++#mall3dViewport .af1-load-model,.ax07-stage .af1-load-model{display:flex;align-items:center;gap:5px}
++#mall3dViewport .af1-load-model:not(:disabled):after,.ax07-stage .af1-load-model:not(:disabled):after{content:'⇄';color:#63758a}
++.ax07-stage .ax07-fallback{color:#63758a;font-size:13px}
+--- a/af1-game.js
++++ b/af1-game.js
+@@ -3122,5 +3122,6 @@
+     btn.disabled=!wallet||wallet.signed||walletBusy||!navigator.onLine;
++    window.AF1Days?.render(wallet);
+     const status=$('wStatus');
+     if(status){
+-      status.textContent=!navigator.onLine?'离线 · 联网后自动核对':disconnected?'待核对':walletBusy?'正在核对':pendingRace.size?'奖金待核对':wallet?'已同步':'正在连接';
++      status.textContent=!navigator.onLine?'离线 · 联网后自动核对':disconnected?'待核对':walletBusy?'正在核对':pendingRace.size?'奖金待核对':wallet?'':'正在连接';
+       status.style.color=(!navigator.onLine||disconnected||pendingRace.size)?'#936008':'#04785a';
+@@ -5413,3 +5414,3 @@
+           defaultZoom: 1.0,
+-          staticOnly: glUnavailable,
++          softwareOnly: glUnavailable,
+           syncStorage: false
+--- a/af1-graphics.js
++++ b/af1-graphics.js
+@@ -193 +193,401 @@
+ })(window);
++
++;(function(root){
++'use strict';
++const day=86400000, date=ms=>new Date(ms).toISOString().slice(0,10);
++const valid=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\d$/.test(s)&&Number.isFinite(Date.parse(s))&&date(Date.parse(s))===s;
++function period(today,month){
++ const t=Date.parse(today),d=new Date(t),y=d.getUTCFullYear(),m=d.getUTCMonth();
++ const first=month?Date.UTC(y,m,1):t;
++ const offset=(new Date(first).getUTCDay()+6)%7;
++ const start=first-offset*day;
++ const count=month?new Date(Date.UTC(y,m+1,0)).getUTCDate():7;
++ return Array.from({length:count},(_,i)=>date((month?first:start)+day*i));
++}
++function mount(el){
++ let month=false, last='',data=null,from=null;
++ el.innerHTML='<button type="button" aria-expanded="false" aria-controls="afDays" class="af-CalToggle"><b></b><span></span><i></i></button><div class="af-CalGrid" aria-hidden="true">'+[...'一二三四五六日'].map(v=>'<span>'+v+'</span>').join('')+'</div><div id="afDays" class="af-CalGrid" role="list"></div>';
++ const btn=el.querySelector('button'),grid=el.querySelector('#afDays');
++ function paint(){
++  if(!data)return;
++  const {today,signed}=data, days=period(today,month);
++  const key=month+'|'+today+'|'+days.filter(x=>signed.has(x)).join();
++  if(last===key)return;
++  last=key;
++  const start=days[0],end=days.at(-1),short=s=>+s.slice(5,7)+'月'+(+s.slice(8))+'日';
++  btn.firstElementChild.textContent=month?today.slice(0,4)+'年'+(+today.slice(5,7))+'月':short(start)+' – '+(end.slice(0,7)===start.slice(0,7)?+end.slice(8)+'日':short(end));
++  btn.querySelector('span').textContent='已签 '+days.filter(x=>signed.has(x)).length+' 天';
++  btn.setAttribute('aria-expanded',String(month));
++  btn.setAttribute('aria-label',btn.textContent+'，'+(month?'收起为本周':'展开本月'));
++  grid.setAttribute('aria-label',month?'本月签到':'本周签到');
++  grid.innerHTML=days.map((s,i)=>{
++   const yes=signed.has(s),now=s===today,future=s>today;
++   const label=s+(now?' 今天':'')+(yes?' 已签到':future?' 尚未到达':' 暂无签到记录');
++   return '<span role="listitem" title="'+label+'" aria-label="'+label+'" class="'+(yes?'checked ':'')+(future?'future':'')+'" '+(now?'aria-current="date"':'')+(i===0?' style="grid-column:'+((new Date(s).getUTCDay()+6)%7+1)+'"':'')+'><b>'+Number(s.slice(8))+'</b></span>';
++  }).join('');
++ }
++ const show=v=>{month=v;paint()};
++ btn.onclick=()=>show(!month);
++ btn.onpointerdown=e=>{from=e.clientY;btn.setPointerCapture?.(e.pointerId)};
++ btn.onpointercancel=()=>{from=null};
++ btn.onpointerup=e=>{
++  if(from!==null&&Math.abs(e.clientY-from)>18){
++    show(e.clientY>from);
++    const stop=e=>{e.stopImmediatePropagation();btn.removeEventListener('click',stop,true)};
++    btn.addEventListener('click',stop,true);
++    setTimeout(()=>btn.removeEventListener('click',stop,true),350);
++  }
++  from=null;
++ };
++ return w=>{
++  const signed=new Set([...(w.calendar||[]),w.fleet?.signedDay,w.signed?w.today:null].filter(s=>valid(s)&&s<=w.today));
++  data={today:w.today,signed};paint();
++ };
++}
++const views=new WeakMap();
++root.AF1Days={period,valid,render(w){
++ const el=document.getElementById('afCalendar');
++ if(!el||!w||!valid(w.today))return;
++ if(!views.has(el))views.set(el,mount(el));
++ views.get(el)(w);
++}};
++})(window);
++window.af1Software=function createSoftwareRenderer(targetCanvas) {
++        const T=window.THREE,V=()=>new T.Vector3();const ctx = targetCanvas.getContext('2d');
++        if (!ctx) return null;
++        let w = 1, h = 1, im = null, zbuf = null;
++        function setSize(x, y) {
++          const q = Math.min(1.1, 560 / Math.max(1, x), 400 / Math.max(1, y));
++          targetCanvas.width = w = Math.max(1, Math.round(x * q));
++          targetCanvas.height = h = Math.max(1, Math.round(y * q));
++          im = ctx.createImageData(w, h);
++          zbuf = new Float32Array(w * h);
++        }
++        function render(sc, cam) {
++          if (!im || !zbuf) return;
++          const data = im.data;
++          data.fill(0);
++          zbuf.fill(-Infinity);
++          sc.updateMatrixWorld(true);
++          cam.updateMatrixWorld(true);
++          const vp=new T.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);
++          const v = V(), n = V();
++          sc.traverse((obj) => {
++            if (!obj.isMesh) return;
++            const g = obj.geometry, m = obj.material;
++            if (!g || !g.index || !g.attributes.position || !g.attributes.normal) return;
++            const idx = g.index.array, P = g.attributes.position, N = g.attributes.normal;
++            const mat=obj.matrixWorld, C=g.attributes.color;
++            const proj=new T.Matrix4().multiplyMatrices(vp,mat);
++            const normal = new T.Matrix3().getNormalMatrix(mat);
++            const cr = m.color.r, cg = m.color.g, cb = m.color.b;
++            const gloss = Math.pow(1 - (m.roughness || 0.5), 3);
++            const pts = g.userData.points || (g.userData.points = new Float32Array(P.count * 6));
++            for (let j = 0; j < P.count; j++) {
++              v.fromBufferAttribute(P, j).applyMatrix4(proj);
++              n.fromBufferAttribute(N, j).applyNormalMatrix(normal);
++              const k = j * 6;
++              pts[k] = (v.x + 1) * w * 0.5;
++              pts[k + 1] = (1 - v.y) * h * 0.5;
++              pts[k + 2] = -v.z;
++              const diff = 0.38 + 0.13 * n.y + 0.57 * Math.max(0, -n.x * 0.64 + n.y * 0.63 + n.z * 0.456) + 0.25 * Math.max(0, 0.7 * n.x + 0.56 * n.y + 0.44 * n.z);
++              const refl = gloss * (0.48 * Math.pow(Math.max(0, n.y * 0.405 - n.x * 0.386 + n.z * 0.829), 26) + 0.24 * Math.pow(1 - Math.abs(n.z), 3));
++              pts[k + 3] = Math.min(255, 245 * Math.sqrt(Math.max(0, diff * cr * (C?C.getX(j):1) + refl)));
++              pts[k + 4] = Math.min(255, 246 * Math.sqrt(Math.max(0, diff * cg * (C?C.getY(j):1) + refl * 1.06)));
++              pts[k + 5] = Math.min(255, 249 * Math.sqrt(Math.max(0, diff * cb * (C?C.getZ(j):1) + refl * 1.16)));
++            }
++            for (let t = 0; t < idx.length; t += 3) {
++              const a = idx[t] * 6, b = idx[t + 1] * 6, c = idx[t + 2] * 6;
++              const x = pts[a], y = pts[a + 1];
++              let ux = pts[b] - x, uy = pts[b + 1] - y, vx = pts[c] - x, vy = pts[c + 1] - y;
++              const det = ux * vy - uy * vx;
++              if (Math.abs(det) < 0.0001) continue;
++              const l = Math.max(0, Math.ceil(x + Math.min(0, ux, vx)));
++              const r = Math.min(w - 1, Math.floor(x + Math.max(0, ux, vx)));
++              const top = Math.max(0, Math.ceil(y + Math.min(0, uy, vy)));
++              const bot = Math.min(h - 1, Math.floor(y + Math.max(0, uy, vy)));
++              ux /= det; uy /= det; vx /= det; vy /= det;
++              for (let iy = top; iy <= bot; iy++) {
++                for (let ix = l; ix <= r; ix++) {
++                  const u = (ix - x) * vy - (iy - y) * vx;
++                  const f = (iy - y) * ux - (ix - x) * uy;
++                  const d = 1 - f - u;
++                  if (u < -0.00001 || f < -0.00001 || d < -0.00001) continue;
++                  const z = pts[a + 2] * d + pts[b + 2] * u + pts[c + 2] * f;
++                  const j = iy * w + ix;
++                  if (z <= zbuf[j]) continue;
++                  zbuf[j] = z;
++                  data[4 * j] = d * pts[a + 3] + u * pts[b + 3] + f * pts[c + 3];
++                  data[4 * j + 1] = d * pts[a + 4] + u * pts[b + 4] + f * pts[c + 4];
++                  data[4 * j + 2] = d * pts[a + 5] + u * pts[b + 5] + f * pts[c + 5];
++                  data[4 * j + 3] = 255;
++                }
++              }
++            }
++          });
++          ctx.putImageData(im, 0, 0);
++        }
++        return {domElement:targetCanvas,software:true,setPixelRatio(){},setClearColor(){},setSize,render,dispose(){im=zbuf=null}};
++      };
++(function(root){
++'use strict';
++// Keep tiny assemblies intact. Collapse nearby vertices only within a single
++// moving part and a single material, never across rotor hinges or paint seams.
++function reduce(g){
++ const a=g.attributes.position, idx=g.index.array;
++ if(a.count<140)return g;
++ g.computeBoundingBox();
++ const {min,max}=g.boundingBox;
++ const scale=64/Math.max(max.x-min.x,max.y-min.y,max.z-min.z,1e-6);
++ const used=new Map(),remap=[],pts=[],faces=[];
++ for(let i=0;i<a.count;i++){
++  const x=a.getX(i),y=a.getY(i),z=a.getZ(i);
++  const key=Math.round((x-min.x)*scale)*65536+Math.round((y-min.y)*scale)*256+Math.round((z-min.z)*scale);
++  if(!used.has(key)){used.set(key,pts.length/3);pts.push(x,y,z)}
++  remap.push(used.get(key));
++ }
++ for(let i=0;i<idx.length;i+=3){
++   const u=remap[idx[i]],v=remap[idx[i+1]],w=remap[idx[i+2]];
++   if(u!==v&&u!==w&&v!==w)faces.push(u,v,w);
++ }
++ if(faces.length<idx.length*.16||faces.length>=idx.length)return g;
++ const out=new THREE.BufferGeometry();
++ out.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));
++ out.setIndex(faces);out.computeVertexNormals();g.dispose();return out;
++}
++function getMall3DDefaultAngle(productId) {
++      if (productId === 'xpeng-land-aircraft-carrier') return [-0.55, 0.35];
++      if (productId === 'ehang-eh216-s') return [0.71, 0.35];
++      if (productId === 'dji-dock-4') return [0.51, 0.463];
++      if (productId === 'dji-avata-2') return [0.486, 0.535];
++      if (['xag-p200-2026', 'dji-matrice-350-rtk', 'dji-agras-t60', 'xag-p150-pro'].includes(productId)) return [0.60, 0.305];
++      if (['autoflight-v5000-tianjilong', 'xpeng-a868', 'jouav-cw-15', 'autoflight-prosperity', 'aerofugia-ae200'].includes(productId)) return [0.583, 0.38];
++      return [0.57, 0.357];
++    }
++
++    function parseGlb(buf,simple) {
++        const T=THREE,V=(...a)=>new T.Vector3(...a);let rotors;
++        const n = new DataView(buf).getUint32(12, true);
++        const g = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, n)));
++        const off = 28 + n;
++        const readAttr = (k) => {
++          const a = g.accessors[k], v = g.bufferViews[a.bufferView];
++          const F = { 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }[a.componentType];
++          const comp = a.type === 'VEC3' ? 3 : 1;
++          return new T.BufferAttribute(new F(buf, off + (v.byteOffset || 0), a.count * comp), comp);
++        };
++        const mats = g.materials.map((m) => {
++          const p = m.pbrMetallicRoughness || {};
++          const bc = p.baseColorFactor || [0.8, 0.8, 0.8, 1];
++          const em = m.emissiveFactor || [0, 0, 0];
++          return new T.MeshStandardMaterial({
++            color: new T.Color(bc[0], bc[1], bc[2]),
++            metalness: typeof p.metallicFactor === 'number' ? Math.min(0.65, p.metallicFactor) : 0.2,
++            roughness: typeof p.roughnessFactor === 'number' ? Math.max(0.22, p.roughnessFactor) : 0.45,
++            side: T.DoubleSide,
++            emissive: new T.Color(em[0], em[1], em[2])
++          });
++        });
++        const grp = new T.Group();
++        rotors = [];
++        for (const node of g.nodes) {
++          const part = new T.Group();
++          if (node.translation) part.position.fromArray(node.translation);
++          part.name = node.name || '';
++          if (node.extras && node.extras.axis) {
++            rotors.push([part, V(node.extras.axis[0], node.extras.axis[1], node.extras.axis[2]), node.extras.dir || 1]);
++          }
++          for (const pr of g.meshes[node.mesh].primitives) {
++            const geo = new T.BufferGeometry();
++            geo.setAttribute('position', readAttr(pr.attributes.POSITION));
++            geo.setAttribute('normal', readAttr(pr.attributes.NORMAL));
++            geo.setIndex(readAttr(pr.indices));
++            part.add(new T.Mesh(simple?reduce(geo):geo, mats[pr.material]));
++          }
++          grp.add(part);
++        }
++        const box = new T.Box3().setFromObject(grp);
++        const mid = box.getCenter(V());
++        grp.position.copy(mid).multiplyScalar(-1);
++        let maxLen = 0.001;
++        grp.traverse((c) => {
++          if (c.isMesh) {
++            const a = c.geometry.attributes.position;
++            for (let j = 0; j < a.count; j += 2) {
++              const p = V().fromBufferAttribute(a, j).add(c.parent.position).sub(mid);
++              const l = p.length();
++              if (l > maxLen) maxLen = l;
++            }
++          }
++        });
++        const s = 1 / maxLen;
++        grp.position.multiplyScalar(s);
++        grp.scale.setScalar(s);
++        return {grp,rotors};
++      }
++
++      
++let pool,failed=false;
++function surface(){
++ if(pool||failed)return pool;
++ try{
++  const T=THREE;
++  pool=new T.WebGLRenderer({alpha:true,antialias:!AF1Graphics.light(),powerPreference:'default'});
++  pool.outputEncoding=T.sRGBEncoding;pool.toneMapping=T.ACESFilmicToneMapping;pool.toneMappingExposure=.96;
++  pool.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();failed=true;pool=null});
++ }catch{failed=true;pool=null}
++ return pool;
++}
++const cache=new Map(),loading=new Map(),queue=[];
++let running=0,overlays=0;
++function pump(){
++ while(queue.length&&running<2){
++  const {id,live,resolve,reject}=queue.shift();
++  if(!live()){resolve(null);continue}
++  running++;
++  let task=loading.get(id)||cache.get(id);
++  if(!task){
++   task=fetch('./aircraft/models/'+encodeURIComponent(id)+'.glb',{signal:AbortSignal.timeout(18000)}).then(r=>{
++    if(!r.ok)throw Error('HTTP '+r.status);
++    return r.arrayBuffer()
++   }).then(b=>{
++    if(new DataView(b).getUint32(0,true)!==0x46546c67)throw Error('GLB');
++    if(cache.size>=8)cache.delete(cache.keys().next().value);
++    cache.set(id,b);return b;
++   }).finally(()=>loading.delete(id));
++   loading.set(id,task);
++  }
++  Promise.resolve(task).then(resolve,reject).finally(()=>{running--;pump()});
++ }
++}
++function load(id,live,priority){
++ return new Promise((resolve,reject)=>{
++  queue[priority?'unshift':'push']({id,live,resolve,reject});pump();
++ });
++}
++function dispose(root){
++ const mats=new Set();
++ root?.traverse(c=>{if(c.isMesh){c.geometry.dispose();mats.add(c.material)}});
++ mats.forEach(m=>m.dispose());
++}
++function mount(canvas,id,kind){
++ const T=THREE,v=canvas.parentElement,detail=kind==='detail',card=kind==='card';
++ const note=v.querySelector('.af-model-note'),button=v.querySelector('[data-quality]');
++ const ctx=canvas.getContext('2d'),scope=new AbortController(), on=(el,k,fn)=>el?.addEventListener(k,fn,{signal:scope.signal});
++ const rig=new T.Group(),scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.01,100);
++ scene.add(rig);cam.position.z=10;
++ scene.add(new T.AmbientLight(0xffffff,.55),new T.HemisphereLight(0xf4f8ff,0xc8ced6,.65));
++ for(const [color,p,x,y,z] of [[0xfff7eb,1.25,-5,6,4.5],[0xdbeafe,.55,4,2.5,3],[0xf8fbff,.9,1,2.5,-5.5]]){
++  const l=new T.DirectionalLight(color,p);l.position.set(x,y,z);scene.add(l);
++ }
++ let simple=card||AF1Graphics.light()||AF1Graphics.lowData(),soft=null,selected=false,visible=false,dead=false,job=0,frame=0,prev=0,timer;
++ let model=null,rotors=[],spin=true,run=false,zoom=1,dx=0,dy=0,drag=null;
++ let [yaw,pitch]=getMall3DDefaultAngle(id);
++ if(!card)overlays++;
++ const ctl=k=>detail?v.querySelector('#mall3d'+k+'Btn'):null;
++ function sync(){
++  for(const [k,a] of [['Spin',spin],['Rotor',run]]){
++   const b=ctl(k);b?.classList.toggle('is-on',a);b?.setAttribute('aria-pressed',String(a));
++  }
++  if(button){
++   button.textContent=simple?'简化模型':'精细模型';
++   button.setAttribute('aria-label',button.textContent+'，切换到'+(simple?'精细':'简化')+'模型');
++  }
++ }
++ function release(){
++  if(model){rig.remove(model);dispose(model);model=null;rotors=[]}
++  soft?.dispose();soft=null;canvas.width=1;canvas.height=1;
++  delete canvas.dataset.ready;
++ }
++ async function change(target){
++  const seq=++job,live=()=>!dead&&seq===job;
++  if(button)button.disabled=true;
++  if(!model){note.hidden=false;note.textContent='载入三维模型…'}
++  try{
++   const bytes=await load(id,()=>live()&&visible,!card);
++   if(!bytes||!live())return;
++   if(!surface()&&!selected)target=true;
++   const next=parseGlb(bytes,target);
++   release();simple=target;model=next.grp;rotors=next.rotors;rig.add(model);
++   canvas.dataset.quality=simple?'simple':'fine';
++   note.hidden=true;sync();prev=0;
++  }catch(e){
++   if(!live())return;
++   cache.delete(id);note.textContent='模型暂时不可用，点击重试';note.hidden=false;
++   note.style.pointerEvents='auto';note.style.cursor='pointer';
++   note.onclick=e=>{e.stopPropagation();change(target)};
++  }finally{if(live()&&button)button.disabled=false}
++ }
++ function draw(t){
++  if(!visible||dead)return;
++  frame=requestAnimationFrame(draw);
++  if(document.hidden||!model||(card&&overlays))return;
++  const gl=surface();
++  const gap=gl?(card?65:simple?33:16):(card?140:simple?65:95);
++  if(t-prev<gap)return;
++  const w=v.clientWidth,h=card?canvas.clientHeight:v.clientHeight;
++  if(!w||!h)return;
++  const dt=prev?Math.min(.17,(t-prev)/1000):0;prev=t;
++  if(spin&&!drag)yaw+=dt*(card ? .22 : .305);
++  if(run)for(const [r,a,d] of rotors)r.rotateOnAxis(a,d*dt*4.6);
++  cam.left=-w/h;cam.right=w/h;cam.updateProjectionMatrix();
++  rig.scale.setScalar(Math.min(card?1.13:1.42,w/h*.84,.90/(.43+.57*Math.abs(Math.sin(pitch))))*zoom);
++  rig.rotation.set(pitch,-yaw,0,'XYZ');rig.position.set(2*dx/h,-2*dy/h+.04,0);
++  const q=gl?(simple?1:AF1Graphics.ratio()):Math.min(1,(card?320:520)/w,395/h);
++  const width=Math.round(w*q),height=Math.round(h*q);
++  if(canvas.width!==width||canvas.height!==height){
++   canvas.width=width;canvas.height=height;
++   if(soft)soft.setSize(width,height);
++  }
++  if(gl){
++   if(gl.domElement.width!==width||gl.domElement.height!==height)gl.setSize(width,height,false);
++   gl.render(scene,cam);ctx.clearRect(0,0,width,height);ctx.drawImage(gl.domElement,0,0);
++  }else{
++   if(!soft){soft=af1Software(canvas);soft.setSize(width,height)}
++   soft.render(scene,cam);
++  }
++  if(!canvas.dataset.ready)canvas.dataset.ready='true';
++ }
++ function watch(show){
++  if(visible===show||dead)return;
++  visible=show;clearTimeout(timer);cancelAnimationFrame(frame);
++  if(visible){
++   if(!model)change(simple);else if(button)button.disabled=false;
++   frame=requestAnimationFrame(draw);
++  }else{job++;timer=setTimeout(release,1000)}
++ }
++ const io=new IntersectionObserver(es=>watch(es.at(-1).isIntersecting));
++ io.observe(v);
++ function reset(){
++  [yaw,pitch]=getMall3DDefaultAngle(id);zoom=1;dx=dy=0;spin=run=false;
++  for(const [r] of rotors)r.quaternion.identity();sync()
++ }
++ if(!card){
++  on(button,'click',e=>{e.stopPropagation();selected=true;change(!simple)});
++  on(ctl('Spin'),'click',()=>{spin=!spin;sync()});
++  on(ctl('Rotor'),'click',()=>{run=!run;sync()});
++  on(ctl('ZoomOut'),'click',()=>zoom=Math.max(.55,zoom*.86));
++  on(ctl('ZoomIn'),'click',()=>zoom=Math.min(3.4,zoom*1.16));
++  on(ctl('Reset'),'click',reset);on(canvas,'dblclick',reset);
++  on(canvas,'contextmenu',e=>e.preventDefault());
++  on(canvas,'pointerdown',e=>{
++   if(!e.isPrimary)return;
++   canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,pan:detail&&(e.shiftKey||e.button===2)};
++   if(detail){spin=false;sync()}
++  });
++  on(canvas,'pointermove',e=>{
++   if(!drag||!e.isPrimary)return;
++   const x=e.clientX-drag.x,y=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;
++   if(drag.pan){dx+=x;dy+=y}else{yaw-=x*.009;pitch=Math.min(1.57,Math.max(-1.57,pitch+y*.009))}
++  });
++  for(const ev of ['lostpointercapture','pointercancel','pointerup'])on(canvas,ev,()=>drag=null);
++ }
++ sync();
++ return ()=>{if(dead)return;dead=true;if(!card)overlays--;job++;scope.abort();io.disconnect();clearTimeout(timer);cancelAnimationFrame(frame);release();note.onclick=null};
++}
++let cards=[];
++root.AF1Mall={mount,parseGlb,clear(){cards.splice(0).forEach(f=>f())},grid(el){
++ this.clear();
++ for(const c of el.querySelectorAll('[data-af-model]'))cards.push(mount(c,c.dataset.afModel,'card'));
++}};
++})(window);
+--- a/ax07-viewer.js
++++ b/ax07-viewer.js
+@@ -40,3 +40,3 @@
+     [k,new Set([1,2,3,4,5].map(level=>k+level))]));
+-  const wholeCard = eq => 'full'+eq.body.slice(-1)+'.webp';
++  
+ 
+@@ -326,3 +326,3 @@
+       ? loadViaScript(id)
+-      : fetch(`${baseDir}${encodeURIComponent(id)}.glb`)
++      : fetch(`${baseDir}${encodeURIComponent(id)}.glb`,{signal:AbortSignal.timeout(20000)})
+           .then((res) => {
+@@ -536,4 +536,4 @@
+     fallback.className = 'ax07-fallback';
+-    fallback.innerHTML = `<img src="${CARD_BASE}full2.webp" alt="AX-07R 游隼 3D 模型预览" />`;
+-
++    fallback.setAttribute('role','status');
++    fallback.textContent='载入三维模型…';
+     const modeToggle = document.createElement('div');
+@@ -577,66 +577,9 @@
+ 
+-    // A non-WebGL browser can still inspect the actual equipped components.
+-    const staticViewer = () => {
+-      tools.remove();
+-      stage.classList.add('af1-static-view');
+-      let eq = normalizeEquipped(opts.equipped || readSavedEquipped());
+-      let liv = resolveLiveryId(opts.livery || readSavedLivery());
+-      let parts = false;
+-      const buttons = modeToggle.querySelectorAll('button');
+-      buttons[1].textContent = '零件';
+-      function paint() {
+-        const base = LIVERY_BASES[liv].cards;
+-        buttons.forEach((b,i) => {
+-          b.classList.toggle('is-on', Boolean(i) === parts);
+-          b.setAttribute('aria-pressed', String(Boolean(i) === parts));
+-        });
+-        fallback.classList.toggle('parts', parts);
+-        fallback.innerHTML = parts ? SLOT_KEYS.map((k,i) =>
+-          '<figure><img src="'+base+eq[k]+'.webp" alt=""><figcaption>'+
+-          ['机身','旋翼','电驱','电池','气动','尾推'][i]+'</figcaption></figure>').join('')
+-          : '<img alt="游隼整机涂装示意图" src="'+base+wholeCard(eq)+'">';
+-      }
+-      function updateLoadout(next,skin) {
+-        eq = normalizeEquipped(next);
+-        liv = resolveLiveryId(skin);
+-        paint();
+-      }
+-      function syncFromGame() {
+-        if (opts.syncStorage) {
+-          opts.equipped = readSavedEquipped(); opts.livery = readSavedLivery();
+-          updateLoadout(opts.equipped,opts.livery);
+-        }
+-      }
+-      buttons.forEach((b,i) => b.onclick = () => {parts=Boolean(i); paint();});
+-      paint();
+-      return {updateLoadout(next,skin){opts.equipped=next;opts.livery=skin;updateLoadout(next,skin);}, syncFromGame, setVisible(v){stage.hidden = !v;},
+-        pause(){}, resume:syncFromGame, resize(){}, dispose(){stage.remove();},
+-        setExploded(v){parts=!!v;paint();}, static:true};
+-    };
+-    if (opts.staticOnly || (AF1Graphics.lowData() && !opts.force3D)) {
+-      const poster = staticViewer();
+-      if (!opts.staticOnly) {
+-        const load = document.createElement('button');
+-        load.type = 'button';
+-        load.className = 'af1-load-model';
+-        load.textContent = '加载 3D';
+-        stage.classList.add('af1-save-data');
+-        stage.appendChild(load);
+-        load.onclick = () => {
+-          // Preserve the handle held by the portal when replacing the static stage.
+-          const live = mount(container, {...opts, force3D:true});
+-          if (live) Object.assign(poster,live,{static:!!live.static});
+-        };
+-      }
+-      return poster;
+-    }
+     const quality = AF1Graphics.adaptive();
+-    let renderer = null;
+-    try {
+-      renderer = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'default' });
+-    } catch (err) {
+-      console.warn('[AF1AX07Viewer] WebGL 不可用，降级为静态渲染图：', err);
+-      return staticViewer();
++    let renderer;
++    if(!opts.softwareOnly){
++      try{renderer=new T.WebGLRenderer({antialias:!AF1Graphics.light(),alpha:true,powerPreference:'default'})}catch{}
+     }
+-
++    if(!renderer)renderer=global.af1Software(document.createElement('canvas'));
++    if(!renderer){fallback.textContent='当前浏览器无法绘制三维模型';tools.hidden=modeToggle.hidden=true;return null}
+     renderer.setPixelRatio(quality.ratio());
+@@ -691,2 +634,3 @@
+     }
++    let recover;
+     renderer.domElement.addEventListener('webglcontextlost', e => {
+@@ -694,6 +638,23 @@
+       lost = true;
++      fallback.textContent='正在恢复三维模型…';
+       showPreview(true);
++      detailButton.hidden=true;
++      clearTimeout(recover);
++      recover=setTimeout(()=>{
++        if(disposed||!lost)return;
++        const other=global.af1Software(document.createElement('canvas'));
++        if(!other){fallback.textContent='浏览器无法恢复三维模型';return}
++        const old=renderer;
++        old.domElement.removeEventListener('pointerdown',onDown);
++        old.domElement.replaceWith(other.domElement);old.dispose();
++        renderer=other;lost=false;
++        renderer.domElement.addEventListener('pointerdown',onDown);
++        wantDetail=false;hdMode=false;exploded=false;
++        resize();syncUI();showPreview(!loaded);
++        detailButton.hidden=!loaded;
++        loadAssembly(currentEquipped,currentLivery);
++      },1500);
+     });
+     renderer.domElement.addEventListener('webglcontextrestored', () => {
+-      lost = false;
++      if(disposed||renderer.software)return;clearTimeout(recover);lost=false;detailButton.hidden=!loaded;
+       showPreview(!loaded);
+@@ -704,3 +665,3 @@
+     let lastTime = performance.now();
+-    let loadSeq = 0, usingPreview = false, wantDetail = false, pending = '', displayed = '';
++    let loadSeq = 0, usingPreview = false, wantDetail = !(renderer.software || AF1Graphics.light() || AF1Graphics.lowData()), pending = '', displayed = '';
+     const detailButton = document.createElement('button');
+@@ -708,7 +669,12 @@
+     detailButton.className = 'af1-load-model';
+-    detailButton.textContent = '高清模型';
++    detailButton.textContent = '载入中…';
+     detailButton.hidden = true;
+     stage.appendChild(detailButton);
+-    detailButton.onclick = () => { wantDetail = true; loadAssembly(currentEquipped,currentLivery); };
+-
++    detailButton.onclick = () => {
++      if(loaded){
++        wantDetail=usingPreview;
++        if(!wantDetail){exploded=false;hdMode=false;syncUI()}
++      }
++      loadAssembly(currentEquipped,currentLivery);
++    };
+     let currentEquipped = normalizeEquipped(opts.equipped || readSavedEquipped());
+@@ -740,3 +706,5 @@
+     function updateCamera() {
+-      const dist = (exploded && !usingPreview ? 12.6 : 9.2) / zoom;
++      // Fit the horizontal rotor span in tall/narrow hangar panes.
++      const fit=Math.max(1,1.18/camera.aspect);
++      const dist=(exploded && !usingPreview ? 12.6 : 9.2)*fit/zoom;
+       const clampedPitch = Math.max(-0.22, Math.min(1.22, pitch));
+@@ -763,7 +731,6 @@
+ 
+-    async function loadAssembly(eq, liveryId) {
++    async function loadAssembly(eq, liveryId, retry=true) {
+       const norm = normalizeEquipped(eq);
+       const liv = resolveLiveryId(liveryId || currentLivery);
+-      const simple = (AF1Graphics.light() || AF1Graphics.lowData()) && !hdMode &&
+-        global.AX07Flight?.previewNear && !wantDetail && !exploded && location.protocol !== 'file:';
++      const simple = !!global.AX07Flight?.previewNear && !hdMode && !wantDetail && !exploded;
+       const ids = SLOT_KEYS.map(k => norm[k]);
+@@ -773,8 +740,9 @@
+       pending = key;
+-      const oldPreview = loaded && usingPreview && displayed === [liv,'near',...ids].join('/');
+-      detailButton.hidden = simple;
++      // Only keep a previous frame when it represents the same six parts and skin.
++      const unchanged = loaded && displayed === [liv,usingPreview?'near':'full',...ids].join('/');
++      detailButton.hidden = !unchanged;
+       detailButton.disabled = true;
+       detailButton.textContent = '载入中…';
+-      fallback.querySelector('img').src = LIVERY_BASES[liv].cards+wholeCard(norm);
+-      if (!oldPreview && loaded) { loaded=false; showPreview(true); }
++      fallback.textContent='载入三维模型…';
++      if(!unchanged){loaded=false;delete stage.dataset.assembly;showPreview(true)}
+       const next = new T.Group(), offsets = [], spins = [];
+@@ -810,4 +778,6 @@
+         displayed = key;
+-        detailButton.hidden = !simple;
+-        detailButton.textContent = '高清模型';
++        stage.dataset.assembly=key;
++        detailButton.hidden=false;
++        detailButton.textContent=simple?'简化模型':'精细模型';
++        detailButton.setAttribute('aria-label',detailButton.textContent+'，切换到'+(simple?'精细':'简化')+'模型');
+         applyExplodeOffsets(explodeProgress);
+@@ -818,9 +788,17 @@
+         if (seq !== loadSeq || disposed) return;
+-        console.warn('[AF1] 模型载入失败，保留预览',err);
+-        pending = '';
+-        if (simple) { wantDetail = true; return loadAssembly(norm,liv); }
+-        if (!oldPreview) { loaded=false; displayed=''; showPreview(true); }
+-        exploded=false;syncUI();
++        pending='';
++        exploded=false;
++        if(!unchanged && retry && global.AX07Flight?.previewNear){
++          wantDetail=simple;hdMode=false;
++          return loadAssembly(norm,liv,false);
++        }
++        if(!unchanged){
++          loaded=false;displayed='';delete stage.dataset.assembly;
++          fallback.textContent='模型暂时无法加载';showPreview(true);
++        }
++        wantDetail=unchanged?!usingPreview:!simple;
++        syncUI();
+         detailButton.hidden=false;
+         detailButton.textContent='重试加载';
++        detailButton.setAttribute('aria-label','重试加载');
+       } finally {
+@@ -962,4 +940,4 @@
+       if (lost || !loaded || !onScreen || document.hidden) return;
+-      if (!hdMode && AF1Graphics.light() && now-lastTime < 32) return;
+-      if (quality.sample(now,hdMode)) resize();
++      if (renderer.software ? now-lastTime < (usingPreview?55:95) : !hdMode && AF1Graphics.light() && now-lastTime < 32) return;
++      if (!renderer.software && quality.sample(now,hdMode)) resize();
+       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+@@ -1075,3 +1053,3 @@
+       dispose() {
+-        activeInstances.delete(api);
++        activeInstances.delete(api);clearTimeout(recover);
+         disposed = true;
+--- a/garage.html
++++ b/garage.html
+@@ -3,3 +3,3 @@
+ <head><link rel="icon" href="/favicon.svg">
+-  <meta name="af1-version" content="v186.9">
++  <meta name="af1-version" content="v186.13">
+   <meta charset="UTF-8" />
+@@ -1227,12 +1227,2 @@
+     }
+-    #mall3dFallback {
+-      position: absolute;
+-      inset: 0;
+-      z-index: 1;
+-      width: 100%;
+-      height: 100%;
+-      object-fit: contain;
+-      padding: 20px 20px 76px;
+-      pointer-events: none;
+-    }
+     #mall3dTools {
+@@ -1937,4 +1927,3 @@
+             <button type="button" id="af1GameDailyCheckIn" disabled>每日签到</button>
+-            <small>+1,000 币 · +20 环保值 · 四叶旋翼 × 1</small>
+-            <div id="wStatus">正在连接</div><div id="wNotice" role="status"></div>
++<div id="afCalendar" aria-label="签到日历"></div><div id="wStatus" role="status"></div><div id="wNotice" role="status"></div>
+           </section>
+@@ -4959,11 +4948,3 @@
+                       <div data-compare-3d-viewport="${s.slotIdx}" class="relative h-44 sm:h-52 w-full rounded-xl overflow-hidden bg-gradient-to-b from-[#FFFFFF] to-[#F8FAFC] flex items-center justify-center select-none">
+-                        <img
+-                          data-compare-3d-fallback="${s.slotIdx}"
+-                          loading="lazy"
+-                          decoding="async"
+-                          src="./aircraft/previews/${encodeURIComponent(s.p.id)}.webp"
+-                          alt="${escapeHtml(s.p.name)}"
+-                          onerror="this.onerror=null;this.src='${s.p.fallbackImage}';"
+-                          class="w-full h-full object-contain p-3 pointer-events-none"
+-                        />
++                        <span class="af-model-note">载入三维模型…</span>
+                         <canvas
+@@ -4972,3 +4953,3 @@
+                           aria-label="${escapeHtml(s.p.name)} 3D 动态展示（拖拽旋转）"
+-                          class="hidden absolute inset-0 w-full h-full block cursor-grab active:cursor-grabbing touch-none"
++                          class="absolute inset-0 w-full h-full block cursor-grab active:cursor-grabbing touch-none"
+                         ></canvas>
+@@ -5385,2 +5366,3 @@
+       if (!grid || !emptyBox) return;
++      window.AF1Mall?.clear();
+ 
+@@ -5397,10 +5379,5 @@
+             <div>
+-              <!-- 产品高清图预览区 -->
+               <div class="relative h-52 bg-[#FBFBFD] border-b border-black/[0.06] flex items-center justify-center overflow-hidden p-4">
+-                <img
+-                  src="${item.image}"
+-                  alt="${item.name}"
+-                  onerror="this.onerror=null;this.src='${item.fallbackImage}';"
+-                  class="w-full h-full object-contain transition-transform duration-300 hover:scale-105"
+-                />
++                <span class="af-model-note">载入三维模型…</span>
++                <canvas class="af-card-canvas" data-af-model="${escapeHtml(item.id)}" aria-label="${escapeHtml(item.name)} 动态模型"></canvas>
+                 <button
+@@ -5454,2 +5431,5 @@
+       }).join('');
++      if(window.AF1Mall && window.THREE)AF1Mall.grid(grid);
++      else document.addEventListener('DOMContentLoaded',()=>AF1Mall.grid(grid),{once:true});
++
+     }
+@@ -5459,780 +5439,25 @@
+     let activeMall3DCleanup = null;
+-    const mall3DBufCache = new Map();
+-
+-    function destroyMall3DViewer() {
+-      if (typeof activeMall3DCleanup === 'function') {
+-        try { activeMall3DCleanup(); } catch (_) {}
+-        activeMall3DCleanup = null;
+-      }
++    let compareCleanup=[];
++    function destroyMall3DViewer(){
++      activeMall3DCleanup?.();activeMall3DCleanup=null;
+     }
+-
+-    let activeCompare3DCleanups = [];
+-    let compare3DModalObserver = null;
+-
+-    function destroyCompare3DViewers() {
+-      while (activeCompare3DCleanups.length) {
+-        const fn = activeCompare3DCleanups.pop();
+-        try { fn(); } catch (_) {}
+-      }
+-      if (compare3DModalObserver) {
+-        try { compare3DModalObserver.disconnect(); } catch (_) {}
+-        compare3DModalObserver = null;
+-      }
++    function destroyCompare3DViewers(){
++      compareCleanup.splice(0).forEach(fn=>fn());
+     }
+-
+-    function mountCompare3DViewers() {
++    function mountCompare3DViewers(){
+       destroyCompare3DViewers();
+-      const modal = document.getElementById('mallCompareModal');
+-      const T = window.THREE;
+-      if (!modal || !T) return;
+-
+-      // 弹窗任意方式关闭时自动释放 WebGL 上下文与动画帧
+-      if (typeof MutationObserver !== 'undefined') {
+-        compare3DModalObserver = new MutationObserver(() => {
+-          if (modal.classList.contains('hidden')) {
+-            destroyCompare3DViewers();
+-          }
+-        });
+-        compare3DModalObserver.observe(modal, { attributes: true, attributeFilter: ['class'] });
++      const modal=document.getElementById('mallCompareModal');
++      if(!modal)return;
++      const observer=new MutationObserver(()=>{if(modal.classList.contains('hidden'))destroyCompare3DViewers()});
++      observer.observe(modal,{attributes:true,attributeFilter:['class']});
++      compareCleanup.push(()=>observer.disconnect());
++      for(const c of modal.querySelectorAll('canvas[data-compare-3d-canvas]')){
++        compareCleanup.push(AF1Mall.mount(c,c.dataset.productId,'compare'));
+       }
+-
+-      const canvases = modal.querySelectorAll('canvas[data-compare-3d-canvas]');
+-      canvases.forEach((canvas) => {
+-        const slotIdx = canvas.getAttribute('data-compare-3d-canvas');
+-        const productId = canvas.getAttribute('data-product-id');
+-        const viewport = modal.querySelector(`[data-compare-3d-viewport="${slotIdx}"]`);
+-        const fallback = modal.querySelector(`[data-compare-3d-fallback="${slotIdx}"]`);
+-        if (!viewport || !productId) return;
+-
+-        let destroyed = false;
+-        let rafId = 0;
+-        let renderer = null;
+-        let ship = null;
+-        const V = (x, y, z) => new T.Vector3(x || 0, y || 0, z || 0);
+-        const scene = new T.Scene();
+-        const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.01, 100);
+-        const rig = new T.Group();
+-        scene.add(rig);
+-        camera.position.z = 10;
+-
+-        try {
+-          renderer = new T.WebGLRenderer({ canvas, antialias: !AF1Graphics.light(), alpha: true, powerPreference: 'default' });
+-          renderer.setPixelRatio(AF1Graphics.ratio());
+-          renderer.outputEncoding = T.sRGBEncoding;
+-          renderer.toneMapping = T.ACESFilmicToneMapping;
+-          renderer.toneMappingExposure = 0.96;
+-          scene.add(new T.AmbientLight(0xffffff, 0.55));
+-          scene.add(new T.HemisphereLight(0xf4f8ff, 0xc8ced6, 0.65));
+-          const addDir = (hex, intensity, x, y, z) => {
+-            const l = new T.DirectionalLight(hex, intensity);
+-            l.position.set(x, y, z);
+-            scene.add(l);
+-          };
+-          addDir(0xfff7eb, 1.25, -5, 6, 4.5);
+-          addDir(0xdbeafe, 0.55, 4, 2.5, 3);
+-          addDir(0xf8fbff, 0.90, 1, 2.5, -5.5);
+-        } catch (_) {
+-          return;
+-        }
+-
+-        const defaultAngle = getMall3DDefaultAngle(productId);
+-        let ya = defaultAngle[0];
+-        let pitch = defaultAngle[1];
+-        let dragging = false;
+-        let lastX = 0;
+-        let lastY = 0;
+-        let prevTime = 0;
+-
+-        function parseCompareGlb(buf) {
+-          const n = new DataView(buf).getUint32(12, true);
+-          const g = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, n)));
+-          const off = 28 + n;
+-          const readAttr = (k) => {
+-            const a = g.accessors[k], v = g.bufferViews[a.bufferView];
+-            const F = { 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }[a.componentType];
+-            const comp = a.type === 'VEC3' ? 3 : 1;
+-            return new T.BufferAttribute(new F(buf, off + (v.byteOffset || 0), a.count * comp), comp);
+-          };
+-          const mats = (g.materials || []).map((m) => {
+-            const p = m.pbrMetallicRoughness || {};
+-            const bc = p.baseColorFactor || [0.8, 0.8, 0.8, 1];
+-            const em = m.emissiveFactor || [0, 0, 0];
+-            return new T.MeshStandardMaterial({
+-              color: new T.Color(bc[0], bc[1], bc[2]),
+-              metalness: typeof p.metallicFactor === 'number' ? Math.min(0.65, p.metallicFactor) : 0.2,
+-              roughness: typeof p.roughnessFactor === 'number' ? Math.max(0.22, p.roughnessFactor) : 0.45,
+-              side: T.DoubleSide,
+-              emissive: new T.Color(em[0], em[1], em[2])
+-            });
+-          });
+-          const grp = new T.Group();
+-          for (const node of (g.nodes || [])) {
+-            if (typeof node.mesh !== 'number') continue;
+-            const part = new T.Group();
+-            if (node.translation) part.position.fromArray(node.translation);
+-            for (const pr of g.meshes[node.mesh].primitives) {
+-              const geo = new T.BufferGeometry();
+-              geo.setAttribute('position', readAttr(pr.attributes.POSITION));
+-              if (pr.attributes.NORMAL !== undefined) geo.setAttribute('normal', readAttr(pr.attributes.NORMAL));
+-              if (pr.indices !== undefined) geo.setIndex(readAttr(pr.indices));
+-              part.add(new T.Mesh(geo, mats[pr.material] || mats[0]));
+-            }
+-            grp.add(part);
+-          }
+-          const box = new T.Box3().setFromObject(grp);
+-          const mid = box.getCenter(V());
+-          grp.position.copy(mid).multiplyScalar(-1);
+-          let maxLen = 0.001;
+-          grp.traverse((c) => {
+-            if (c.isMesh) {
+-              const a = c.geometry.attributes.position;
+-              for (let j = 0; j < a.count; j += 2) {
+-                const p = V().fromBufferAttribute(a, j).add(c.parent.position).sub(mid);
+-                const l = p.length();
+-                if (l > maxLen) maxLen = l;
+-              }
+-            }
+-          });
+-          const s = 1 / maxLen;
+-          grp.position.multiplyScalar(s);
+-          grp.scale.setScalar(s);
+-          return grp;
+-        }
+-
+-        function resize() {
+-          if (destroyed || !renderer) return;
+-          const w = Math.max(1, viewport.clientWidth || 320);
+-          const h = Math.max(1, viewport.clientHeight || 200);
+-          renderer.setSize(w, h, false);
+-        }
+-
+-        function draw() {
+-          if (destroyed || !renderer || !ship) return;
+-          const w = Math.max(1, viewport.clientWidth || 320);
+-          const h = Math.max(1, viewport.clientHeight || 200);
+-          const ratio = w / h;
+-          const fill = Math.min(1.42, ratio * 0.86, 0.92 / (0.43 + 0.57 * Math.abs(Math.sin(pitch))));
+-          camera.top = 1;
+-          camera.bottom = -1;
+-          camera.left = -ratio;
+-          camera.right = ratio;
+-          camera.updateProjectionMatrix();
+-          rig.scale.setScalar(fill);
+-          rig.rotation.set(pitch, -ya, 0, 'XYZ');
+-          rig.position.set(0, 0.02, 0);
+-          renderer.render(scene, camera);
+-        }
+-
+-        function tick(now) {
+-          if (destroyed) return;
+-          rafId = requestAnimationFrame(tick);
+-          const dt = prevTime ? Math.min(0.05, (now - prevTime) / 1000) : 0;
+-          prevTime = now;
+-          if (ship) {
+-            if (!dragging) ya += dt * 0.28;
+-            draw();
+-          }
+-        }
+-
+-        const onMouseDown = (e) => {
+-          if (e.button !== 0) return;
+-          dragging = true;
+-          lastX = e.clientX;
+-          lastY = e.clientY;
+-        };
+-        const onMouseMove = (e) => {
+-          if (!dragging) return;
+-          ya -= (e.clientX - lastX) * 0.01;
+-          pitch = Math.max(-1.25, Math.min(1.35, pitch + (e.clientY - lastY) * 0.008));
+-          lastX = e.clientX;
+-          lastY = e.clientY;
+-        };
+-        const onMouseUp = () => { dragging = false; };
+-        const onTouchStart = (e) => {
+-          if (e.touches.length !== 1) return;
+-          dragging = true;
+-          lastX = e.touches[0].clientX;
+-          lastY = e.touches[0].clientY;
+-        };
+-        const onTouchMove = (e) => {
+-          if (!dragging || e.touches.length !== 1) return;
+-          e.preventDefault();
+-          ya -= (e.touches[0].clientX - lastX) * 0.01;
+-          pitch = Math.max(-1.25, Math.min(1.35, pitch + (e.touches[0].clientY - lastY) * 0.008));
+-          lastX = e.touches[0].clientX;
+-          lastY = e.touches[0].clientY;
+-        };
+-        const onTouchEnd = () => { dragging = false; };
+-
+-        canvas.addEventListener('mousedown', onMouseDown);
+-        window.addEventListener('mousemove', onMouseMove);
+-        window.addEventListener('mouseup', onMouseUp);
+-        canvas.addEventListener('touchstart', onTouchStart, { passive: true });
+-        canvas.addEventListener('touchmove', onTouchMove, { passive: false });
+-        canvas.addEventListener('touchend', onTouchEnd);
+-
+-        const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => resize()) : null;
+-        if (ro) ro.observe(viewport);
+-        resize();
+-        rafId = requestAnimationFrame(tick);
+-
+-        const glbUrl = `./aircraft/models/${encodeURIComponent(productId)}.glb`;
+-        const loadPromise = mall3DBufCache.has(productId)
+-          ? Promise.resolve(mall3DBufCache.get(productId))
+-          : fetch(glbUrl).then((r) => {
+-              if (!r.ok) throw new Error(`HTTP ${r.status}`);
+-              return r.arrayBuffer();
+-            }).then((buf) => {
+-              mall3DBufCache.set(productId, buf);
+-              return buf;
+-            });
+-
+-        loadPromise.then((buf) => {
+-          if (destroyed) return;
+-          ship = parseCompareGlb(buf);
+-          rig.add(ship);
+-          if (fallback) fallback.classList.add('hidden');
+-          canvas.classList.remove('hidden');
+-          resize();
+-          draw();
+-        }).catch(() => {
+-          // 保持静态预览图兜底
+-        });
+-
+-        activeCompare3DCleanups.push(() => {
+-          destroyed = true;
+-          if (rafId) cancelAnimationFrame(rafId);
+-          if (ro) ro.disconnect();
+-          canvas.removeEventListener('mousedown', onMouseDown);
+-          window.removeEventListener('mousemove', onMouseMove);
+-          window.removeEventListener('mouseup', onMouseUp);
+-          canvas.removeEventListener('touchstart', onTouchStart);
+-          canvas.removeEventListener('touchmove', onTouchMove);
+-          canvas.removeEventListener('touchend', onTouchEnd);
+-          if (ship) {
+-            rig.remove(ship);
+-            const mats = new Set();
+-            ship.traverse((c) => {
+-              if (c.isMesh) {
+-                if (c.geometry) c.geometry.dispose();
+-                if (c.material) mats.add(c.material);
+-              }
+-            });
+-            mats.forEach((m) => m.dispose());
+-          }
+-          if (renderer && typeof renderer.dispose === 'function') {
+-            renderer.dispose();
+-          }
+-        });
+-      });
+     }
+-
+-    function getMall3DDefaultAngle(productId) {
+-      if (productId === 'xpeng-land-aircraft-carrier') return [-0.55, 0.35];
+-      if (productId === 'ehang-eh216-s') return [0.71, 0.35];
+-      if (productId === 'dji-dock-4') return [0.51, 0.463];
+-      if (productId === 'dji-avata-2') return [0.486, 0.535];
+-      if (['xag-p200-2026', 'dji-matrice-350-rtk', 'dji-agras-t60', 'xag-p150-pro'].includes(productId)) return [0.60, 0.305];
+-      if (['autoflight-v5000-tianjilong', 'xpeng-a868', 'jouav-cw-15', 'autoflight-prosperity', 'aerofugia-ae200'].includes(productId)) return [0.583, 0.38];
+-      return [0.57, 0.357];
+-    }
+-
+-    function mountMall3DViewer(productId) {
++    function mountMall3DViewer(id){
+       destroyMall3DViewer();
+-      const viewport = document.getElementById('mall3dViewport');
+-      let canvas = document.getElementById('mall3dCanvas');
+-      const fallback = document.getElementById('mall3dFallback');
+-      const caption = document.getElementById('mall3dCaption');
+-      const spinBtn = document.getElementById('mall3dSpinBtn');
+-      const rotorBtn = document.getElementById('mall3dRotorBtn');
+-      const zoomOutBtn = document.getElementById('mall3dZoomOutBtn');
+-      const zoomInBtn = document.getElementById('mall3dZoomInBtn');
+-      const resetBtn = document.getElementById('mall3dResetBtn');
+-      const tools = document.getElementById('mall3dTools');
+-      const T = window.THREE;
+-      if (!viewport || !canvas || !T) {
+-        if (fallback) fallback.style.display = 'block';
+-        if (canvas) canvas.style.display = 'none';
+-        if (tools) tools.style.display = 'none';
+-        if (caption) caption.textContent = '静态预览模式 · 外形示意模型';
+-        return;
+-      }
+-
+-      let destroyed = false;
+-      let rafId = 0;
+-      let renderer = null;
+-      let isWebGL = false;
+-      let ship = null;
+-      let rotors = [];
+-      const V = (x, y, z) => new T.Vector3(x || 0, y || 0, z || 0);
+-      const scene = new T.Scene();
+-      const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.01, 100);
+-      const rig = new T.Group();
+-      scene.add(rig);
+-      camera.position.z = 10;
+-
+-      const defaultAngle = getMall3DDefaultAngle(productId);
+-      let ya = defaultAngle[0];
+-      let pitch = defaultAngle[1];
+-      let zoom = 1;
+-      let shiftX = 0;
+-      let shiftY = 0;
+-      let spin = false;
+-      let run = false;
+-      let dirty = true;
+-      let prevTime = 0;
+-
+-      function replaceWithFreshCanvas() {
+-        const fresh = document.createElement('canvas');
+-        fresh.id = 'mall3dCanvas';
+-        fresh.setAttribute('aria-label', canvas.getAttribute('aria-label') || '交互式三维模型');
+-        if (canvas.parentNode) canvas.parentNode.replaceChild(fresh, canvas);
+-        canvas = fresh;
+-        return canvas;
+-      }
+-
+-      function createSoftwareRenderer(targetCanvas) {
+-        const ctx = targetCanvas.getContext('2d');
+-        if (!ctx) return null;
+-        let w = 1, h = 1, im = null, zbuf = null;
+-        function setSize(x, y) {
+-          const q = Math.min(1.1, 840 / Math.max(1, x), 540 / Math.max(1, y));
+-          targetCanvas.width = w = Math.max(1, Math.round(x * q));
+-          targetCanvas.height = h = Math.max(1, Math.round(y * q));
+-          im = ctx.createImageData(w, h);
+-          zbuf = new Float32Array(w * h);
+-        }
+-        function render(sc, cam) {
+-          if (!im || !zbuf) return;
+-          const data = im.data;
+-          data.fill(0);
+-          zbuf.fill(-Infinity);
+-          sc.updateMatrixWorld(true);
+-          const v = V(), n = V();
+-          sc.traverse((obj) => {
+-            if (!obj.isMesh) return;
+-            const g = obj.geometry, m = obj.material;
+-            if (!g || !g.index || !g.attributes.position || !g.attributes.normal) return;
+-            const idx = g.index.array, P = g.attributes.position, N = g.attributes.normal;
+-            const mat = obj.matrixWorld;
+-            const normal = new T.Matrix3().getNormalMatrix(mat);
+-            const cr = m.color.r, cg = m.color.g, cb = m.color.b;
+-            const gloss = Math.pow(1 - (m.roughness || 0.5), 3);
+-            const pts = g.userData.points || (g.userData.points = new Float32Array(P.count * 6));
+-            for (let j = 0; j < P.count; j++) {
+-              v.fromBufferAttribute(P, j).applyMatrix4(mat);
+-              n.fromBufferAttribute(N, j).applyNormalMatrix(normal);
+-              const k = j * 6;
+-              pts[k] = (v.x / cam.right + 1) * w * 0.5;
+-              pts[k + 1] = (1 - v.y) * h * 0.5;
+-              pts[k + 2] = v.z;
+-              const diff = 0.38 + 0.13 * n.y + 0.57 * Math.max(0, -n.x * 0.64 + n.y * 0.63 + n.z * 0.456) + 0.25 * Math.max(0, 0.7 * n.x + 0.56 * n.y + 0.44 * n.z);
+-              const refl = gloss * (0.48 * Math.pow(Math.max(0, n.y * 0.405 - n.x * 0.386 + n.z * 0.829), 26) + 0.24 * Math.pow(1 - Math.abs(n.z), 3));
+-              pts[k + 3] = Math.min(255, 245 * Math.sqrt(Math.max(0, diff * cr + refl)));
+-              pts[k + 4] = Math.min(255, 246 * Math.sqrt(Math.max(0, diff * cg + refl * 1.06)));
+-              pts[k + 5] = Math.min(255, 249 * Math.sqrt(Math.max(0, diff * cb + refl * 1.16)));
+-            }
+-            for (let t = 0; t < idx.length; t += 3) {
+-              const a = idx[t] * 6, b = idx[t + 1] * 6, c = idx[t + 2] * 6;
+-              const x = pts[a], y = pts[a + 1];
+-              let ux = pts[b] - x, uy = pts[b + 1] - y, vx = pts[c] - x, vy = pts[c + 1] - y;
+-              const det = ux * vy - uy * vx;
+-              if (Math.abs(det) < 0.0001) continue;
+-              const l = Math.max(0, Math.ceil(x + Math.min(0, ux, vx)));
+-              const r = Math.min(w - 1, Math.floor(x + Math.max(0, ux, vx)));
+-              const top = Math.max(0, Math.ceil(y + Math.min(0, uy, vy)));
+-              const bot = Math.min(h - 1, Math.floor(y + Math.max(0, uy, vy)));
+-              ux /= det; uy /= det; vx /= det; vy /= det;
+-              for (let iy = top; iy <= bot; iy++) {
+-                for (let ix = l; ix <= r; ix++) {
+-                  const u = (ix - x) * vy - (iy - y) * vx;
+-                  const f = (iy - y) * ux - (ix - x) * uy;
+-                  const d = 1 - f - u;
+-                  if (u < -0.00001 || f < -0.00001 || d < -0.00001) continue;
+-                  const z = pts[a + 2] * d + pts[b + 2] * u + pts[c + 2] * f;
+-                  const j = iy * w + ix;
+-                  if (z <= zbuf[j]) continue;
+-                  zbuf[j] = z;
+-                  data[4 * j] = d * pts[a + 3] + u * pts[b + 3] + f * pts[c + 3];
+-                  data[4 * j + 1] = d * pts[a + 4] + u * pts[b + 4] + f * pts[c + 4];
+-                  data[4 * j + 2] = d * pts[a + 5] + u * pts[b + 5] + f * pts[c + 5];
+-                  data[4 * j + 3] = 255;
+-                }
+-              }
+-            }
+-          });
+-          ctx.putImageData(im, 0, 0);
+-        }
+-        return { setSize, render, dispose: () => {} };
+-      }
+-
+-      function addDirLight(c, i, x, y, z) {
+-        const l = new T.DirectionalLight(c, i);
+-        l.position.set(x, y, z);
+-        scene.add(l);
+-      }
+-
+-      // 优先使用与主站 AF1Craft3D 一致的标准 WebGLRenderer 初始化，失败时自动替换为全新 2D 画布软渲染
+-      try {
+-        renderer = new T.WebGLRenderer({ canvas, antialias: !AF1Graphics.light(), alpha: true, powerPreference: 'default' });
+-        renderer.setPixelRatio(AF1Graphics.ratio());
+-        renderer.outputEncoding = T.sRGBEncoding;
+-        renderer.toneMapping = T.ACESFilmicToneMapping;
+-        renderer.toneMappingExposure = 0.96;
+-        scene.add(new T.AmbientLight(0xffffff, 0.55));
+-        scene.add(new T.HemisphereLight(0xf4f8ff, 0xc8ced6, 0.65));
+-        addDirLight(0xfff7eb, 1.25, -5, 6, 4.5);
+-        addDirLight(0xdbeafe, 0.55, 4, 2.5, 3);
+-        addDirLight(0xf8fbff, 0.90, 1, 2.5, -5.5);
+-        isWebGL = true;
+-      } catch (err) {
+-        console.warn('[AF1Mall3D] WebGL 初始化失败，切换至 2D 软件渲染：', err);
+-        replaceWithFreshCanvas();
+-        renderer = createSoftwareRenderer(canvas);
+-      }
+-
+-      if (!renderer) {
+-        if (fallback) fallback.style.display = 'block';
+-        canvas.style.display = 'none';
+-        if (tools) tools.style.display = 'none';
+-        if (caption) caption.textContent = '当前环境仅支持静态预览 · 外形示意模型';
+-        return;
+-      }
+-
+-      function parseGlb(buf) {
+-        const n = new DataView(buf).getUint32(12, true);
+-        const g = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, n)));
+-        const off = 28 + n;
+-        const readAttr = (k) => {
+-          const a = g.accessors[k], v = g.bufferViews[a.bufferView];
+-          const F = { 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }[a.componentType];
+-          const comp = a.type === 'VEC3' ? 3 : 1;
+-          return new T.BufferAttribute(new F(buf, off + (v.byteOffset || 0), a.count * comp), comp);
+-        };
+-        const mats = g.materials.map((m) => {
+-          const p = m.pbrMetallicRoughness || {};
+-          const bc = p.baseColorFactor || [0.8, 0.8, 0.8, 1];
+-          const em = m.emissiveFactor || [0, 0, 0];
+-          return new T.MeshStandardMaterial({
+-            color: new T.Color(bc[0], bc[1], bc[2]),
+-            metalness: typeof p.metallicFactor === 'number' ? Math.min(0.65, p.metallicFactor) : 0.2,
+-            roughness: typeof p.roughnessFactor === 'number' ? Math.max(0.22, p.roughnessFactor) : 0.45,
+-            side: T.DoubleSide,
+-            emissive: new T.Color(em[0], em[1], em[2])
+-          });
+-        });
+-        const grp = new T.Group();
+-        rotors = [];
+-        for (const node of g.nodes) {
+-          const part = new T.Group();
+-          if (node.translation) part.position.fromArray(node.translation);
+-          part.name = node.name || '';
+-          if (node.extras && node.extras.axis) {
+-            rotors.push([part, V(node.extras.axis[0], node.extras.axis[1], node.extras.axis[2]), node.extras.dir || 1]);
+-          }
+-          for (const pr of g.meshes[node.mesh].primitives) {
+-            const geo = new T.BufferGeometry();
+-            geo.setAttribute('position', readAttr(pr.attributes.POSITION));
+-            geo.setAttribute('normal', readAttr(pr.attributes.NORMAL));
+-            geo.setIndex(readAttr(pr.indices));
+-            part.add(new T.Mesh(geo, mats[pr.material]));
+-          }
+-          grp.add(part);
+-        }
+-        const box = new T.Box3().setFromObject(grp);
+-        const mid = box.getCenter(V());
+-        grp.position.copy(mid).multiplyScalar(-1);
+-        let maxLen = 0.001;
+-        grp.traverse((c) => {
+-          if (c.isMesh) {
+-            const a = c.geometry.attributes.position;
+-            for (let j = 0; j < a.count; j += 2) {
+-              const p = V().fromBufferAttribute(a, j).add(c.parent.position).sub(mid);
+-              const l = p.length();
+-              if (l > maxLen) maxLen = l;
+-            }
+-          }
+-        });
+-        const s = 1 / maxLen;
+-        grp.position.multiplyScalar(s);
+-        grp.scale.setScalar(s);
+-        return grp;
+-      }
+-
+-      function syncButtons() {
+-        if (spinBtn) {
+-          spinBtn.classList.toggle('is-on', spin);
+-          spinBtn.setAttribute('aria-pressed', String(spin));
+-        }
+-        if (rotorBtn) {
+-          rotorBtn.classList.toggle('is-on', run);
+-          rotorBtn.setAttribute('aria-pressed', String(run));
+-        }
+-      }
+-
+-      function draw() {
+-        if (destroyed || !renderer || !ship) return;
+-        const w = Math.max(1, viewport.clientWidth || 800);
+-        const h = Math.max(1, viewport.clientHeight || 420);
+-        const ratio = w / h;
+-        const fill = Math.min(1.42, ratio * 0.84, 0.90 / (0.43 + 0.57 * Math.abs(Math.sin(pitch)))) * zoom;
+-        camera.top = 1;
+-        camera.bottom = -1;
+-        camera.left = -ratio;
+-        camera.right = ratio;
+-        camera.updateProjectionMatrix();
+-        rig.scale.setScalar(fill);
+-        rig.rotation.set(pitch, -ya, 0, 'XYZ');
+-        rig.position.set(2 * shiftX / h, -2 * shiftY / h + 0.04, 0);
+-        renderer.render(scene, camera);
+-        dirty = false;
+-      }
+-
+-      function applyScale(factor) {
+-        zoom = Math.max(0.55, Math.min(3.4, zoom * factor));
+-        dirty = true;
+-        draw();
+-      }
+-
+-      function resetView() {
+-        ya = defaultAngle[0];
+-        pitch = defaultAngle[1];
+-        zoom = 1;
+-        shiftX = 0;
+-        shiftY = 0;
+-        spin = false;
+-        run = false;
+-        for (const [r] of rotors) r.quaternion.identity();
+-        dirty = true;
+-        syncButtons();
+-        draw();
+-      }
+-
+-      function resize() {
+-        if (destroyed || !renderer) return;
+-        const w = Math.max(1, viewport.clientWidth || 800);
+-        const h = Math.max(1, viewport.clientHeight || 420);
+-        renderer.setSize(w, h, false);
+-        dirty = true;
+-        draw();
+-      }
+-
+-      function tick(t) {
+-        if (destroyed) return;
+-        rafId = requestAnimationFrame(tick);
+-        try {
+-          const elapsed = prevTime ? Math.min(0.05, Math.max(0, (t - prevTime) / 1000)) : 0.016;
+-          prevTime = t;
+-          if (spin) { ya += 0.305 * elapsed; dirty = true; }
+-          if (run && rotors.length) {
+-            for (const [r, a, d] of rotors) r.rotateOnAxis(a, d * elapsed * 4.6);
+-            dirty = true;
+-          }
+-          if (dirty) draw();
+-        } catch (err) {
+-          console.warn('[AF1Mall3D] 帧渲染异常：', err);
+-        }
+-      }
+-
+-      // 绑定 5 个控制按钮
+-      const onSpinClick = (e) => { e.preventDefault(); e.stopPropagation(); spin = !spin; dirty = true; syncButtons(); draw(); };
+-      const onRotorClick = (e) => { e.preventDefault(); e.stopPropagation(); run = !run; dirty = true; syncButtons(); draw(); };
+-      const onZoomInClick = (e) => { e.preventDefault(); e.stopPropagation(); applyScale(1.16); };
+-      const onZoomOutClick = (e) => { e.preventDefault(); e.stopPropagation(); applyScale(0.86); };
+-      const onResetClick = (e) => { e.preventDefault(); e.stopPropagation(); resetView(); };
+-      if (spinBtn) spinBtn.addEventListener('click', onSpinClick);
+-      if (rotorBtn) rotorBtn.addEventListener('click', onRotorClick);
+-      if (zoomInBtn) zoomInBtn.addEventListener('click', onZoomInClick);
+-      if (zoomOutBtn) zoomOutBtn.addEventListener('click', onZoomOutClick);
+-      if (resetBtn) resetBtn.addEventListener('click', onResetClick);
+-
+-      // 桌面端鼠标拖拽（使用 mousedown/window.mousemove，彻底避免触屏本上的 pointercancel 中断）
+-      let mouseDragging = false;
+-      let mousePanning = false;
+-      let lastMX = 0, lastMY = 0;
+-      const onMouseDown = (e) => {
+-        if (e.button !== 0 && e.button !== 2) return;
+-        e.preventDefault();
+-        mouseDragging = true;
+-        mousePanning = (e.button === 2 || e.shiftKey);
+-        lastMX = e.clientX;
+-        lastMY = e.clientY;
+-        if (spin) { spin = false; syncButtons(); }
+-      };
+-      const onMouseMove = (e) => {
+-        if (!mouseDragging) return;
+-        const dx = e.clientX - lastMX;
+-        const dy = e.clientY - lastMY;
+-        lastMX = e.clientX;
+-        lastMY = e.clientY;
+-        if (mousePanning || e.shiftKey) {
+-          shiftX += dx;
+-          shiftY += dy;
+-        } else {
+-          ya -= dx * 0.009;
+-          pitch = Math.max(-1.57, Math.min(1.57, pitch + dy * 0.009));
+-        }
+-        dirty = true;
+-        draw();
+-      };
+-      const onMouseUp = () => { mouseDragging = false; mousePanning = false; };
+-
+-      // 移动端单指触摸拖拽旋转（缩放统一仅通过工具栏加减键控制，滚轮完全保留给详情页整体滚动）
+-      let touchLastX = 0, touchLastY = 0;
+-      const onTouchStart = (e) => {
+-        if (e.touches.length !== 1) return;
+-        e.preventDefault();
+-        if (spin) { spin = false; syncButtons(); }
+-        touchLastX = e.touches[0].clientX;
+-        touchLastY = e.touches[0].clientY;
+-      };
+-      const onTouchMove = (e) => {
+-        if (e.touches.length !== 1) return;
+-        e.preventDefault();
+-        const dx = e.touches[0].clientX - touchLastX;
+-        const dy = e.touches[0].clientY - touchLastY;
+-        touchLastX = e.touches[0].clientX;
+-        touchLastY = e.touches[0].clientY;
+-        ya -= dx * 0.009;
+-        pitch = Math.max(-1.57, Math.min(1.57, pitch + dy * 0.009));
+-        dirty = true;
+-        draw();
+-      };
+-      const onTouchEnd = () => {};
+-      const onDblClick = () => { resetView(); };
+-      const onContextMenu = (e) => { e.preventDefault(); };
+-
+-      canvas.addEventListener('mousedown', onMouseDown);
+-      window.addEventListener('mousemove', onMouseMove);
+-      window.addEventListener('mouseup', onMouseUp);
+-      canvas.addEventListener('touchstart', onTouchStart, { passive: false });
+-      canvas.addEventListener('touchmove', onTouchMove, { passive: false });
+-      canvas.addEventListener('touchend', onTouchEnd);
+-      canvas.addEventListener('dblclick', onDblClick);
+-      canvas.addEventListener('contextmenu', onContextMenu);
+-
+-      let ro = null;
+-      if (typeof ResizeObserver !== 'undefined') {
+-        ro = new ResizeObserver(resize);
+-        ro.observe(viewport);
+-      }
+-      resize();
+-      rafId = requestAnimationFrame(tick);
+-
+-      // 异步加载 GLB 模型：http(s) 优先走 fetch 二进制，file:// 本地双击或 fetch 失败时自动回退到按需 <script> 加载
+-      const glbUrl = `./aircraft/models/${encodeURIComponent(productId)}.glb`;
+-      const glbJsUrl = `./aircraft/models-js/${encodeURIComponent(productId)}.js`;
+-      const decodeB64ToBuf = (b64) => {
+-        const bin = atob(b64);
+-        const bytes = new Uint8Array(bin.length);
+-        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+-        return bytes.buffer;
+-      };
+-      const loadViaScript = () => new Promise((resolve, reject) => {
+-        const store = window.__AF1_GLB_B64__;
+-        if (store && typeof store[productId] === 'string') {
+-          try {
+-            const buf = decodeB64ToBuf(store[productId]);
+-            delete store[productId];
+-            mall3DBufCache.set(productId, buf);
+-            resolve(buf);
+-            return;
+-          } catch (e) {
+-            reject(e);
+-            return;
+-          }
+-        }
+-        const script = document.createElement('script');
+-        script.src = glbJsUrl;
+-        script.async = true;
+-        script.onload = () => {
+-          script.remove();
+-          const loaded = window.__AF1_GLB_B64__ && window.__AF1_GLB_B64__[productId];
+-          if (typeof loaded !== 'string') {
+-            reject(new Error('模型脚本数据缺失'));
+-            return;
+-          }
+-          try {
+-            const buf = decodeB64ToBuf(loaded);
+-            delete window.__AF1_GLB_B64__[productId];
+-            mall3DBufCache.set(productId, buf);
+-            resolve(buf);
+-          } catch (e) {
+-            reject(e);
+-          }
+-        };
+-        script.onerror = () => {
+-          script.remove();
+-          reject(new Error('未找到本地模型文件（请确保完整解压 aircraft 文件夹）'));
+-        };
+-        (document.head || document.body || document.documentElement).appendChild(script);
+-      });
+-
+-      const isFileProto = typeof window !== 'undefined' && window.location && window.location.protocol === 'file:';
+-      const loadPromise = mall3DBufCache.has(productId)
+-        ? Promise.resolve(mall3DBufCache.get(productId))
+-        : isFileProto
+-          ? loadViaScript()
+-          : fetch(glbUrl).then((r) => {
+-              if (!r.ok) throw new Error(`HTTP ${r.status}`);
+-              return r.arrayBuffer();
+-            }).then((buf) => {
+-              mall3DBufCache.set(productId, buf);
+-              return buf;
+-            }).catch(() => loadViaScript());
+-
+-      loadPromise.then((buf) => {
+-        if (destroyed) return;
+-        ship = parseGlb(buf);
+-        rig.add(ship);
+-        if (fallback) fallback.style.display = 'none';
+-        canvas.style.display = 'block';
+-        resize();
+-        dirty = true;
+-        draw();
+-      }).catch((err) => {
+-        if (destroyed) return;
+-        console.warn('[AF1Mall3D] 模型加载失败：', glbUrl, err);
+-        if (fallback) fallback.style.display = 'block';
+-        canvas.style.display = 'none';
+-        if (tools) tools.style.display = 'none';
+-        if (caption) caption.textContent = `静态预览模式（3D 模型暂未加载：${err && err.message ? err.message : '网络或本地协议限制'}）`;
+-      });
+-
+-      activeMall3DCleanup = () => {
+-        destroyed = true;
+-        if (rafId) cancelAnimationFrame(rafId);
+-        if (ro) ro.disconnect();
+-        if (spinBtn) spinBtn.removeEventListener('click', onSpinClick);
+-        if (rotorBtn) rotorBtn.removeEventListener('click', onRotorClick);
+-        if (zoomInBtn) zoomInBtn.removeEventListener('click', onZoomInClick);
+-        if (zoomOutBtn) zoomOutBtn.removeEventListener('click', onZoomOutClick);
+-        if (resetBtn) resetBtn.removeEventListener('click', onResetClick);
+-        canvas.removeEventListener('mousedown', onMouseDown);
+-        window.removeEventListener('mousemove', onMouseMove);
+-        window.removeEventListener('mouseup', onMouseUp);
+-        canvas.removeEventListener('touchstart', onTouchStart);
+-        canvas.removeEventListener('touchmove', onTouchMove);
+-        canvas.removeEventListener('touchend', onTouchEnd);
+-        canvas.removeEventListener('dblclick', onDblClick);
+-        canvas.removeEventListener('contextmenu', onContextMenu);
+-        if (ship) {
+-          rig.remove(ship);
+-          const mats = new Set();
+-          ship.traverse((c) => {
+-            if (c.isMesh) {
+-              if (c.geometry) c.geometry.dispose();
+-              if (c.material) mats.add(c.material);
+-            }
+-          });
+-          mats.forEach((m) => m.dispose());
+-          ship = null;
+-        }
+-        if (renderer) {
+-          try { if (isWebGL && typeof renderer.dispose === 'function') renderer.dispose(); } catch (_) {}
+-          renderer = null;
+-        }
+-      };
++      const c=document.getElementById('mall3dCanvas');
++      if(c)activeMall3DCleanup=AF1Mall.mount(c,id,'detail');
+     }
+-
+     function openMallProductModal(productId, pkgIdx = 0, opts = {}) {
+@@ -6319,8 +5544,4 @@
+             <div id="mall3dViewport">
+-              <img
+-                id="mall3dFallback"
+-                src="./aircraft/previews/${encodeURIComponent(item.id)}.webp"
+-                alt="${item.name} 静态预览"
+-                onerror="this.onerror=null;this.src='${item.fallbackImage}';"
+-              />
++              <span class="af-model-note">载入三维模型…</span>
++              <button type="button" class="af1-load-model" data-quality disabled>载入中…</button>
+               <canvas id="mall3dCanvas" aria-label="${item.name} 交互式三维模型"></canvas>
+--- a/go.html
++++ b/go.html
+@@ -1,3 +1,3 @@
+ <!doctype html><html lang="zh-CN"><head>
+-  <meta name="af1-version" content="v186.9">
++  <meta name="af1-version" content="v186.13">
+ <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+--- a/guest-game.js
++++ b/guest-game.js
+@@ -656,3 +656,3 @@
+     coins: 12500,
+-    checkedInDate: '',
++    checkedInDate: '', checkDays: [],
+     claimedQuests: {},
+@@ -828,3 +828,3 @@
+       coins: state.coins,
+-      checkedInDate: state.checkedInDate,
++      checkedInDate: state.checkedInDate, checkDays: [...state.checkDays],
+       claimedQuests: state.claimedQuests,
+@@ -889,2 +889,3 @@
+       if (typeof data.checkedInDate === 'string') state.checkedInDate = data.checkedInDate;
++      state.checkDays=[...new Set([...(Array.isArray(data.checkDays)?data.checkDays:[]),state.checkedInDate].filter(AF1Days.valid))].sort().slice(-70);
+       if (data.claimedQuests) state.claimedQuests = data.claimedQuests;
+@@ -921,3 +922,3 @@
+     state.coins = 12500;
+-    state.checkedInDate = '';
++    state.checkedInDate = '';state.checkDays=[];
+     state.claimedQuests = {};
+@@ -3241,2 +3242,3 @@
+     const today = new Date().toISOString().slice(0, 10);
++    AF1Days.render({today,calendar:state.checkDays,signed:state.checkedInDate===today});
+     const ciBtn = $('af1GameDailyCheckIn');
+@@ -4835,3 +4837,3 @@
+       AudioFX.pitGun();
+-      state.checkedInDate = today;
++      state.checkedInDate = today;state.checkDays=[...new Set([...state.checkDays,today])].slice(-70);
+       state.coins += 1000;
+@@ -5330,3 +5332,3 @@
+           defaultZoom: 1.0,
+-          staticOnly: glUnavailable,
++          softwareOnly: glUnavailable,
+           syncStorage: false
+@@ -5403,3 +5405,3 @@
+         coins: state.coins,
+-        checkedInDate: state.checkedInDate,
++        checkedInDate: state.checkedInDate, checkDays: [...state.checkDays],
+         claimedQuests: state.claimedQuests,
+@@ -5428,3 +5430,3 @@
+       state.coins = snap.coins;
+-      state.checkedInDate = snap.checkedInDate;
++      state.checkedInDate = snap.checkedInDate;state.checkDays=snap.checkDays||[];
+       state.claimedQuests = snap.claimedQuests;
+--- a/guest-viewer.js
++++ b/guest-viewer.js
+@@ -40,3 +40,3 @@
+     [k,new Set([1,2,3,4,5].map(level=>k+level))]));
+-  const wholeCard = eq => 'full'+eq.body.slice(-1)+'.webp';
++  
+ 
+@@ -326,3 +326,3 @@
+       ? loadViaScript(id)
+-      : fetch(`${baseDir}${encodeURIComponent(id)}.glb`)
++      : fetch(`${baseDir}${encodeURIComponent(id)}.glb`,{signal:AbortSignal.timeout(20000)})
+           .then((res) => {
+@@ -536,4 +536,4 @@
+     fallback.className = 'ax07-fallback';
+-    fallback.innerHTML = `<img src="${CARD_BASE}full2.webp" alt="AX-07R 游隼 3D 模型预览" />`;
+-
++    fallback.setAttribute('role','status');
++    fallback.textContent='载入三维模型…';
+     const modeToggle = document.createElement('div');
+@@ -577,66 +577,9 @@
+ 
+-    // A non-WebGL browser can still inspect the actual equipped components.
+-    const staticViewer = () => {
+-      tools.remove();
+-      stage.classList.add('af1-static-view');
+-      let eq = normalizeEquipped(opts.equipped || readSavedEquipped());
+-      let liv = resolveLiveryId(opts.livery || readSavedLivery());
+-      let parts = false;
+-      const buttons = modeToggle.querySelectorAll('button');
+-      buttons[1].textContent = '零件';
+-      function paint() {
+-        const base = LIVERY_BASES[liv].cards;
+-        buttons.forEach((b,i) => {
+-          b.classList.toggle('is-on', Boolean(i) === parts);
+-          b.setAttribute('aria-pressed', String(Boolean(i) === parts));
+-        });
+-        fallback.classList.toggle('parts', parts);
+-        fallback.innerHTML = parts ? SLOT_KEYS.map((k,i) =>
+-          '<figure><img src="'+base+eq[k]+'.webp" alt=""><figcaption>'+
+-          ['机身','旋翼','电驱','电池','气动','尾推'][i]+'</figcaption></figure>').join('')
+-          : '<img alt="游隼整机涂装示意图" src="'+base+wholeCard(eq)+'">';
+-      }
+-      function updateLoadout(next,skin) {
+-        eq = normalizeEquipped(next);
+-        liv = resolveLiveryId(skin);
+-        paint();
+-      }
+-      function syncFromGame() {
+-        if (opts.syncStorage) {
+-          opts.equipped = readSavedEquipped(); opts.livery = readSavedLivery();
+-          updateLoadout(opts.equipped,opts.livery);
+-        }
+-      }
+-      buttons.forEach((b,i) => b.onclick = () => {parts=Boolean(i); paint();});
+-      paint();
+-      return {updateLoadout(next,skin){opts.equipped=next;opts.livery=skin;updateLoadout(next,skin);}, syncFromGame, setVisible(v){stage.hidden = !v;},
+-        pause(){}, resume:syncFromGame, resize(){}, dispose(){stage.remove();},
+-        setExploded(v){parts=!!v;paint();}, static:true};
+-    };
+-    if (opts.staticOnly || (AF1Graphics.lowData() && !opts.force3D)) {
+-      const poster = staticViewer();
+-      if (!opts.staticOnly) {
+-        const load = document.createElement('button');
+-        load.type = 'button';
+-        load.className = 'af1-load-model';
+-        load.textContent = '加载 3D';
+-        stage.classList.add('af1-save-data');
+-        stage.appendChild(load);
+-        load.onclick = () => {
+-          // Preserve the handle held by the portal when replacing the static stage.
+-          const live = mount(container, {...opts, force3D:true});
+-          if (live) Object.assign(poster,live,{static:!!live.static});
+-        };
+-      }
+-      return poster;
+-    }
+     const quality = AF1Graphics.adaptive();
+-    let renderer = null;
+-    try {
+-      renderer = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'default' });
+-    } catch (err) {
+-      console.warn('[AF1AX07Viewer] WebGL 不可用，降级为静态渲染图：', err);
+-      return staticViewer();
++    let renderer;
++    if(!opts.softwareOnly){
++      try{renderer=new T.WebGLRenderer({antialias:!AF1Graphics.light(),alpha:true,powerPreference:'default'})}catch{}
+     }
+-
++    if(!renderer)renderer=global.af1Software(document.createElement('canvas'));
++    if(!renderer){fallback.textContent='当前浏览器无法绘制三维模型';tools.hidden=modeToggle.hidden=true;return null}
+     renderer.setPixelRatio(quality.ratio());
+@@ -691,2 +634,3 @@
+     }
++    let recover;
+     renderer.domElement.addEventListener('webglcontextlost', e => {
+@@ -694,6 +638,23 @@
+       lost = true;
++      fallback.textContent='正在恢复三维模型…';
+       showPreview(true);
++      detailButton.hidden=true;
++      clearTimeout(recover);
++      recover=setTimeout(()=>{
++        if(disposed||!lost)return;
++        const other=global.af1Software(document.createElement('canvas'));
++        if(!other){fallback.textContent='浏览器无法恢复三维模型';return}
++        const old=renderer;
++        old.domElement.removeEventListener('pointerdown',onDown);
++        old.domElement.replaceWith(other.domElement);old.dispose();
++        renderer=other;lost=false;
++        renderer.domElement.addEventListener('pointerdown',onDown);
++        wantDetail=false;hdMode=false;exploded=false;
++        resize();syncUI();showPreview(!loaded);
++        detailButton.hidden=!loaded;
++        loadAssembly(currentEquipped,currentLivery);
++      },1500);
+     });
+     renderer.domElement.addEventListener('webglcontextrestored', () => {
+-      lost = false;
++      if(disposed||renderer.software)return;clearTimeout(recover);lost=false;detailButton.hidden=!loaded;
+       showPreview(!loaded);
+@@ -704,3 +665,3 @@
+     let lastTime = performance.now();
+-    let loadSeq = 0, usingPreview = false, wantDetail = false, pending = '', displayed = '';
++    let loadSeq = 0, usingPreview = false, wantDetail = !(renderer.software || AF1Graphics.light() || AF1Graphics.lowData()), pending = '', displayed = '';
+     const detailButton = document.createElement('button');
+@@ -708,7 +669,12 @@
+     detailButton.className = 'af1-load-model';
+-    detailButton.textContent = '高清模型';
++    detailButton.textContent = '载入中…';
+     detailButton.hidden = true;
+     stage.appendChild(detailButton);
+-    detailButton.onclick = () => { wantDetail = true; loadAssembly(currentEquipped,currentLivery); };
+-
++    detailButton.onclick = () => {
++      if(loaded){
++        wantDetail=usingPreview;
++        if(!wantDetail){exploded=false;hdMode=false;syncUI()}
++      }
++      loadAssembly(currentEquipped,currentLivery);
++    };
+     let currentEquipped = normalizeEquipped(opts.equipped || readSavedEquipped());
+@@ -740,3 +706,5 @@
+     function updateCamera() {
+-      const dist = (exploded && !usingPreview ? 12.6 : 9.2) / zoom;
++      // Fit the horizontal rotor span in tall/narrow hangar panes.
++      const fit=Math.max(1,1.18/camera.aspect);
++      const dist=(exploded && !usingPreview ? 12.6 : 9.2)*fit/zoom;
+       const clampedPitch = Math.max(-0.22, Math.min(1.22, pitch));
+@@ -763,7 +731,6 @@
+ 
+-    async function loadAssembly(eq, liveryId) {
++    async function loadAssembly(eq, liveryId, retry=true) {
+       const norm = normalizeEquipped(eq);
+       const liv = resolveLiveryId(liveryId || currentLivery);
+-      const simple = (AF1Graphics.light() || AF1Graphics.lowData()) && !hdMode &&
+-        global.AX07Flight?.previewNear && !wantDetail && !exploded && location.protocol !== 'file:';
++      const simple = !!global.AX07Flight?.previewNear && !hdMode && !wantDetail && !exploded;
+       const ids = SLOT_KEYS.map(k => norm[k]);
+@@ -773,8 +740,9 @@
+       pending = key;
+-      const oldPreview = loaded && usingPreview && displayed === [liv,'near',...ids].join('/');
+-      detailButton.hidden = simple;
++      // Only keep a previous frame when it represents the same six parts and skin.
++      const unchanged = loaded && displayed === [liv,usingPreview?'near':'full',...ids].join('/');
++      detailButton.hidden = !unchanged;
+       detailButton.disabled = true;
+       detailButton.textContent = '载入中…';
+-      fallback.querySelector('img').src = LIVERY_BASES[liv].cards+wholeCard(norm);
+-      if (!oldPreview && loaded) { loaded=false; showPreview(true); }
++      fallback.textContent='载入三维模型…';
++      if(!unchanged){loaded=false;delete stage.dataset.assembly;showPreview(true)}
+       const next = new T.Group(), offsets = [], spins = [];
+@@ -810,4 +778,6 @@
+         displayed = key;
+-        detailButton.hidden = !simple;
+-        detailButton.textContent = '高清模型';
++        stage.dataset.assembly=key;
++        detailButton.hidden=false;
++        detailButton.textContent=simple?'简化模型':'精细模型';
++        detailButton.setAttribute('aria-label',detailButton.textContent+'，切换到'+(simple?'精细':'简化')+'模型');
+         applyExplodeOffsets(explodeProgress);
+@@ -818,9 +788,17 @@
+         if (seq !== loadSeq || disposed) return;
+-        console.warn('[AF1] 模型载入失败，保留预览',err);
+-        pending = '';
+-        if (simple) { wantDetail = true; return loadAssembly(norm,liv); }
+-        if (!oldPreview) { loaded=false; displayed=''; showPreview(true); }
+-        exploded=false;syncUI();
++        pending='';
++        exploded=false;
++        if(!unchanged && retry && global.AX07Flight?.previewNear){
++          wantDetail=simple;hdMode=false;
++          return loadAssembly(norm,liv,false);
++        }
++        if(!unchanged){
++          loaded=false;displayed='';delete stage.dataset.assembly;
++          fallback.textContent='模型暂时无法加载';showPreview(true);
++        }
++        wantDetail=unchanged?!usingPreview:!simple;
++        syncUI();
+         detailButton.hidden=false;
+         detailButton.textContent='重试加载';
++        detailButton.setAttribute('aria-label','重试加载');
+       } finally {
+@@ -962,4 +940,4 @@
+       if (lost || !loaded || !onScreen || document.hidden) return;
+-      if (!hdMode && AF1Graphics.light() && now-lastTime < 32) return;
+-      if (quality.sample(now,hdMode)) resize();
++      if (renderer.software ? now-lastTime < (usingPreview?55:95) : !hdMode && AF1Graphics.light() && now-lastTime < 32) return;
++      if (!renderer.software && quality.sample(now,hdMode)) resize();
+       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+@@ -1075,3 +1053,3 @@
+       dispose() {
+-        activeInstances.delete(api);
++        activeInstances.delete(api);clearTimeout(recover);
+         disposed = true;
+--- a/index.html
++++ b/index.html
+@@ -3,3 +3,3 @@
+ <head><link rel="canonical" href="https://aeroflevon.com/">
+-  <meta name="af1-version" content="v186.9">
++  <meta name="af1-version" content="v186.13">
+   <meta charset="UTF-8" />
+@@ -1216,12 +1216,2 @@
+     }
+-    #mall3dFallback {
+-      position: absolute;
+-      inset: 0;
+-      z-index: 1;
+-      width: 100%;
+-      height: 100%;
+-      object-fit: contain;
+-      padding: 20px 20px 76px;
+-      pointer-events: none;
+-    }
+     #mall3dTools {
+@@ -1925,5 +1915,4 @@
+             <div class="flex items-center justify-between">
+-              <span class="text-xs font-extrabold text-[#1D1D1F]">每日签到</span>
+               <a href="/login" style="display:block;font-size:11px;line-height:1.5;text-decoration:underline">本机体验 · 进度不转入云端</a><button id="af1GameDailyCheckIn" type="button" class="arcade-btn arcade-btn-yellow px-3 py-1 text-[11px]">每日签到</button>
+-            </div>
++            </div><div id="afCalendar" aria-label="签到日历"></div>
+           </div>
+@@ -4945,11 +4934,3 @@
+                       <div data-compare-3d-viewport="${s.slotIdx}" class="relative h-44 sm:h-52 w-full rounded-xl overflow-hidden bg-gradient-to-b from-[#FFFFFF] to-[#F8FAFC] flex items-center justify-center select-none">
+-                        <img
+-                          data-compare-3d-fallback="${s.slotIdx}"
+-                          loading="lazy"
+-                          decoding="async"
+-                          src="./aircraft/previews/${encodeURIComponent(s.p.id)}.webp"
+-                          alt="${escapeHtml(s.p.name)}"
+-                          onerror="this.onerror=null;this.src='${s.p.fallbackImage}';"
+-                          class="w-full h-full object-contain p-3 pointer-events-none"
+-                        />
++                        <span class="af-model-note">载入三维模型…</span>
+                         <canvas
+@@ -4958,3 +4939,3 @@
+                           aria-label="${escapeHtml(s.p.name)} 3D 动态展示（拖拽旋转）"
+-                          class="hidden absolute inset-0 w-full h-full block cursor-grab active:cursor-grabbing touch-none"
++                          class="absolute inset-0 w-full h-full block cursor-grab active:cursor-grabbing touch-none"
+                         ></canvas>
+@@ -5371,2 +5352,3 @@
+       if (!grid || !emptyBox) return;
++      window.AF1Mall?.clear();
+ 
+@@ -5383,10 +5365,5 @@
+             <div>
+-              <!-- 产品高清图预览区 -->
+               <div class="relative h-52 bg-[#FBFBFD] border-b border-black/[0.06] flex items-center justify-center overflow-hidden p-4">
+-                <img
+-                  src="${item.image}"
+-                  alt="${item.name}"
+-                  onerror="this.onerror=null;this.src='${item.fallbackImage}';"
+-                  class="w-full h-full object-contain transition-transform duration-300 hover:scale-105"
+-                />
++                <span class="af-model-note">载入三维模型…</span>
++                <canvas class="af-card-canvas" data-af-model="${escapeHtml(item.id)}" aria-label="${escapeHtml(item.name)} 动态模型"></canvas>
+                 <button
+@@ -5440,2 +5417,5 @@
+       }).join('');
++      if(window.AF1Mall && window.THREE)AF1Mall.grid(grid);
++      else document.addEventListener('DOMContentLoaded',()=>AF1Mall.grid(grid),{once:true});
++
+     }
+@@ -5445,780 +5425,25 @@
+     let activeMall3DCleanup = null;
+-    const mall3DBufCache = new Map();
+-
+-    function destroyMall3DViewer() {
+-      if (typeof activeMall3DCleanup === 'function') {
+-        try { activeMall3DCleanup(); } catch (_) {}
+-        activeMall3DCleanup = null;
+-      }
++    let compareCleanup=[];
++    function destroyMall3DViewer(){
++      activeMall3DCleanup?.();activeMall3DCleanup=null;
+     }
+-
+-    let activeCompare3DCleanups = [];
+-    let compare3DModalObserver = null;
+-
+-    function destroyCompare3DViewers() {
+-      while (activeCompare3DCleanups.length) {
+-        const fn = activeCompare3DCleanups.pop();
+-        try { fn(); } catch (_) {}
+-      }
+-      if (compare3DModalObserver) {
+-        try { compare3DModalObserver.disconnect(); } catch (_) {}
+-        compare3DModalObserver = null;
+-      }
++    function destroyCompare3DViewers(){
++      compareCleanup.splice(0).forEach(fn=>fn());
+     }
+-
+-    function mountCompare3DViewers() {
++    function mountCompare3DViewers(){
+       destroyCompare3DViewers();
+-      const modal = document.getElementById('mallCompareModal');
+-      const T = window.THREE;
+-      if (!modal || !T) return;
+-
+-      // 弹窗任意方式关闭时自动释放 WebGL 上下文与动画帧
+-      if (typeof MutationObserver !== 'undefined') {
+-        compare3DModalObserver = new MutationObserver(() => {
+-          if (modal.classList.contains('hidden')) {
+-            destroyCompare3DViewers();
+-          }
+-        });
+-        compare3DModalObserver.observe(modal, { attributes: true, attributeFilter: ['class'] });
++      const modal=document.getElementById('mallCompareModal');
++      if(!modal)return;
++      const observer=new MutationObserver(()=>{if(modal.classList.contains('hidden'))destroyCompare3DViewers()});
++      observer.observe(modal,{attributes:true,attributeFilter:['class']});
++      compareCleanup.push(()=>observer.disconnect());
++      for(const c of modal.querySelectorAll('canvas[data-compare-3d-canvas]')){
++        compareCleanup.push(AF1Mall.mount(c,c.dataset.productId,'compare'));
+       }
+-
+-      const canvases = modal.querySelectorAll('canvas[data-compare-3d-canvas]');
+-      canvases.forEach((canvas) => {
+-        const slotIdx = canvas.getAttribute('data-compare-3d-canvas');
+-        const productId = canvas.getAttribute('data-product-id');
+-        const viewport = modal.querySelector(`[data-compare-3d-viewport="${slotIdx}"]`);
+-        const fallback = modal.querySelector(`[data-compare-3d-fallback="${slotIdx}"]`);
+-        if (!viewport || !productId) return;
+-
+-        let destroyed = false;
+-        let rafId = 0;
+-        let renderer = null;
+-        let ship = null;
+-        const V = (x, y, z) => new T.Vector3(x || 0, y || 0, z || 0);
+-        const scene = new T.Scene();
+-        const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.01, 100);
+-        const rig = new T.Group();
+-        scene.add(rig);
+-        camera.position.z = 10;
+-
+-        try {
+-          renderer = new T.WebGLRenderer({ canvas, antialias: !AF1Graphics.light(), alpha: true, powerPreference: 'default' });
+-          renderer.setPixelRatio(AF1Graphics.ratio());
+-          renderer.outputEncoding = T.sRGBEncoding;
+-          renderer.toneMapping = T.ACESFilmicToneMapping;
+-          renderer.toneMappingExposure = 0.96;
+-          scene.add(new T.AmbientLight(0xffffff, 0.55));
+-          scene.add(new T.HemisphereLight(0xf4f8ff, 0xc8ced6, 0.65));
+-          const addDir = (hex, intensity, x, y, z) => {
+-            const l = new T.DirectionalLight(hex, intensity);
+-            l.position.set(x, y, z);
+-            scene.add(l);
+-          };
+-          addDir(0xfff7eb, 1.25, -5, 6, 4.5);
+-          addDir(0xdbeafe, 0.55, 4, 2.5, 3);
+-          addDir(0xf8fbff, 0.90, 1, 2.5, -5.5);
+-        } catch (_) {
+-          return;
+-        }
+-
+-        const defaultAngle = getMall3DDefaultAngle(productId);
+-        let ya = defaultAngle[0];
+-        let pitch = defaultAngle[1];
+-        let dragging = false;
+-        let lastX = 0;
+-        let lastY = 0;
+-        let prevTime = 0;
+-
+-        function parseCompareGlb(buf) {
+-          const n = new DataView(buf).getUint32(12, true);
+-          const g = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, n)));
+-          const off = 28 + n;
+-          const readAttr = (k) => {
+-            const a = g.accessors[k], v = g.bufferViews[a.bufferView];
+-            const F = { 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }[a.componentType];
+-            const comp = a.type === 'VEC3' ? 3 : 1;
+-            return new T.BufferAttribute(new F(buf, off + (v.byteOffset || 0), a.count * comp), comp);
+-          };
+-          const mats = (g.materials || []).map((m) => {
+-            const p = m.pbrMetallicRoughness || {};
+-            const bc = p.baseColorFactor || [0.8, 0.8, 0.8, 1];
+-            const em = m.emissiveFactor || [0, 0, 0];
+-            return new T.MeshStandardMaterial({
+-              color: new T.Color(bc[0], bc[1], bc[2]),
+-              metalness: typeof p.metallicFactor === 'number' ? Math.min(0.65, p.metallicFactor) : 0.2,
+-              roughness: typeof p.roughnessFactor === 'number' ? Math.max(0.22, p.roughnessFactor) : 0.45,
+-              side: T.DoubleSide,
+-              emissive: new T.Color(em[0], em[1], em[2])
+-            });
+-          });
+-          const grp = new T.Group();
+-          for (const node of (g.nodes || [])) {
+-            if (typeof node.mesh !== 'number') continue;
+-            const part = new T.Group();
+-            if (node.translation) part.position.fromArray(node.translation);
+-            for (const pr of g.meshes[node.mesh].primitives) {
+-              const geo = new T.BufferGeometry();
+-              geo.setAttribute('position', readAttr(pr.attributes.POSITION));
+-              if (pr.attributes.NORMAL !== undefined) geo.setAttribute('normal', readAttr(pr.attributes.NORMAL));
+-              if (pr.indices !== undefined) geo.setIndex(readAttr(pr.indices));
+-              part.add(new T.Mesh(geo, mats[pr.material] || mats[0]));
+-            }
+-            grp.add(part);
+-          }
+-          const box = new T.Box3().setFromObject(grp);
+-          const mid = box.getCenter(V());
+-          grp.position.copy(mid).multiplyScalar(-1);
+-          let maxLen = 0.001;
+-          grp.traverse((c) => {
+-            if (c.isMesh) {
+-              const a = c.geometry.attributes.position;
+-              for (let j = 0; j < a.count; j += 2) {
+-                const p = V().fromBufferAttribute(a, j).add(c.parent.position).sub(mid);
+-                const l = p.length();
+-                if (l > maxLen) maxLen = l;
+-              }
+-            }
+-          });
+-          const s = 1 / maxLen;
+-          grp.position.multiplyScalar(s);
+-          grp.scale.setScalar(s);
+-          return grp;
+-        }
+-
+-        function resize() {
+-          if (destroyed || !renderer) return;
+-          const w = Math.max(1, viewport.clientWidth || 320);
+-          const h = Math.max(1, viewport.clientHeight || 200);
+-          renderer.setSize(w, h, false);
+-        }
+-
+-        function draw() {
+-          if (destroyed || !renderer || !ship) return;
+-          const w = Math.max(1, viewport.clientWidth || 320);
+-          const h = Math.max(1, viewport.clientHeight || 200);
+-          const ratio = w / h;
+-          const fill = Math.min(1.42, ratio * 0.86, 0.92 / (0.43 + 0.57 * Math.abs(Math.sin(pitch))));
+-          camera.top = 1;
+-          camera.bottom = -1;
+-          camera.left = -ratio;
+-          camera.right = ratio;
+-          camera.updateProjectionMatrix();
+-          rig.scale.setScalar(fill);
+-          rig.rotation.set(pitch, -ya, 0, 'XYZ');
+-          rig.position.set(0, 0.02, 0);
+-          renderer.render(scene, camera);
+-        }
+-
+-        function tick(now) {
+-          if (destroyed) return;
+-          rafId = requestAnimationFrame(tick);
+-          const dt = prevTime ? Math.min(0.05, (now - prevTime) / 1000) : 0;
+-          prevTime = now;
+-          if (ship) {
+-            if (!dragging) ya += dt * 0.28;
+-            draw();
+-          }
+-        }
+-
+-        const onMouseDown = (e) => {
+-          if (e.button !== 0) return;
+-          dragging = true;
+-          lastX = e.clientX;
+-          lastY = e.clientY;
+-        };
+-        const onMouseMove = (e) => {
+-          if (!dragging) return;
+-          ya -= (e.clientX - lastX) * 0.01;
+-          pitch = Math.max(-1.25, Math.min(1.35, pitch + (e.clientY - lastY) * 0.008));
+-          lastX = e.clientX;
+-          lastY = e.clientY;
+-        };
+-        const onMouseUp = () => { dragging = false; };
+-        const onTouchStart = (e) => {
+-          if (e.touches.length !== 1) return;
+-          dragging = true;
+-          lastX = e.touches[0].clientX;
+-          lastY = e.touches[0].clientY;
+-        };
+-        const onTouchMove = (e) => {
+-          if (!dragging || e.touches.length !== 1) return;
+-          e.preventDefault();
+-          ya -= (e.touches[0].clientX - lastX) * 0.01;
+-          pitch = Math.max(-1.25, Math.min(1.35, pitch + (e.touches[0].clientY - lastY) * 0.008));
+-          lastX = e.touches[0].clientX;
+-          lastY = e.touches[0].clientY;
+-        };
+-        const onTouchEnd = () => { dragging = false; };
+-
+-        canvas.addEventListener('mousedown', onMouseDown);
+-        window.addEventListener('mousemove', onMouseMove);
+-        window.addEventListener('mouseup', onMouseUp);
+-        canvas.addEventListener('touchstart', onTouchStart, { passive: true });
+-        canvas.addEventListener('touchmove', onTouchMove, { passive: false });
+-        canvas.addEventListener('touchend', onTouchEnd);
+-
+-        const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => resize()) : null;
+-        if (ro) ro.observe(viewport);
+-        resize();
+-        rafId = requestAnimationFrame(tick);
+-
+-        const glbUrl = `./aircraft/models/${encodeURIComponent(productId)}.glb`;
+-        const loadPromise = mall3DBufCache.has(productId)
+-          ? Promise.resolve(mall3DBufCache.get(productId))
+-          : fetch(glbUrl).then((r) => {
+-              if (!r.ok) throw new Error(`HTTP ${r.status}`);
+-              return r.arrayBuffer();
+-            }).then((buf) => {
+-              mall3DBufCache.set(productId, buf);
+-              return buf;
+-            });
+-
+-        loadPromise.then((buf) => {
+-          if (destroyed) return;
+-          ship = parseCompareGlb(buf);
+-          rig.add(ship);
+-          if (fallback) fallback.classList.add('hidden');
+-          canvas.classList.remove('hidden');
+-          resize();
+-          draw();
+-        }).catch(() => {
+-          // 保持静态预览图兜底
+-        });
+-
+-        activeCompare3DCleanups.push(() => {
+-          destroyed = true;
+-          if (rafId) cancelAnimationFrame(rafId);
+-          if (ro) ro.disconnect();
+-          canvas.removeEventListener('mousedown', onMouseDown);
+-          window.removeEventListener('mousemove', onMouseMove);
+-          window.removeEventListener('mouseup', onMouseUp);
+-          canvas.removeEventListener('touchstart', onTouchStart);
+-          canvas.removeEventListener('touchmove', onTouchMove);
+-          canvas.removeEventListener('touchend', onTouchEnd);
+-          if (ship) {
+-            rig.remove(ship);
+-            const mats = new Set();
+-            ship.traverse((c) => {
+-              if (c.isMesh) {
+-                if (c.geometry) c.geometry.dispose();
+-                if (c.material) mats.add(c.material);
+-              }
+-            });
+-            mats.forEach((m) => m.dispose());
+-          }
+-          if (renderer && typeof renderer.dispose === 'function') {
+-            renderer.dispose();
+-          }
+-        });
+-      });
+     }
+-
+-    function getMall3DDefaultAngle(productId) {
+-      if (productId === 'xpeng-land-aircraft-carrier') return [-0.55, 0.35];
+-      if (productId === 'ehang-eh216-s') return [0.71, 0.35];
+-      if (productId === 'dji-dock-4') return [0.51, 0.463];
+-      if (productId === 'dji-avata-2') return [0.486, 0.535];
+-      if (['xag-p200-2026', 'dji-matrice-350-rtk', 'dji-agras-t60', 'xag-p150-pro'].includes(productId)) return [0.60, 0.305];
+-      if (['autoflight-v5000-tianjilong', 'xpeng-a868', 'jouav-cw-15', 'autoflight-prosperity', 'aerofugia-ae200'].includes(productId)) return [0.583, 0.38];
+-      return [0.57, 0.357];
+-    }
+-
+-    function mountMall3DViewer(productId) {
++    function mountMall3DViewer(id){
+       destroyMall3DViewer();
+-      const viewport = document.getElementById('mall3dViewport');
+-      let canvas = document.getElementById('mall3dCanvas');
+-      const fallback = document.getElementById('mall3dFallback');
+-      const caption = document.getElementById('mall3dCaption');
+-      const spinBtn = document.getElementById('mall3dSpinBtn');
+-      const rotorBtn = document.getElementById('mall3dRotorBtn');
+-      const zoomOutBtn = document.getElementById('mall3dZoomOutBtn');
+-      const zoomInBtn = document.getElementById('mall3dZoomInBtn');
+-      const resetBtn = document.getElementById('mall3dResetBtn');
+-      const tools = document.getElementById('mall3dTools');
+-      const T = window.THREE;
+-      if (!viewport || !canvas || !T) {
+-        if (fallback) fallback.style.display = 'block';
+-        if (canvas) canvas.style.display = 'none';
+-        if (tools) tools.style.display = 'none';
+-        if (caption) caption.textContent = '静态预览模式 · 外形示意模型';
+-        return;
+-      }
+-
+-      let destroyed = false;
+-      let rafId = 0;
+-      let renderer = null;
+-      let isWebGL = false;
+-      let ship = null;
+-      let rotors = [];
+-      const V = (x, y, z) => new T.Vector3(x || 0, y || 0, z || 0);
+-      const scene = new T.Scene();
+-      const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.01, 100);
+-      const rig = new T.Group();
+-      scene.add(rig);
+-      camera.position.z = 10;
+-
+-      const defaultAngle = getMall3DDefaultAngle(productId);
+-      let ya = defaultAngle[0];
+-      let pitch = defaultAngle[1];
+-      let zoom = 1;
+-      let shiftX = 0;
+-      let shiftY = 0;
+-      let spin = false;
+-      let run = false;
+-      let dirty = true;
+-      let prevTime = 0;
+-
+-      function replaceWithFreshCanvas() {
+-        const fresh = document.createElement('canvas');
+-        fresh.id = 'mall3dCanvas';
+-        fresh.setAttribute('aria-label', canvas.getAttribute('aria-label') || '交互式三维模型');
+-        if (canvas.parentNode) canvas.parentNode.replaceChild(fresh, canvas);
+-        canvas = fresh;
+-        return canvas;
+-      }
+-
+-      function createSoftwareRenderer(targetCanvas) {
+-        const ctx = targetCanvas.getContext('2d');
+-        if (!ctx) return null;
+-        let w = 1, h = 1, im = null, zbuf = null;
+-        function setSize(x, y) {
+-          const q = Math.min(1.1, 840 / Math.max(1, x), 540 / Math.max(1, y));
+-          targetCanvas.width = w = Math.max(1, Math.round(x * q));
+-          targetCanvas.height = h = Math.max(1, Math.round(y * q));
+-          im = ctx.createImageData(w, h);
+-          zbuf = new Float32Array(w * h);
+-        }
+-        function render(sc, cam) {
+-          if (!im || !zbuf) return;
+-          const data = im.data;
+-          data.fill(0);
+-          zbuf.fill(-Infinity);
+-          sc.updateMatrixWorld(true);
+-          const v = V(), n = V();
+-          sc.traverse((obj) => {
+-            if (!obj.isMesh) return;
+-            const g = obj.geometry, m = obj.material;
+-            if (!g || !g.index || !g.attributes.position || !g.attributes.normal) return;
+-            const idx = g.index.array, P = g.attributes.position, N = g.attributes.normal;
+-            const mat = obj.matrixWorld;
+-            const normal = new T.Matrix3().getNormalMatrix(mat);
+-            const cr = m.color.r, cg = m.color.g, cb = m.color.b;
+-            const gloss = Math.pow(1 - (m.roughness || 0.5), 3);
+-            const pts = g.userData.points || (g.userData.points = new Float32Array(P.count * 6));
+-            for (let j = 0; j < P.count; j++) {
+-              v.fromBufferAttribute(P, j).applyMatrix4(mat);
+-              n.fromBufferAttribute(N, j).applyNormalMatrix(normal);
+-              const k = j * 6;
+-              pts[k] = (v.x / cam.right + 1) * w * 0.5;
+-              pts[k + 1] = (1 - v.y) * h * 0.5;
+-              pts[k + 2] = v.z;
+-              const diff = 0.38 + 0.13 * n.y + 0.57 * Math.max(0, -n.x * 0.64 + n.y * 0.63 + n.z * 0.456) + 0.25 * Math.max(0, 0.7 * n.x + 0.56 * n.y + 0.44 * n.z);
+-              const refl = gloss * (0.48 * Math.pow(Math.max(0, n.y * 0.405 - n.x * 0.386 + n.z * 0.829), 26) + 0.24 * Math.pow(1 - Math.abs(n.z), 3));
+-              pts[k + 3] = Math.min(255, 245 * Math.sqrt(Math.max(0, diff * cr + refl)));
+-              pts[k + 4] = Math.min(255, 246 * Math.sqrt(Math.max(0, diff * cg + refl * 1.06)));
+-              pts[k + 5] = Math.min(255, 249 * Math.sqrt(Math.max(0, diff * cb + refl * 1.16)));
+-            }
+-            for (let t = 0; t < idx.length; t += 3) {
+-              const a = idx[t] * 6, b = idx[t + 1] * 6, c = idx[t + 2] * 6;
+-              const x = pts[a], y = pts[a + 1];
+-              let ux = pts[b] - x, uy = pts[b + 1] - y, vx = pts[c] - x, vy = pts[c + 1] - y;
+-              const det = ux * vy - uy * vx;
+-              if (Math.abs(det) < 0.0001) continue;
+-              const l = Math.max(0, Math.ceil(x + Math.min(0, ux, vx)));
+-              const r = Math.min(w - 1, Math.floor(x + Math.max(0, ux, vx)));
+-              const top = Math.max(0, Math.ceil(y + Math.min(0, uy, vy)));
+-              const bot = Math.min(h - 1, Math.floor(y + Math.max(0, uy, vy)));
+-              ux /= det; uy /= det; vx /= det; vy /= det;
+-              for (let iy = top; iy <= bot; iy++) {
+-                for (let ix = l; ix <= r; ix++) {
+-                  const u = (ix - x) * vy - (iy - y) * vx;
+-                  const f = (iy - y) * ux - (ix - x) * uy;
+-                  const d = 1 - f - u;
+-                  if (u < -0.00001 || f < -0.00001 || d < -0.00001) continue;
+-                  const z = pts[a + 2] * d + pts[b + 2] * u + pts[c + 2] * f;
+-                  const j = iy * w + ix;
+-                  if (z <= zbuf[j]) continue;
+-                  zbuf[j] = z;
+-                  data[4 * j] = d * pts[a + 3] + u * pts[b + 3] + f * pts[c + 3];
+-                  data[4 * j + 1] = d * pts[a + 4] + u * pts[b + 4] + f * pts[c + 4];
+-                  data[4 * j + 2] = d * pts[a + 5] + u * pts[b + 5] + f * pts[c + 5];
+-                  data[4 * j + 3] = 255;
+-                }
+-              }
+-            }
+-          });
+-          ctx.putImageData(im, 0, 0);
+-        }
+-        return { setSize, render, dispose: () => {} };
+-      }
+-
+-      function addDirLight(c, i, x, y, z) {
+-        const l = new T.DirectionalLight(c, i);
+-        l.position.set(x, y, z);
+-        scene.add(l);
+-      }
+-
+-      // 优先使用与主站 AF1Craft3D 一致的标准 WebGLRenderer 初始化，失败时自动替换为全新 2D 画布软渲染
+-      try {
+-        renderer = new T.WebGLRenderer({ canvas, antialias: !AF1Graphics.light(), alpha: true, powerPreference: 'default' });
+-        renderer.setPixelRatio(AF1Graphics.ratio());
+-        renderer.outputEncoding = T.sRGBEncoding;
+-        renderer.toneMapping = T.ACESFilmicToneMapping;
+-        renderer.toneMappingExposure = 0.96;
+-        scene.add(new T.AmbientLight(0xffffff, 0.55));
+-        scene.add(new T.HemisphereLight(0xf4f8ff, 0xc8ced6, 0.65));
+-        addDirLight(0xfff7eb, 1.25, -5, 6, 4.5);
+-        addDirLight(0xdbeafe, 0.55, 4, 2.5, 3);
+-        addDirLight(0xf8fbff, 0.90, 1, 2.5, -5.5);
+-        isWebGL = true;
+-      } catch (err) {
+-        console.warn('[AF1Mall3D] WebGL 初始化失败，切换至 2D 软件渲染：', err);
+-        replaceWithFreshCanvas();
+-        renderer = createSoftwareRenderer(canvas);
+-      }
+-
+-      if (!renderer) {
+-        if (fallback) fallback.style.display = 'block';
+-        canvas.style.display = 'none';
+-        if (tools) tools.style.display = 'none';
+-        if (caption) caption.textContent = '当前环境仅支持静态预览 · 外形示意模型';
+-        return;
+-      }
+-
+-      function parseGlb(buf) {
+-        const n = new DataView(buf).getUint32(12, true);
+-        const g = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, n)));
+-        const off = 28 + n;
+-        const readAttr = (k) => {
+-          const a = g.accessors[k], v = g.bufferViews[a.bufferView];
+-          const F = { 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }[a.componentType];
+-          const comp = a.type === 'VEC3' ? 3 : 1;
+-          return new T.BufferAttribute(new F(buf, off + (v.byteOffset || 0), a.count * comp), comp);
+-        };
+-        const mats = g.materials.map((m) => {
+-          const p = m.pbrMetallicRoughness || {};
+-          const bc = p.baseColorFactor || [0.8, 0.8, 0.8, 1];
+-          const em = m.emissiveFactor || [0, 0, 0];
+-          return new T.MeshStandardMaterial({
+-            color: new T.Color(bc[0], bc[1], bc[2]),
+-            metalness: typeof p.metallicFactor === 'number' ? Math.min(0.65, p.metallicFactor) : 0.2,
+-            roughness: typeof p.roughnessFactor === 'number' ? Math.max(0.22, p.roughnessFactor) : 0.45,
+-            side: T.DoubleSide,
+-            emissive: new T.Color(em[0], em[1], em[2])
+-          });
+-        });
+-        const grp = new T.Group();
+-        rotors = [];
+-        for (const node of g.nodes) {
+-          const part = new T.Group();
+-          if (node.translation) part.position.fromArray(node.translation);
+-          part.name = node.name || '';
+-          if (node.extras && node.extras.axis) {
+-            rotors.push([part, V(node.extras.axis[0], node.extras.axis[1], node.extras.axis[2]), node.extras.dir || 1]);
+-          }
+-          for (const pr of g.meshes[node.mesh].primitives) {
+-            const geo = new T.BufferGeometry();
+-            geo.setAttribute('position', readAttr(pr.attributes.POSITION));
+-            geo.setAttribute('normal', readAttr(pr.attributes.NORMAL));
+-            geo.setIndex(readAttr(pr.indices));
+-            part.add(new T.Mesh(geo, mats[pr.material]));
+-          }
+-          grp.add(part);
+-        }
+-        const box = new T.Box3().setFromObject(grp);
+-        const mid = box.getCenter(V());
+-        grp.position.copy(mid).multiplyScalar(-1);
+-        let maxLen = 0.001;
+-        grp.traverse((c) => {
+-          if (c.isMesh) {
+-            const a = c.geometry.attributes.position;
+-            for (let j = 0; j < a.count; j += 2) {
+-              const p = V().fromBufferAttribute(a, j).add(c.parent.position).sub(mid);
+-              const l = p.length();
+-              if (l > maxLen) maxLen = l;
+-            }
+-          }
+-        });
+-        const s = 1 / maxLen;
+-        grp.position.multiplyScalar(s);
+-        grp.scale.setScalar(s);
+-        return grp;
+-      }
+-
+-      function syncButtons() {
+-        if (spinBtn) {
+-          spinBtn.classList.toggle('is-on', spin);
+-          spinBtn.setAttribute('aria-pressed', String(spin));
+-        }
+-        if (rotorBtn) {
+-          rotorBtn.classList.toggle('is-on', run);
+-          rotorBtn.setAttribute('aria-pressed', String(run));
+-        }
+-      }
+-
+-      function draw() {
+-        if (destroyed || !renderer || !ship) return;
+-        const w = Math.max(1, viewport.clientWidth || 800);
+-        const h = Math.max(1, viewport.clientHeight || 420);
+-        const ratio = w / h;
+-        const fill = Math.min(1.42, ratio * 0.84, 0.90 / (0.43 + 0.57 * Math.abs(Math.sin(pitch)))) * zoom;
+-        camera.top = 1;
+-        camera.bottom = -1;
+-        camera.left = -ratio;
+-        camera.right = ratio;
+-        camera.updateProjectionMatrix();
+-        rig.scale.setScalar(fill);
+-        rig.rotation.set(pitch, -ya, 0, 'XYZ');
+-        rig.position.set(2 * shiftX / h, -2 * shiftY / h + 0.04, 0);
+-        renderer.render(scene, camera);
+-        dirty = false;
+-      }
+-
+-      function applyScale(factor) {
+-        zoom = Math.max(0.55, Math.min(3.4, zoom * factor));
+-        dirty = true;
+-        draw();
+-      }
+-
+-      function resetView() {
+-        ya = defaultAngle[0];
+-        pitch = defaultAngle[1];
+-        zoom = 1;
+-        shiftX = 0;
+-        shiftY = 0;
+-        spin = false;
+-        run = false;
+-        for (const [r] of rotors) r.quaternion.identity();
+-        dirty = true;
+-        syncButtons();
+-        draw();
+-      }
+-
+-      function resize() {
+-        if (destroyed || !renderer) return;
+-        const w = Math.max(1, viewport.clientWidth || 800);
+-        const h = Math.max(1, viewport.clientHeight || 420);
+-        renderer.setSize(w, h, false);
+-        dirty = true;
+-        draw();
+-      }
+-
+-      function tick(t) {
+-        if (destroyed) return;
+-        rafId = requestAnimationFrame(tick);
+-        try {
+-          const elapsed = prevTime ? Math.min(0.05, Math.max(0, (t - prevTime) / 1000)) : 0.016;
+-          prevTime = t;
+-          if (spin) { ya += 0.305 * elapsed; dirty = true; }
+-          if (run && rotors.length) {
+-            for (const [r, a, d] of rotors) r.rotateOnAxis(a, d * elapsed * 4.6);
+-            dirty = true;
+-          }
+-          if (dirty) draw();
+-        } catch (err) {
+-          console.warn('[AF1Mall3D] 帧渲染异常：', err);
+-        }
+-      }
+-
+-      // 绑定 5 个控制按钮
+-      const onSpinClick = (e) => { e.preventDefault(); e.stopPropagation(); spin = !spin; dirty = true; syncButtons(); draw(); };
+-      const onRotorClick = (e) => { e.preventDefault(); e.stopPropagation(); run = !run; dirty = true; syncButtons(); draw(); };
+-      const onZoomInClick = (e) => { e.preventDefault(); e.stopPropagation(); applyScale(1.16); };
+-      const onZoomOutClick = (e) => { e.preventDefault(); e.stopPropagation(); applyScale(0.86); };
+-      const onResetClick = (e) => { e.preventDefault(); e.stopPropagation(); resetView(); };
+-      if (spinBtn) spinBtn.addEventListener('click', onSpinClick);
+-      if (rotorBtn) rotorBtn.addEventListener('click', onRotorClick);
+-      if (zoomInBtn) zoomInBtn.addEventListener('click', onZoomInClick);
+-      if (zoomOutBtn) zoomOutBtn.addEventListener('click', onZoomOutClick);
+-      if (resetBtn) resetBtn.addEventListener('click', onResetClick);
+-
+-      // 桌面端鼠标拖拽（使用 mousedown/window.mousemove，彻底避免触屏本上的 pointercancel 中断）
+-      let mouseDragging = false;
+-      let mousePanning = false;
+-      let lastMX = 0, lastMY = 0;
+-      const onMouseDown = (e) => {
+-        if (e.button !== 0 && e.button !== 2) return;
+-        e.preventDefault();
+-        mouseDragging = true;
+-        mousePanning = (e.button === 2 || e.shiftKey);
+-        lastMX = e.clientX;
+-        lastMY = e.clientY;
+-        if (spin) { spin = false; syncButtons(); }
+-      };
+-      const onMouseMove = (e) => {
+-        if (!mouseDragging) return;
+-        const dx = e.clientX - lastMX;
+-        const dy = e.clientY - lastMY;
+-        lastMX = e.clientX;
+-        lastMY = e.clientY;
+-        if (mousePanning || e.shiftKey) {
+-          shiftX += dx;
+-          shiftY += dy;
+-        } else {
+-          ya -= dx * 0.009;
+-          pitch = Math.max(-1.57, Math.min(1.57, pitch + dy * 0.009));
+-        }
+-        dirty = true;
+-        draw();
+-      };
+-      const onMouseUp = () => { mouseDragging = false; mousePanning = false; };
+-
+-      // 移动端单指触摸拖拽旋转（缩放统一仅通过工具栏加减键控制，滚轮完全保留给详情页整体滚动）
+-      let touchLastX = 0, touchLastY = 0;
+-      const onTouchStart = (e) => {
+-        if (e.touches.length !== 1) return;
+-        e.preventDefault();
+-        if (spin) { spin = false; syncButtons(); }
+-        touchLastX = e.touches[0].clientX;
+-        touchLastY = e.touches[0].clientY;
+-      };
+-      const onTouchMove = (e) => {
+-        if (e.touches.length !== 1) return;
+-        e.preventDefault();
+-        const dx = e.touches[0].clientX - touchLastX;
+-        const dy = e.touches[0].clientY - touchLastY;
+-        touchLastX = e.touches[0].clientX;
+-        touchLastY = e.touches[0].clientY;
+-        ya -= dx * 0.009;
+-        pitch = Math.max(-1.57, Math.min(1.57, pitch + dy * 0.009));
+-        dirty = true;
+-        draw();
+-      };
+-      const onTouchEnd = () => {};
+-      const onDblClick = () => { resetView(); };
+-      const onContextMenu = (e) => { e.preventDefault(); };
+-
+-      canvas.addEventListener('mousedown', onMouseDown);
+-      window.addEventListener('mousemove', onMouseMove);
+-      window.addEventListener('mouseup', onMouseUp);
+-      canvas.addEventListener('touchstart', onTouchStart, { passive: false });
+-      canvas.addEventListener('touchmove', onTouchMove, { passive: false });
+-      canvas.addEventListener('touchend', onTouchEnd);
+-      canvas.addEventListener('dblclick', onDblClick);
+-      canvas.addEventListener('contextmenu', onContextMenu);
+-
+-      let ro = null;
+-      if (typeof ResizeObserver !== 'undefined') {
+-        ro = new ResizeObserver(resize);
+-        ro.observe(viewport);
+-      }
+-      resize();
+-      rafId = requestAnimationFrame(tick);
+-
+-      // 异步加载 GLB 模型：http(s) 优先走 fetch 二进制，file:// 本地双击或 fetch 失败时自动回退到按需 <script> 加载
+-      const glbUrl = `./aircraft/models/${encodeURIComponent(productId)}.glb`;
+-      const glbJsUrl = `./aircraft/models-js/${encodeURIComponent(productId)}.js`;
+-      const decodeB64ToBuf = (b64) => {
+-        const bin = atob(b64);
+-        const bytes = new Uint8Array(bin.length);
+-        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+-        return bytes.buffer;
+-      };
+-      const loadViaScript = () => new Promise((resolve, reject) => {
+-        const store = window.__AF1_GLB_B64__;
+-        if (store && typeof store[productId] === 'string') {
+-          try {
+-            const buf = decodeB64ToBuf(store[productId]);
+-            delete store[productId];
+-            mall3DBufCache.set(productId, buf);
+-            resolve(buf);
+-            return;
+-          } catch (e) {
+-            reject(e);
+-            return;
+-          }
+-        }
+-        const script = document.createElement('script');
+-        script.src = glbJsUrl;
+-        script.async = true;
+-        script.onload = () => {
+-          script.remove();
+-          const loaded = window.__AF1_GLB_B64__ && window.__AF1_GLB_B64__[productId];
+-          if (typeof loaded !== 'string') {
+-            reject(new Error('模型脚本数据缺失'));
+-            return;
+-          }
+-          try {
+-            const buf = decodeB64ToBuf(loaded);
+-            delete window.__AF1_GLB_B64__[productId];
+-            mall3DBufCache.set(productId, buf);
+-            resolve(buf);
+-          } catch (e) {
+-            reject(e);
+-          }
+-        };
+-        script.onerror = () => {
+-          script.remove();
+-          reject(new Error('未找到本地模型文件（请确保完整解压 aircraft 文件夹）'));
+-        };
+-        (document.head || document.body || document.documentElement).appendChild(script);
+-      });
+-
+-      const isFileProto = typeof window !== 'undefined' && window.location && window.location.protocol === 'file:';
+-      const loadPromise = mall3DBufCache.has(productId)
+-        ? Promise.resolve(mall3DBufCache.get(productId))
+-        : isFileProto
+-          ? loadViaScript()
+-          : fetch(glbUrl).then((r) => {
+-              if (!r.ok) throw new Error(`HTTP ${r.status}`);
+-              return r.arrayBuffer();
+-            }).then((buf) => {
+-              mall3DBufCache.set(productId, buf);
+-              return buf;
+-            }).catch(() => loadViaScript());
+-
+-      loadPromise.then((buf) => {
+-        if (destroyed) return;
+-        ship = parseGlb(buf);
+-        rig.add(ship);
+-        if (fallback) fallback.style.display = 'none';
+-        canvas.style.display = 'block';
+-        resize();
+-        dirty = true;
+-        draw();
+-      }).catch((err) => {
+-        if (destroyed) return;
+-        console.warn('[AF1Mall3D] 模型加载失败：', glbUrl, err);
+-        if (fallback) fallback.style.display = 'block';
+-        canvas.style.display = 'none';
+-        if (tools) tools.style.display = 'none';
+-        if (caption) caption.textContent = `静态预览模式（3D 模型暂未加载：${err && err.message ? err.message : '网络或本地协议限制'}）`;
+-      });
+-
+-      activeMall3DCleanup = () => {
+-        destroyed = true;
+-        if (rafId) cancelAnimationFrame(rafId);
+-        if (ro) ro.disconnect();
+-        if (spinBtn) spinBtn.removeEventListener('click', onSpinClick);
+-        if (rotorBtn) rotorBtn.removeEventListener('click', onRotorClick);
+-        if (zoomInBtn) zoomInBtn.removeEventListener('click', onZoomInClick);
+-        if (zoomOutBtn) zoomOutBtn.removeEventListener('click', onZoomOutClick);
+-        if (resetBtn) resetBtn.removeEventListener('click', onResetClick);
+-        canvas.removeEventListener('mousedown', onMouseDown);
+-        window.removeEventListener('mousemove', onMouseMove);
+-        window.removeEventListener('mouseup', onMouseUp);
+-        canvas.removeEventListener('touchstart', onTouchStart);
+-        canvas.removeEventListener('touchmove', onTouchMove);
+-        canvas.removeEventListener('touchend', onTouchEnd);
+-        canvas.removeEventListener('dblclick', onDblClick);
+-        canvas.removeEventListener('contextmenu', onContextMenu);
+-        if (ship) {
+-          rig.remove(ship);
+-          const mats = new Set();
+-          ship.traverse((c) => {
+-            if (c.isMesh) {
+-              if (c.geometry) c.geometry.dispose();
+-              if (c.material) mats.add(c.material);
+-            }
+-          });
+-          mats.forEach((m) => m.dispose());
+-          ship = null;
+-        }
+-        if (renderer) {
+-          try { if (isWebGL && typeof renderer.dispose === 'function') renderer.dispose(); } catch (_) {}
+-          renderer = null;
+-        }
+-      };
++      const c=document.getElementById('mall3dCanvas');
++      if(c)activeMall3DCleanup=AF1Mall.mount(c,id,'detail');
+     }
+-
+     function openMallProductModal(productId, pkgIdx = 0, opts = {}) {
+@@ -6305,8 +5530,4 @@
+             <div id="mall3dViewport">
+-              <img
+-                id="mall3dFallback"
+-                src="./aircraft/previews/${encodeURIComponent(item.id)}.webp"
+-                alt="${item.name} 静态预览"
+-                onerror="this.onerror=null;this.src='${item.fallbackImage}';"
+-              />
++              <span class="af-model-note">载入三维模型…</span>
++              <button type="button" class="af1-load-model" data-quality disabled>载入中…</button>
+               <canvas id="mall3dCanvas" aria-label="${item.name} 交互式三维模型"></canvas>
+--- a/login.html
++++ b/login.html
+@@ -2,28 +2,49 @@
+ <style>
+-*{box-sizing:border-box}body{margin:0;color:#142234;background:#f4f6f9;font:15px/1.55 system-ui,sans-serif}main{max-width:960px;margin:auto;padding:0 24px}header,footer{display:flex;align-items:center;justify-content:space-between;gap:9px;padding:26px 0;font-weight:750}header img{vertical-align:middle;margin-right:8px}small,footer,p{font-size:13px;font-weight:450;color:#51647a}section{display:grid;grid-template-columns:1.08fr 1fr;border-radius:24px;overflow:hidden;background:white;box-shadow:0 10px 40px #1530460d;border:1px solid #dee5ed}
++*{box-sizing:border-box}body{margin:0;color:#142234;background:#f4f6f9;font:15px/1.55 system-ui,sans-serif}main{max-width:960px;margin:auto;padding:0 24px}header,footer{display:flex;align-items:center;justify-content:space-between;gap:9px;padding:26px 0;font-weight:750}header img{vertical-align:middle;margin-right:8px}small,footer{font-size:13px;font-weight:450;color:#51647a}section{display:grid;grid-template-columns:1.08fr 1fr;border-radius:24px;overflow:hidden;background:white;box-shadow:0 10px 40px #1530460d;border:1px solid #dee5ed}
+ article,form{padding:clamp(24px,4vw,44px)}article{position:relative;color:white;background:repeating-linear-gradient(118deg,transparent 0 28px,#ffffff09 29px 30px),linear-gradient(123deg,#142031,#374758);display:flex;flex-direction:column;justify-content:space-between}
+-article b{color:#ffe048;font:italic 800 13px monospace;letter-spacing:2px}article img{width:118%;margin:0 -9%;object-fit:contain;aspect-ratio:1.44}article small{color:#e1e8ed}h1,h2{margin:6px 0 0;line-height:1.2;letter-spacing:-.04em}h1{font-size:clamp(25px,3vw,36px)}h2{font-size:25px}p{margin:8px 0 20px}label{display:block;font-size:14px;font-weight:650;margin:16px 0 6px}input,button{display:block;width:100%;border-radius:11px;padding:13px;border:1px solid #cbd5df;color:inherit;font:inherit;background:white}input{font-size:16px}button{cursor:pointer;font-weight:700;margin-top:12px}button:disabled{opacity:.58}#enter{background:#ffda2e;border-color:#ffda2e;margin-top:22px}#error{color:#ad3017;font-size:14px;margin-top:12px}button:hover{filter:brightness(.96)}footer{justify-content:center;text-align:center}#guest{background:#f4f6f9;border-color:transparent}#hint{display:block;margin-top:14px}button:focus-visible,input:focus-visible{outline:3px solid #3e86d3}
++article b{color:#ffe048;font:italic 800 13px monospace;letter-spacing:2px}article img{width:118%;margin:0 -9%;object-fit:contain;aspect-ratio:1.44}article small{color:#e1e8ed}h1,h2{margin:6px 0 0;line-height:1.2;letter-spacing:-.04em}h1{font-size:clamp(25px,3vw,36px)}h2{font-size:25px}label{display:block;font-size:14px;font-weight:650;margin:16px 0 6px}input,button{display:block;width:100%;border-radius:11px;padding:13px;border:1px solid #cbd5df;color:inherit;font:inherit;background:white}input{font-size:16px}button{cursor:pointer;font-weight:700;margin-top:12px}button:disabled{opacity:.58}button:disabled{cursor:default}button:not(:disabled):hover{filter:brightness(.96)}footer{justify-content:center;text-align:center}button:focus-visible,input:focus-visible{outline:3px solid #3e86d3;outline-offset:1px}
+ @media(max-width:680px){main{padding:0 14px}header{padding:17px 3px;font-size:14px}header img{width:49px;margin-right:4px}section{grid-template-columns:1fr;border-radius:18px}article{padding:22px;min-height:143px}article img{position:absolute;right:2%;top:5%;width:42%;height:90%;margin:0}article small{max-width:57%;font-size:12px}article b{font-size:11px}form{padding:23px}footer{font-size:12px;padding:16px 4px}}
+ [hidden]{display:none!important}.methods{display:flex;gap:4px;background:#edf1f5;padding:4px;border-radius:12px}.methods button{flex:1;margin:0;background:transparent;border:0;border-radius:9px;padding:8px 4px;color:#59697c;font-size:14px}.methods [aria-pressed=true]{color:#112135;background:white;box-shadow:0 1px 4px #22374c20}
+-#send{background:#ffda2e;border-color:#ffda2e;margin-top:18px}#send.again{background:transparent;border:none;text-align:right;color:#375974;margin:2px 0;padding:6px 1px;font-size:13px}
+-#mailHelp{display:block;margin:9px 0 2px;line-height:1.6}#error:empty{display:none}#error.ok{color:#076d56}
+-#enter{margin-top:14px}#guest{margin-top:14px}#hint{margin-top:10px}input{min-width:0}section>*{min-width:0}
+-#showCode{padding:6px 0;color:#3d5a78;text-decoration:underline;text-underline-offset:3px;font-size:13px;background:none;border:none;margin-top:8px}
+-@media(max-width:680px){header small{font-size:11px}article{min-height:132px;padding:17px}article small{font-size:11px}form{padding:18px}p{margin-bottom:12px}label{margin-top:12px}h2{font-size:22px}#guest{padding:10px}header{padding:13px 0}}
+-</style></head><body><main><header><div><img src="/favicon.svg" width="65" alt="AF1"> AeroFlevon One</div><small>v186.9 · 飞手中心</small></header>
++
++input,section>*{min-width:0}
++.methods{margin:18px 0 4px}
++.verification{display:grid;grid-template-columns:minmax(0,1fr) 7em;align-items:stretch;font-size:14px}
++#code{border-radius:11px 0 0 11px}
++#send{min-width:0;margin:0;padding:0 4px;border-left:0;border-radius:0 11px 11px 0;background:#edf3fc;color:#204f89;font-variant-numeric:tabular-nums;white-space:nowrap}
++.verification :focus-visible{position:relative;z-index:1}
++#send:disabled{color:#56677d;background:#f1f4f7;opacity:1}
++#enter{background:#ffda2e;border-color:#ffda2e;margin:0}
++#error{margin:6px 0;height:3em;overflow:auto;overflow-wrap:anywhere;font:400 13px/1.5 system-ui,sans-serif;color:#ad3017}
++#error.ok{color:#076d56}
++.home{display:block;margin-top:16px;text-align:center;color:#23509d;text-underline-offset:3px}
++@media(max-width:680px){
++ header{padding:13px 0}header small{font-size:11px}article{min-height:132px;padding:17px}article small{font-size:11px;max-width:61%;text-wrap:balance;margin-top:7px}form{padding:18px}
++ label{margin-top:12px}h2{font-size:22px}.methods{margin-top:15px}
++ .home{margin-top:14px}
++}
++@media(max-width:350px),(min-width:681px) and (max-width:720px){
++ .verification{font-size:13px}#code{padding-inline:10px}
++ #error{height:4.5em}
++}
++</style></head><body><main><header><div><img src="/favicon.svg" width="65" alt="AF1"> AeroFlevon One</div><small>v186.13 · 飞手中心</small></header>
+ <section><article><div><b>AX-07R / AF1</b><h1>空中方程式</h1></div><img src="/game-assets/ax07-v2/ion/cards/full3.webp" alt="游隼 AX-07R"><small>四座城市赛道，六类可装配零件。<br>从机库到冲线，云端记录每一笔收支。</small></article>
+-<form id="form" method="post" action="/login"><h2>登录飞手账户</h2><p>两台设备使用同一 AF1 邮箱即可同步。当前仅开放已有云存档的飞手登录。</p>
++<form id="form" method="post" action="/login"><h2>登录飞手账户</h2>
+ <div class="methods" role="group" aria-label="登录方式"><button type="button" id="byMail" aria-pressed="true">邮箱验证</button><button type="button" id="byPass" aria-pressed="false">密码登录</button></div>
+ <label for="email">AF1 注册邮箱</label><input type="email" id="email" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="254" placeholder="name@example.com">
+-<div id="passBox" hidden><label for="pass">登录密码</label><input type="password" id="pass" autocomplete="current-password" disabled maxlength="256" placeholder="输入 AF1 账户密码"></div>
++
+ <div id="mailBox">
+-<button type="submit" id="send" disabled>发送登录邮件</button>
+-<button type="button" id="showCode">已有登录邮件？直接验证</button>
+-<div id="verifyBox" hidden>
+-<label for="code">验证码或登录链接</label>
+-<input type="password" id="code" autocomplete="one-time-code" spellcheck="false" autocapitalize="none" maxlength="8192" disabled aria-describedby="mailHelp" placeholder="输入数字验证码或粘贴链接">
+-<small id="mailHelp">只有登录按钮？请长按或右键点击邮件中的按钮，复制链接地址，粘贴到上方。请勿先打开或转发链接。</small>
+-</div></div>
+-<div role="status" id="error" aria-live="polite"></div><button type="submit" id="enter" disabled hidden>验证并进入机库</button>
+-<a href="/" style="display:block;margin-top:16px;text-align:center;color:#23509d">返回首页</a><small id="hint">双端登录时，请在第一台验证成功后，再用第二台申请新邮件。</small></form></section>
+-<footer>本次连接最长 55 分钟 · 请保持联网完成比赛</footer></main><script src="/signin.js?v=189"></script></body></html>
++  <label for="code">验证码或登录链接</label>
++  <div class="verification">
++    <input type="password" id="code" autocomplete="one-time-code" spellcheck="false" autocapitalize="none" maxlength="8192" required aria-describedby="error" placeholder="验证码或链接">
++    <button type="button" id="send" disabled>接收验证</button>
++  </div>
++</div>
++<div id="passBox" hidden>
++  <label for="pass">登录密码</label>
++  <input type="password" id="pass" autocomplete="current-password" disabled maxlength="256" aria-describedby="error" placeholder="输入 AF1 账户密码">
++</div>
++<div role="status" id="error" aria-live="polite" aria-atomic="true"></div>
++<button type="submit" id="enter" disabled>验证并进入机库</button>
++<a href="/" class="home">返回首页</a>
++</form></section>
++<footer>本次连接最长 55 分钟 · 请保持联网完成比赛</footer></main><script src="/signin.js?v=189-ui11b"></script></body></html>
+--- a/pilot.js
++++ b/pilot.js
+@@ -7,4 +7,3 @@
+  <div class="pHead"><div><span>游戏币</span><strong id="pCoins">—</strong><small id="pEco">环保值　—</small></div><img id="pCraft" alt="游隼"></div>
+- <div class="pStats"><div><b id="pPoints">—</b>赛季积分</div><div><b id="pRaces">—</b>完赛站数</div><div><b id="pWins">—</b>分站冠军</div></div></div>
+- <div id="pMeta"></div><div class="pPrefs"><span>收藏资讯 <b id="pFav"></b></span><span>赛事订阅 <b id="pSub"></b></span><span>商城对比 <b id="pCmp"></b></span></div>
++ <div class="pStats"><div><b id="pPoints">—</b>赛季积分</div><div><b id="pRaces">—</b>完赛站数</div><div><b id="pWins">—</b>分站冠军</div><div role="group" aria-label="比赛进度"><b id="pLeague">—</b><span id="pRound">场次</span></div></div></div>
+  <div id="pConflict" hidden>两端修改了同一项偏好，不影响游戏资产。<div><button id="keepLocal">保留本机偏好</button><button id="keepCloud">保留云端偏好</button></div></div>
+@@ -12,3 +11,3 @@
+  <a class="pBackup" href="/?backup">存档备份与恢复 <span>›</span></a>
+- <button id="pOut">退出本端</button></section>`;
++ <button type="button" id="pOut">退出登录</button></section>`;
+  document.body.append(modal);
+@@ -16,2 +15,19 @@
+  let wallet=null,error=false;
++ // League selection lives in this game's session. Stage number is authoritative
++ // in the wallet, including any imported round offset.
++ function competition(f){
++   const valid=x=>typeof x==='string' && /^af[123]$/i.test(x);
++   const selected=document.querySelector('.af1-game-league-btn[aria-pressed="true"]')?.dataset.af1League;
++   let saved;
++   if(!valid(selected)){
++     try{saved=JSON.parse(ws.getItem(ws.game)||'null')?.selectedLeague}catch{}
++   }
++   const imported=f.start?.circuit ? f.start.league : null;
++   const league=[selected,imported,saved,'af1'].find(valid).toUpperCase();
++   const n=Number.isSafeInteger(f.start?.round)&&f.start.round>0 ? f.start.round :
++     Number.isSafeInteger(f.races)&&f.races>=0 ? f.races+1 : null;
++   const numerals='零一二三四五六七八九';
++   const ordinal=!n?'':n<=10?(n===10?'十':numerals[n]):n<20?'十'+numerals[n-10]:String(n);
++   return [league+' 比赛',n?'第'+ordinal+'场':'—'];
++ }
+  function render(){
+@@ -22,3 +38,2 @@
+    el('pConflict').hidden=status!=='偏好待选择';
+-   for(const [k,item] of Object.entries({pFav:'a1_portal_bookmarks',pSub:'af1_subscribed_events_v1',pCmp:'af1_mall_compare_ids'}))put(k,JSON.parse(ws.getItem(item)||'[]').length);
+    if(!wallet)return;
+@@ -28,3 +43,3 @@
+    el('pCraft').src='/game-assets/ax07-v2/'+f.livery+'/cards/full3.webp';
+-   put('pMeta',({ion:'离子绿',arctic:'冰川蓝',dive:'俯冲橙'})[f.livery]+'　·　第 '+(f.start?.round||f.races+1)+' 站　·　'+(wallet.signed?'今日已签':'今日未签')+'　·　存档 #'+wallet.rev);
++   const [league,round]=competition(f);put('pLeague',league);put('pRound',round);
+  }
+--- a/signin.js
++++ b/signin.js
+@@ -1 +1,2 @@
++"use strict";
+ (() => {
+@@ -61,3 +62,3 @@
+ 
+-  // <stdin>
++  // ui11/signin.ts
+   var $ = (id) => document.getElementById(id);
+@@ -69,3 +70,2 @@
+   var viaMail = true;
+-  var verify = false;
+   var busy = false;
+@@ -74,9 +74,10 @@
+   var timer;
+-  var note = (s = "", ok = false) => {
+-    $("error").textContent = s;
+-    $("error").className = ok ? "ok" : "";
+-  };
++  function note(message = "", ok = false) {
++    const status = $("error");
++    status.textContent = message;
++    status.className = ok ? "ok" : "";
++    status.scrollTop = 0;
++  }
+   function update() {
+     const secs = Math.max(0, Math.ceil((next - Date.now()) / 1e3));
+-    const needed = viaMail && verify;
+     $("byMail").setAttribute("aria-pressed", String(viaMail));
+@@ -85,16 +86,11 @@
+     $("mailBox").hidden = !viaMail;
+-    $("verifyBox").hidden = !needed;
+-    $("showCode").hidden = needed;
+-    code.disabled = !needed;
+-    code.required = needed;
++    code.disabled = !viaMail;
++    code.required = viaMail;
+     pass.disabled = viaMail;
+     pass.required = !viaMail;
+-    send.type = needed ? "button" : "submit";
+-    send.className = needed ? "again" : "";
+     send.disabled = busy || secs > 0;
+-    send.textContent = secs ? "\u91CD\u65B0\u53D1\u9001\uFF08" + secs + " \u79D2\uFF09" : needed ? "\u91CD\u65B0\u53D1\u9001\u767B\u5F55\u90AE\u4EF6" : "\u53D1\u9001\u767B\u5F55\u90AE\u4EF6";
+-    $("enter").hidden = viaMail && !needed;
++    send.textContent = secs ? secs + " \u79D2\u540E\u91CD\u53D1" : mailTo ? "\u91CD\u65B0\u53D1\u9001" : "\u63A5\u6536\u9A8C\u8BC1";
+     $("enter").textContent = viaMail ? "\u9A8C\u8BC1\u5E76\u8FDB\u5165\u673A\u5E93" : "\u767B\u5F55\u5E76\u8FDB\u5165\u673A\u5E93";
+     for (const el of [email, code, pass]) el.readOnly = busy;
+-    for (const id of ["enter", "byMail", "byPass", "showCode"]) $(id).disabled = busy;
++    for (const id of ["enter", "byMail", "byPass"]) $(id).disabled = busy;
+     if (!secs && timer !== void 0) {
+@@ -113,17 +109,10 @@
+   $("byPass").onclick = () => mode(false);
+-  $("showCode").onclick = () => {
+-    verify = true;
+-    note();
+-    update();
+-    (email.value ? code : email).focus();
+-  };
+   email.oninput = () => {
+     if (mailTo && email.value.trim().toLowerCase() !== mailTo) {
+-      code.value = "";
+-      mailTo = "";
+-      verify = false;
+-      note();
++      code.value = mailTo = "";
+       update();
+     }
++    note();
+   };
++  code.oninput = pass.oninput = () => note();
+   function cooldown() {
+@@ -142,5 +131,4 @@
+       code.value = "";
+-      verify = true;
+       cooldown();
+-      note("\u8BF7\u6C42\u5DF2\u63D0\u4EA4\uFF0C\u8BF7\u67E5\u770B\u6536\u4EF6\u7BB1\u548C\u5783\u573E\u90AE\u4EF6\uFF0C\u4F7F\u7528\u6700\u65B0\u4E00\u5C01\u90AE\u4EF6\u9A8C\u8BC1\u3002", true);
++      note("\u8BF7\u67E5\u6536\u6700\u65B0\u90AE\u4EF6\uFF0C\u8F93\u5165\u9A8C\u8BC1\u7801\u6216\u590D\u5236\u672A\u6253\u5F00\u7684\u767B\u5F55\u94FE\u63A5\u3002", true);
+     } catch (e) {
+@@ -151,3 +139,3 @@
+       update();
+-      if (verify) code.focus();
++      if (mailTo) code.focus();
+     }
+@@ -165,3 +153,10 @@
+       code.value = pass.value = "";
+-      const r = await fetch("/api/game", { method: "POST", headers: { "Content-Type": "application/json", "X-AF1-Wallet": "189" }, cache: "no-store", redirect: "error", body: JSON.stringify({ action: "connect", proof }), signal: AbortSignal.timeout(17e3) });
++      const r = await fetch("/api/game", {
++        method: "POST",
++        headers: { "Content-Type": "application/json", "X-AF1-Wallet": "189" },
++        cache: "no-store",
++        redirect: "error",
++        body: JSON.stringify({ action: "connect", proof }),
++        signal: AbortSignal.timeout(17e3)
++      });
+       const x = await r.json();
+@@ -183,10 +178,14 @@
+   }
+-  send.onclick = (e) => {
+-    e.preventDefault();
++  send.onclick = () => {
+     void request();
+   };
++  email.onkeydown = (e) => {
++    if (e.key === "Enter" && !e.isComposing && viaMail && !code.value && !mailTo && !send.disabled) {
++      e.preventDefault();
++      void request();
++    }
++  };
+   form.onsubmit = (e) => {
+     e.preventDefault();
+-    if (viaMail && !verify) void request();
+-    else void go();
++    void go();
+   };
+--- a/wallet-game.css
++++ b/wallet-game.css
+@@ -20,3 +20,3 @@
+ #pilotCenter section{padding:16px 5% 20px}
+-.pTop,.pUser,.pHead,.pStats,.pPrefs,#pilotCenter a,#pConflict div{display:flex;align-items:center;justify-content:space-between;gap:12px}
++.pTop,.pUser,.pHead,.pStats,#pilotCenter a,#pConflict div{display:flex;align-items:center;justify-content:space-between;gap:12px}
+ .pTop{padding:15px 5%;border-bottom:1px solid #edf0f4}
+@@ -32,3 +32,3 @@
+ #pCraft{width:48%;height:clamp(102px,28vw,132px);object-fit:contain;mix-blend-mode:multiply;filter:drop-shadow(0 6px 5px #192f581f)}
+-.pStats,.pPrefs{padding:14px 0;text-align:center;color:#59687b;font-size:13px;gap:2px}
++.pStats{padding:14px 0;text-align:center;color:#59687b;font-size:13px;gap:2px}
+ .pStats>*{flex:1}
+@@ -36,3 +36,3 @@
+ .pStats div+div{border-left:1px solid #e3e9f1}
+-#pMeta{font-size:12px;text-align:center;color:#5a697a;padding:11px 0 4px}
++
+ #pilotCenter a{padding:13px 16px;font-weight:700;border-radius:28px}
+@@ -41,6 +41,6 @@
+ .pBackup{background:#f3f6fa;margin:10px 0}
+-#pOut{display:block;font-size:14px;color:#647283;margin:16px auto 0}
++
+ #pConflict{padding:12px;font-size:13px;border-radius:15px;margin-bottom:12px}
+ #pConflict button{padding:7px 0;font-weight:700}
+-@media(max-width:380px){#af1AuthBtnDot{display:none}#pMeta{font-size:11px}}
++@media(max-width:380px){#af1AuthBtnDot{display:none}}
+ #af66{width:min(94vw,460px);padding:22px;color:#182433;border:none;border-radius:23px;margin:auto;box-shadow:0 18px 85px #14233938;max-height:87dvh;overflow:auto;font:14px/1.55 system-ui}
+@@ -53 +53,21 @@
+ #pLink{max-width:54%}#wCard a{font-size:14px}#af1AuthBtnLabel{font-size:12px}
++
++#pilotCenter .pWrap{margin-bottom:16px}
++#pilotCenter .pStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;align-items:stretch;font-size:clamp(11px,3.1vw,13px)}
++#pilotCenter .pStats>div{display:grid;grid-template-rows:auto auto;align-items:center;min-width:0;line-height:1.45;gap:2px}
++#pilotCenter .pStats b{font-size:clamp(16px,4vw,19px);line-height:26px;font-weight:750}
++#pilotCenter #pLeague{white-space:nowrap;font-size:clamp(13px,3.5vw,17px);letter-spacing:-.02em}
++#pilotCenter #pRound{white-space:nowrap}
++#pilotCenter #pOut{display:block;width:100%;min-height:48px;padding:13px 16px;border:0;border-radius:28px;background:#d52b38;color:white;font-size:15px;font-weight:700;text-align:center;cursor:pointer}
++#pilotCenter #pOut:hover{background:#bc2031}
++#pilotCenter #pOut:active{background:#a71b2b}
++#pilotCenter #pOut:focus-visible{outline:3px solid #852035;outline-offset:3px}
++#pilotCenter #pOut:disabled{opacity:.68;cursor:wait}
++#pilotCenter #pLink{flex:none}
++#pilotCenter #pWho{overflow-wrap:anywhere;min-width:0}
++@media(max-width:380px){
++ #pilotCenter .pUser{gap:7px;font-size:14px}
++ #pilotCenter #pLink{font-size:12px;padding:6px 8px}
++ #pilotCenter .pStats{padding-block:12px}
++ #pilotCenter .pHead{gap:4px}
++}
