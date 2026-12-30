@@ -1,0 +1,215 @@
+--- a/af1-game.js
++++ b/af1-game.js
+@@ -3181,3 +3181,4 @@
+   async function fetchWallet(body){
+-    const res=await fetch('/api/game',{method:'POST',headers:{'Content-Type':'application/json','X-AF1-Wallet':'189'},body:JSON.stringify({...body,session:window.af1Account?.key}),signal:AbortSignal.timeout(12000)});
++    const res=await fetch('/api/game',{method:'POST',headers:{'Content-Type':'application/json','X-AF1-Wallet':'1914'},body:JSON.stringify({...body,session:window.af1Account?.key}),signal:AbortSignal.timeout(18000)});
++    window.af1Observe?.(res);
+     if(res.status===401){
+@@ -3656,3 +3657,3 @@
+     if(!wallet||pendingRace.size||!state.walletCursor){setRadio('请返回机库，待上一场奖金核对完成后发车');flushPrizes();return}
+-    if(window.af1Account?.expires-Date.now()<360000){setRadio('连接即将到期，请重新登录后发车');return}const circuit=getCurrentCircuit().id,league=state.selectedLeague;
++    const circuit=getCurrentCircuit().id,league=state.selectedLeague;
+     setRadio('正在登记本场比赛…');
+--- a/af1-workspace.js
++++ b/af1-workspace.js
+@@ -9,3 +9,4 @@
+  const save=o=>localStorage.setItem(prefix,JSON.stringify(o));
+- const send=(action,data={})=>fetch('/api/game',{method:'POST',headers:{'Content-Type':'application/json','X-AF1-Wallet':'189'},body:JSON.stringify({session:window.af1Account.key,action,...data}),signal:AbortSignal.timeout(10000)}).then(async r=>{
++ const send=(action,data={})=>fetch('/api/game',{method:'POST',headers:{'Content-Type':'application/json','X-AF1-Wallet':'1914'},body:JSON.stringify({session:window.af1Account.key,action,...data}),signal:AbortSignal.timeout(action==='disconnect'?18500:15000)}).then(async r=>{
++   window.af1Observe?.(r);
+    if(r.status===401){frozen=true;sessionStorage.removeItem('af1-live-189-link');location.replace('/login')}
+--- a/garage.html
++++ b/garage.html
+@@ -3,3 +3,3 @@
+ <head><link rel="icon" href="/favicon.svg">
+-  <meta name="af1-version" content="v186.13">
++  <meta name="af1-version" content="v186.14">
+   <meta charset="UTF-8" />
+@@ -11,10 +11,41 @@
+     if(self===top&&location.protocol==="file:")throw Error("请从 AF1 官网进入");
+-    const readLink=()=>JSON.parse(sessionStorage.getItem('af1-live-189-link')||'null');
+-    const link186=readLink();
+-    if(!link186?.key||link186.expires<=Date.now())location.replace('/login');
+-    window.af1Account=Object.freeze(link186||{});
+-    window.af1Scope='.live189.'+(link186?.scope||'none')+'.';
+-    window.addEventListener('pageshow',()=>{if(!readLink()?.key||readLink()?.key!==link186?.key||link186.expires<=Date.now())location.replace('/login')});
+-
+-    
++(()=>{
++ const meta=document.querySelector('meta[name="af1-flight"]');
++ const link=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(meta.content),x=>x.charCodeAt(0))));
++ meta.remove();
++ let until=link.expires;
++ window.af1Account=Object.freeze({...link,get expires(){return until}});
++ window.af1Scope='.live189.'+link.scope+'.';
++ const device='af1.s14.tab', tag=link.tab;
++ const notify=(v)=>{try{localStorage.setItem(device,v)}catch{}};
++ const expired=()=>{document.documentElement.style.visibility='hidden';location.replace('/login')};
++ notify(tag);
++ try{sessionStorage.removeItem('af1-live-189-link')}catch{}
++ addEventListener('storage',e=>{if(e.key===device&&e.newValue!==tag)expired()});
++ window.af1SignedOut=()=>{notify('out');expired()};
++ window.af1Observe=(r)=>{
++  const n=Number(r.headers.get('X-AF1-Expires'));
++  if(Number.isSafeInteger(n)&&n>until)until=n;
++  return r;
++ };
++ let last=0,pending=null,retry=0;
++ async function touch(force=false){
++  const now=Date.now();
++  if(document.hidden||!navigator.onLine||(!force&&(now<retry||now-last<900000&&until-now>900000)))return;
++  if(pending)return pending;
++  pending=fetch('/api/game',{method:'POST',headers:{'Content-Type':'application/json','X-AF1-Wallet':'1914'},cache:'no-store',redirect:'error',body:JSON.stringify({session:link.key,action:'touch'}),signal:AbortSignal.timeout(13000)})
++   .then(r=>{if(r.status===401)return expired();if(r.ok){window.af1Observe(r);retry=0;last=Date.now()}else retry=Date.now()+60000})
++   .catch(()=>{retry=Date.now()+60000}).finally(()=>{pending=null});
++  return pending;
++ }
++ // Restore foreground sessions. Background preference/wallet polls cannot roll the inactivity window.
++ addEventListener('pageshow',e=>{
++  if(e.persisted){location.reload();return}
++  touch()
++ });
++ addEventListener('pagehide',e=>{if(e.persisted)document.documentElement.style.visibility='hidden'});
++ for(const ev of ['pointerdown','keydown','wheel','touchstart'])addEventListener(ev,e=>{if(e.isTrusted)touch()},{passive:true});
++ document.addEventListener('visibilitychange',()=>{if(!document.hidden)touch()});
++ addEventListener('online',()=>touch(true));
++})();
+   </script>
+@@ -1325,3 +1356,3 @@
+   </style>
+-  <script src="./af1-workspace.js?v=189"></script>
++  <script src="./af1-workspace.js?v=1914"></script>
+   <script src="./af1-graphics.js?v=184" defer></script>
+@@ -1354,3 +1385,3 @@
+   </style><link rel="stylesheet" href="./wallet-game.css">
+-<script src="/pilot.js" defer></script>
++<script src="/pilot.js?v=1914" defer></script>
+ </head>
+@@ -9331,3 +9362,3 @@
+         const script = document.createElement('script');
+-        script.src = './' + file + '.js' + (['af1-game','af1-craft-3d','af1-asset-engine','ax07-auto-lod','game-assets/ax07-v2/flight'].includes(file) ? '?v=189' : file==='af1-motion' ? '?v=173' : '');
++        script.src = './' + file + '.js' + (file==='af1-game'?'?v=1914':['af1-craft-3d','af1-asset-engine','ax07-auto-lod','game-assets/ax07-v2/flight'].includes(file) ? '?v=189' : file==='af1-motion' ? '?v=173' : '');
+         script.async = false;
+--- a/go.html
++++ b/go.html
+@@ -1,3 +1,3 @@
+ <!doctype html><html lang="zh-CN"><head>
+-  <meta name="af1-version" content="v186.13">
++  <meta name="af1-version" content="v186.14">
+ <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+--- a/guest.js
++++ b/guest.js
+@@ -1,7 +1,11 @@
+ (()=>{
+- // Guest progress stays local. A previous username, amount or game ID never authorizes an import.
+  const button=document.getElementById('af1AuthBtn');
+  button.onclick=()=>{sessionStorage.setItem('af1-live-return',location.hash);location.assign('/login')};
+- const link=JSON.parse(sessionStorage.getItem('af1-live-189-link')||'null');
+- if(link?.expires>Date.now()&&link.key)location.replace('/garage.html'+location.search+location.hash);
++ // A cross-site arrival may omit Strict cookies on the first document request.
++ try{
++  const hint=localStorage.getItem('af1.s14.tab');
++  if(!hint||hint==='out')return;
++  fetch('/api/game',{method:'POST',headers:{'Content-Type':'application/json','X-AF1-Wallet':'1914'},body:'{"action":"resume"}',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(7000)})
++    .then(r=>{if(r.ok)location.replace('/garage.html'+location.search+location.hash);else if(r.status===401&&localStorage.getItem('af1.s14.tab')===hint)localStorage.removeItem('af1.s14.tab')}).catch(()=>{});
++ }catch{}
+ })();
+--- a/index.html
++++ b/index.html
+@@ -3,3 +3,3 @@
+ <head><link rel="canonical" href="https://aeroflevon.com/">
+-  <meta name="af1-version" content="v186.13">
++  <meta name="af1-version" content="v186.14">
+   <meta charset="UTF-8" />
+@@ -1341,3 +1341,3 @@
+   <script src="./guest-viewer.js?v=189" defer></script>
+-  <script src="./guest.js?v=189" defer></script>
++  <script src="./guest.js?v=1914" defer></script>
+   <script src="./af1-director.js" defer></script>
+--- a/login.html
++++ b/login.html
+@@ -28,3 +28,9 @@
+ }
+-</style></head><body><main><header><div><img src="/favicon.svg" width="65" alt="AF1"> AeroFlevon One</div><small>v186.13 · 飞手中心</small></header>
++.remember{display:flex;align-items:center;gap:9px;min-height:36px;margin:11px 0 0;cursor:pointer;font-size:14px;color:#1c2c41}
++#remember{margin:0;padding:0;min-width:18px;width:18px;height:18px;accent-color:#163563;border-radius:4px;cursor:pointer}
++#duration{font-size:12px;font-weight:500;color:#56667b;line-height:1.5;margin:0 0 0 27px}
++#error{margin:2px 0 6px}
++footer{justify-content:center;text-align:center}
++@media(max-width:680px){.remember{margin-top:7px}#duration{margin-left:0;font-size:12px}}
++</style></head><body><main><header><div><img src="/favicon.svg" width="65" alt="AF1"> AeroFlevon One</div><small>v186.14 · 飞手中心</small></header>
+ <section><article><div><b>AX-07R / AF1</b><h1>空中方程式</h1></div><img src="/game-assets/ax07-v2/ion/cards/full3.webp" alt="游隼 AX-07R"><small>四座城市赛道，六类可装配零件。<br>从机库到冲线，云端记录每一笔收支。</small></article>
+@@ -45,2 +51,4 @@
+ </div>
++<label class="remember" for="remember"><input type="checkbox" id="remember" aria-describedby="duration" autocomplete="off">在此设备上记住我 30 天</label>
++<p id="duration">默认保留 7 天，使用时自动续期。</p>
+ <div role="status" id="error" aria-live="polite" aria-atomic="true"></div>
+@@ -49,2 +57,2 @@
+ </form></section>
+-<footer>本次连接最长 55 分钟 · 请保持联网完成比赛</footer></main><script src="/signin.js?v=189-ui11b"></script></body></html>
++<footer>共用设备使用完毕后，请退出登录。</footer></main><script src="/signin.js?v=1914"></script></body></html>
+--- a/pilot.js
++++ b/pilot.js
+@@ -50,3 +50,7 @@
+  el('af1AuthBtn').onclick=()=>{render();modal.showModal();sync();ws.sync()};
+- el('pOut').onclick=async()=>{el('pOut').disabled=true;try{await ws.send('disconnect')}catch{}sessionStorage.removeItem('af1-live-189-link');location.replace('/login')};
++ el('pOut').onclick=async()=>{
++   const button=el('pOut');button.disabled=true;
++   try{await ws.send('disconnect');window.af1SignedOut()}
++   catch{button.disabled=false;button.textContent='尚未退出，请联网后重试';button.setAttribute('role','alert')}
++ };
+  el('keepLocal').onclick=()=>ws.resolve(true);el('keepCloud').onclick=()=>ws.resolve(false);
+--- a/signin.js
++++ b/signin.js
+@@ -6,3 +6,3 @@
+ 
+-  // lib/mail.ts
++  // s14/mail.ts
+   var MailIssue = class extends Error {
+@@ -59,6 +59,7 @@
+     if (typeof data.access_token !== "string" || data.access_token.length < 33) throw new MailIssue("\u672A\u53D6\u5F97\u6709\u6548\u767B\u5F55\u7ED3\u679C\uFF0C\u8BF7\u91CD\u65B0\u9A8C\u8BC1\u3002");
+-    return data.access_token;
++    if (typeof data.refresh_token !== "string" || data.refresh_token.length < 8) throw new MailIssue("\u8BF7\u91CD\u65B0\u9A8C\u8BC1\u90AE\u7BB1\u3002");
++    return data.refresh_token;
+   }
+ 
+-  // ui11/signin.ts
++  // s14/signin.ts
+   var $ = (id) => document.getElementById(id);
+@@ -93,2 +94,3 @@
+     $("enter").textContent = viaMail ? "\u9A8C\u8BC1\u5E76\u8FDB\u5165\u673A\u5E93" : "\u767B\u5F55\u5E76\u8FDB\u5165\u673A\u5E93";
++    $("remember").disabled = busy;
+     for (const el of [email, code, pass]) el.readOnly = busy;
+@@ -151,3 +153,3 @@
+     try {
+-      const proof = await authenticate(method, email.value, value);
++      const refresh = await authenticate(method, email.value, value);
+       code.value = pass.value = "";
+@@ -155,7 +157,7 @@
+         method: "POST",
+-        headers: { "Content-Type": "application/json", "X-AF1-Wallet": "189" },
++        headers: { "Content-Type": "application/json", "X-AF1-Wallet": "1914" },
+         cache: "no-store",
+         redirect: "error",
+-        body: JSON.stringify({ action: "connect", proof }),
+-        signal: AbortSignal.timeout(17e3)
++        body: JSON.stringify({ action: "connect", refresh, remember: !!$("remember").checked }),
++        signal: AbortSignal.timeout(32e3)
+       });
+@@ -163,5 +165,12 @@
+       if (!r.ok || !x.key) throw new MailIssue(x.error || "\u6682\u65F6\u65E0\u6CD5\u8FDE\u63A5\u8D26\u6237");
+-      sessionStorage.setItem("af1-live-189-link", JSON.stringify(x));
+-      const anchor = sessionStorage.getItem("af1-live-return") || "";
+-      sessionStorage.removeItem("af1-live-return");
++      try {
++        sessionStorage.removeItem("af1-live-189-link");
++      } catch {
++      }
++      let anchor = "";
++      try {
++        anchor = sessionStorage.getItem("af1-live-return") || "";
++        sessionStorage.removeItem("af1-live-return");
++      } catch {
++      }
+       location.replace("/garage.html" + (/^#[A-Za-z0-9_-]{1,48}$/.test(anchor) ? anchor : "#game"));
