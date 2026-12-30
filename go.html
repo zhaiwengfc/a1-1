@@ -1,6 +1,22 @@
 <!doctype html><html lang="zh-CN"><head>
-  <meta name="af1-version" content="v185.1">
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="af1-version" content="v186.9">
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<link rel="canonical" href="https://aeroflevon.com/go.html">
+<script id="af1-official">
+(() => {
+  if (location.hostname !== 'zhaiwengfc.github.io' || !location.pathname.startsWith('/a1-1/')) return;
+  const target = new URL('https://aeroflevon.com/go.html');
+  const query = new URLSearchParams(location.search);
+  for (const key of ['af1','track','article','view']) {
+    const value = query.get(key);
+    if (value && /^[a-zA-Z0-9_-]{1,128}$/.test(value)) target.searchParams.set(key, value);
+  }
+  if (/^#(mall|tv|game|af1-game|news|sky-mall|(article|product|compare|event)=[a-zA-Z0-9_,%-]{1,384})$/.test(location.hash)) target.hash = location.hash;
+  location.replace(target.href);
+})();
+</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" type="image/svg+xml" href="./af1-mark.svg">
 <title>AF1 空中方程式 · AeroFlevon One | 游隼出战</title>
 <style id="entryCSS">

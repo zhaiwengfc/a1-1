@@ -1,8 +1,14 @@
 # AF1 版本更新日志
 
-[项目总纲](AF1_MASTER.md)　·　[技术与资产规范](TECHNICAL.md)　·　[线上网站](https://zhaiwengfc.github.io/a1-1/)
+[项目总纲](AF1_MASTER.md)　·　[技术与资产规范](TECHNICAL.md)　·　[线上网站](https://aeroflevon.com/)
 
 网站工程副总裁维护此记录。历史条目说明当时的交付内容，岗位职责以 CEO 最新正式任命为准，当前分工见[项目总纲](AF1_MASTER.md#分工与交接)。
+
+## 2026-12-30 · v186.9 AeroFlevon One 独立域名上线
+
+基于 main 的 `b4d6a35` 和已通过双端验收的 v186.8。正式站采用 [aeroflevon.com](https://aeroflevon.com/)，保留原首页、文章、商城、竞速和手机快捷入口的跳转。保留 247 篇资讯、21 款商品、12 条赛事记录与四站赛道。
+
+v186 系列完成钱包、邮箱验证、双端同步与迁移演练。正式启用已有云存档的首次登录迁移，隔离验收流水。旧站云档停止写入。游客继续本机体验。
 
 ## 2026-12-30 · v185.1 AeroFlevon One 品牌更新
 
