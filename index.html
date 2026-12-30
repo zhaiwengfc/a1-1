@@ -1522,7 +1522,7 @@
         <div class="flex flex-wrap items-center justify-end gap-3 mb-3.5">
           <div class="flex items-center gap-3">
             <span id="lastUpdatedBannerText" class="px-3.5 py-1.5 rounded-full bg-white border border-black/[0.1] shadow-[0_4px_14px_rgba(15,23,42,0.06)] text-[#1D1D1F] text-xs sm:text-sm font-semibold hidden sm:inline-flex items-center">
-              最新更新：2026-12-30
+              最新更新：2026-12-31
             </span>
             <button type="button" data-open-bookmarks="true" class="arcade-btn arcade-btn-cream px-3.5 py-1.5 rounded-full text-xs sm:text-sm flex items-center gap-1.5">
               <span>我的收藏夹</span>
@@ -2946,8 +2946,109 @@
     };
 
     // 3. 初始文章数据库
-    const INITIAL_NEWS_META = {"lastUpdatedDate": "2026-12-30", "lastCrawlSlot": "2026-12-30 06:00 CST", "lastNewsroomSlot": "2026-12-30 08:00 CST", "topCategoryToday": "product", "categoryImportanceScores": {"product": 90, "supply": 84, "policy": 76, "competition": 0}, "totalArticles": 247, "lastUpdated": "2026-12-30T08:00:00+08:00", "latestDate": "2026-12-30"};
+    const INITIAL_NEWS_META = {"lastUpdatedDate": "2026-12-31", "lastCrawlSlot": "2026-12-31 06:00 CST", "lastNewsroomSlot": "2026-12-30 08:00 CST", "topCategoryToday": "policy", "categoryImportanceScores": {"policy": 94, "supply": 80, "competition": 0, "product": 86}, "totalArticles": 250, "lastUpdated": "2026-12-31T06:05:00+08:00", "latestDate": "2026-12-31"};
     const INITIAL_ARTICLES = [
+  {
+    "id": "crawl-20261231-policy",
+    "title": "亿航斯里兰卡运营主体获颁航空运营人合格证，EH216-S 可在获批航线上载客",
+    "category": "policy",
+    "date": "2026-12-31",
+    "publishTime": "06:05",
+    "source": "亿航智能、斯里兰卡《每日镜报》",
+    "author": "亿航智能、斯里兰卡《每日镜报》",
+    "isOfficial": false,
+    "isNewsroomDaily": false,
+    "importance": 94,
+    "readTime": "1 分钟阅读",
+    "tags": [
+      "斯里兰卡",
+      "运营许可",
+      "EH216-S",
+      "载人eVTOL"
+    ],
+    "summary": "12月30日，斯里兰卡民航局向亿航当地运营主体颁发航空运营人合格证。当天完成了出票和载客飞行，狮子岩站点仍在筹备。",
+    "body": [
+      "斯里兰卡《每日镜报》报道，当地时间12月30日上午，斯里兰卡民航局在卡图纳亚克举行成立24周年活动，向亿航当地运营主体颁证。该局主席在现场取得首张电子客票并参加飞行。",
+      "亿航智能于北京时间当晚22时58分发布公告，披露持证公司为 EHANG LANKA INTERNATIONAL (PRIVATE) LIMITED。按公司披露，这张航空运营人合格证（AOC）允许其使用 EH216-S 开展商业载客、航线运行及培训，点对点运输须沿获批航线开展。",
+      "亿航计划在2027年上半年于狮子岩首期投入6架飞机，前提是完成运行准备并取得相应批准。现有披露未列出该站点面向公众的常态班表和票价。"
+    ],
+    "sources": [
+      {
+        "title": "EHang Obtains First eVTOL Air Operator Certificate Outside China in Sri Lanka, Advancing Commercial Operations of Its Global Fast Track Program",
+        "url": "https://rss.globenewswire.com/news-release/2026/12/30/3428549/0/en/ehang-obtains-first-evtol-air-operator-certificate-outside-china-in-sri-lanka-advancing-commercial-operations-of-its-global-fast-track-program.html"
+      },
+      {
+        "title": "EHang wins historic drone flight approval",
+        "url": "https://www.dailymirror.lk/latest-news/EHang-wins-historic-drone-flight-approval/342-358311"
+      }
+    ]
+  },
+  {
+    "id": "crawl-20261231-product",
+    "title": "AE200 飞越嘉陵江，试飞员在巡航段接通辅助驾驶",
+    "category": "product",
+    "date": "2026-12-31",
+    "publishTime": "06:05",
+    "source": "中国青年报、红星新闻",
+    "author": "中国青年报、红星新闻",
+    "isOfficial": false,
+    "isNewsroomDaily": false,
+    "importance": 86,
+    "readTime": "1 分钟阅读",
+    "tags": [
+      "AE200",
+      "沃飞长空",
+      "辅助驾驶",
+      "验证飞行"
+    ],
+    "summary": "12月30日，沃飞长空 AE200 从民航机场起飞，绕行阆中古城后返场。此次试飞检验了辅助驾驶系统与试飞员的分工。",
+    "body": [
+      "据中国青年报客户端和红星新闻12月30日晚报道，沃飞长空研制的电动垂直起降航空器 AE200 当天在四川完成“阆中古城—嘉陵江”复杂航线验证。飞机离开机场本场区域，飞越嘉陵江、环绕古城，随后在塔台指挥下着陆滑回。",
+      "进入巡航阶段，试飞员接通辅助驾驶系统，由系统持续修正高度和航向偏差。试飞员则把更多注意力放在观察周边环境、监控飞机状态和判断后续操作上。",
+      "这次公开的进展是有人驾驶条件下的航线试飞。报道没有披露面向旅客的售票安排，也未宣布该机已完成适航取证。"
+    ],
+    "sources": [
+      {
+        "title": "四川阆中：“飞行汽车”以智驾模式飞越嘉陵江",
+        "url": "https://kandian.sina.cn/article_1726918143_66eeadff02001yji7.html"
+      },
+      {
+        "title": "国内首次！沃飞长空AE200完成这一复杂航线验证飞行",
+        "url": "https://news.ifeng.com/c/8zHqGlYXVRt"
+      }
+    ]
+  },
+  {
+    "id": "crawl-20261231-supply",
+    "title": "浙江普陀两条海岛无人机常飞航线累计运货约8.2吨",
+    "category": "supply",
+    "date": "2026-12-31",
+    "publishTime": "06:05",
+    "source": "中国水运报",
+    "author": "中国水运报",
+    "isOfficial": false,
+    "isNewsroomDaily": false,
+    "importance": 80,
+    "readTime": "1 分钟阅读",
+    "tags": [
+      "海岛物流",
+      "普陀",
+      "客货邮",
+      "无人机配送"
+    ],
+    "summary": "据12月30日披露的运营数据，普陀至六横、东极两条常飞航线累计飞行1463架次，平均每架次运货约5.6公斤。",
+    "body": [
+      "《中国水运报》12月30日报道，浙江舟山普陀区已有33条无人机航线获批。其中，从区本级通往六横、东极的两条航线已常态化运行，累计配送约8196公斤货物。报道未注明统计起始日期。",
+      "将两条航线累计货量除以1463架次，平均每架次约5.6公斤。这是实际运输量的算术平均值，不能据此推算飞机最大载重或满载率。",
+      "当地把起降设施布置在快递共配中心、码头和物流服务站等既有节点。另据报道，卫健和应急等部门通过采购服务开通两条物资保障专线，紧急药品和物资送达时间从1小时缩短到25分钟。报道没有单列保障专线的货量。"
+    ],
+    "sources": [
+      {
+        "title": "浙江普陀“低空+客货邮”降本增效促共富",
+        "url": "https://kandian.sina.cn/article_2359441912_8ca239f802008y65u.html"
+      }
+    ]
+  },
   {
     "id": "a1-newsroom-20261230-0800",
     "title": "凯瑞鸥飞到香港，离岛泵站该买空运，还是多备一台泵？",
@@ -3619,179 +3720,6 @@
         "url": "https://news.ifeng.com/c/8zCR1i15xLA"
       }
     ]
-  },
-  {
-    "id": "crawl-20261228-product",
-    "title": "YIVTOL 公布单座电动飞行器 S-ZERO PLUS 游艇甲板起降演示",
-    "category": "product",
-    "date": "2026-12-28",
-    "publishTime": "06:00",
-    "source": "YIVTOL",
-    "author": "YIVTOL",
-    "isOfficial": false,
-    "isNewsroomDaily": false,
-    "importance": 76,
-    "readTime": "1 分钟阅读",
-    "tags": [
-      "单座eVTOL",
-      "S-ZERO",
-      "PLUS",
-      "海上起降"
-    ],
-    "summary": "YIVTOL 在12月27日发布的演示中展示了 S-ZERO PLUS 在游艇甲板上起飞和降落的过程。公司未说明飞行的具体日期。",
-    "body": [
-      "据 YIVTOL 官网披露，试飞员 Jillis Slinger 驾驶单座电动垂直起降飞行器 S-ZERO PLUS，在一艘大型游艇上完成起飞和降落。",
-      "甲板留给飞行员调整落点的空间有限。厂商指出，海面气流和船体运动还会增加操纵难度，考验飞控和动力系统的响应能力。",
-      "这次发布展示了现有机型在海上环境中的一次应用。公告没有列出试飞时的风速、船速或落点偏差，尚无法据此判断它能在哪些海况下重复完成起降。"
-    ],
-    "sources": [
-      {
-        "title": "World First | YIVTOL Completes eVTOL Takeoff and Landing on a Superyacht, Opening New Horizons for Personal Aviation",
-        "url": "https://www.yivtol.com/newsinfo/yivtol-superyacht-evtol-takeoff-landing.html"
-      },
-      {
-        "title": "YIVTOL S-ZERO PLUS completes eVTOL takeoff and landing on superyacht",
-        "url": "https://skyrisingnews.com/news/yivtol-s-zero-plus-completes-evtol-takeoff-and-1000754/"
-      }
-    ]
-  },
-  {
-    "id": "crawl-20261228-competition",
-    "title": "重庆青少年无人机大赛在梁平举行，七个项目考操控也考编程",
-    "category": "competition",
-    "date": "2026-12-28",
-    "publishTime": "06:00",
-    "source": "重庆日报",
-    "author": "重庆日报",
-    "isOfficial": false,
-    "isNewsroomDaily": false,
-    "importance": 73,
-    "readTime": "1 分钟阅读",
-    "tags": [
-      "重庆梁平",
-      "青少年无人机",
-      "编程飞行",
-      "障碍赛"
-    ],
-    "summary": "12月26日至27日，重庆市第三届青少年无人机大赛在梁平举行。比赛设七个项目，涵盖编程飞行、模拟飞行和星际穿越等。",
-    "body": [
-      "《重庆日报》12月27日刊发的现场照片记录了前一天的障碍赛。选手在梁平区西部低空之城会客厅操控无人机穿越障碍。",
-      "除了现场操控，赛事还考查选手的编程能力和团队协作。赛场旁同步设置“少年航空营”科普体验区，参加活动的青少年也能接触航空科技。"
-    ],
-    "sources": [
-      {
-        "title": "旋翼逐梦 重庆青少年无人机大赛开赛",
-        "url": "https://epaper.cqrb.cn/cqrb/2026-12/27/002/content_rb_368220.htm"
-      },
-      {
-        "title": "旋翼逐梦 重庆青少年无人机大赛开赛",
-        "url": "https://www.cqnews.net/c/6169/7882/web/content_1586643661022760960.html"
-      }
-    ]
-  },
-  {
-    "id": "a1-newsroom-20261227-0900",
-    "title": "DRA成都站300余名飞手对决银杏赛道：从“空中F1”看低空竞速如何跑通大众消费与人才底座",
-    "category": "competition",
-    "date": "2026-12-27",
-    "publishTime": "09:00",
-    "source": "AF1新闻部",
-    "isOfficial": true,
-    "isNewsroomDaily": true,
-    "importance": 92,
-    "readTime": "5 分钟阅读",
-    "tags": [
-      "无人机竞速",
-      "DRA成都站",
-      "低空消费"
-    ],
-    "summary": "2026年中国无人机竞速联赛（DRA）成都站在温江开赛，全国74支俱乐部300余名运动员同台竞逐。继广州世界无人机竞速锦标赛收官后，年末高频国家级与国际级赛事正把低空经济从“B端/G端采购”推向“大众观赛、青少年培养与核心飞手输送”的新通道。",
-    "body": [
-      "谈起低空经济，行业里讨论最多的是适航证、起降场和地方补贴，却常常忽略一个更贴近大众的入口——低空竞速。12月26日，2026年中国无人机竞速联赛（DRA）成都站在成都市温江区三足乌无人机实训基地开赛，74支俱乐部、300余名飞手围绕全长约420米的“银杏叶片”主题立体赛道展开为期4天的较量，12月28日决出公开组、少年组、女子组冠军。",
-      "这并非孤立热度。就在两周前，2026年世界无人机竞速锦标赛刚刚在广州广东奥体中心落幕，吸引了全球31个国家和地区的100余名职业飞手，其中青少年选手占比接近四成。从国际航联最高级别世锦赛到国内联赛分站赛，多轴 FPV 穿越机赛事正在加速形成“国际标杆—全国联赛—城市实训基地”的三级生态。",
-      "站在产业视角，无人机竞速的真正价值远不止门票与直播流量。第一，它是极佳的飞手人才蓄水池——高速度、强干扰、密集障碍下的操控直觉，与未来低空物流、巡检、应急处置的极端工况处置高度同源；第二，它用最低成本帮城市完成大众认知教育，让公众在“看得见的刺激”里建立对低空飞行的安全信任；第三，赛事对高倍率电池、图传低延迟与轻量化碳纤机架的极限压榨，本身就是供应链技术迭代的天然试验场。",
-      "放在今天的全局坐标里看：一边是成都东部新区释放20个低空合作项目、聚焦适航检验检测与无人机出海，一边是华羽先翔鸿鹄AS300全倾转eVTOL新一代样机完成首飞，再叠加2027年无人驾驶航空器责任险强制投保制度迈向落地节点。产业端在啃硬骨头，赛事端在拓宽人群与人才底座——这两条线交汇处，才是低空经济从示范走向繁荣的长期答案。"
-    ],
-    "sources": [
-      {
-        "title": "中国新闻网：2026年中国无人机竞速联赛成都站开赛 300余名飞手同台竞速",
-        "url": "https://www.chinanews.com.cn/ty/2026/12-26/10755229.shtml"
-      },
-      {
-        "title": "广州市体育局：2026年世界无人机竞速锦标赛在广州开幕",
-        "url": "http://tyj.gz.gov.cn/bmzc/xwbd/content/post_11162310.html"
-      },
-      {
-        "title": "人民网四川频道：释放20个合作项目！2026低空产业科创发展（东部新区）大会举行",
-        "url": "http://sc.people.com.cn/n2/2026/1225/c345167-41789621.html"
-      }
-    ],
-    "creativeWidget": {
-      "type": "A1_SANDTABLE",
-      "badge": "AF1新闻部专题图解",
-      "title": "DRA成都站银杏赛道 × 适航检测出海 × 2027商业化前夜",
-      "tabs": [
-        {
-          "id": "arena",
-          "label": "三维战力积分擂台",
-          "items": [
-            {
-              "name": "DRA成都站开赛 \u0026 广州世锦赛余热",
-              "score": 92,
-              "tag": "赛事与消费",
-              "detail": "74支俱乐部300余名飞手决战420米银杏立体赛道，叠加青少年占比近四成，大众观赛与人才培养双线升温。"
-            },
-            {
-              "name": "成都东部新区释放20个低空合作项目",
-              "score": 89,
-              "tag": "供应链与出海",
-              "detail": "依托民航二所与中飞院建适航检测综合平台，借天府国际机场口岸打造无人机出海与保税维修基地。"
-            },
-            {
-              "name": "鸿鹄AS300新一代样机首飞 \u0026 低空强制险倒计时",
-              "score": 87,
-              "tag": "整机与合规",
-              "detail": "全倾转eVTOL样机逼近交付状态；发改委等部门明确2027年初步建立无人驾驶航空器责任险强制投保制度。"
-            }
-          ]
-        },
-        {
-          "id": "debate",
-          "label": "正反方锋芒辩论台",
-          "proTitle": "赛事破圈派：无人机竞速是低空经济最好的“大众翻译器”与飞手黄埔",
-          "proDesc": "FPV第一视角高速穿越天然适配短视频传播，能迅速点燃青少年与大众兴趣，同时为工业巡检、物流和应急队伍持续输送高素质实操飞手与维修技师。",
-          "conTitle": "商业变现派：赛事仍高度依赖地方文旅与实训补贴，独立造血难",
-          "conDesc": "与传统赛车相比，无人机竞速在现场观赛视野、转播商业化和职业选手收入上仍处早期，若无法打通装备零售、培训考证与文旅套餐闭环，容易止步于一次性活动。",
-          "a1Verdict": "AF1 研判：不要用传统体育门票逻辑硬套低空竞速。真正能跑通利润表的路径是“赛事引流 + 实训考证 + 器材供应链 + 城市文旅”四合一复购模型。"
-        },
-        {
-          "id": "guide",
-          "label": "四步实操通关推演",
-          "steps": [
-            {
-              "code": "01 · 借在地文化做强赛道IP",
-              "status": "内容破圈",
-              "tip": "参考广州“岭南醒狮”与成都“银杏鱼凫”主题赛道设计，把无人机竞速升级为天然出片的城市地标视觉名片。"
-            },
-            {
-              "code": "02 · 绑定青少年研学与执照考证",
-              "status": "人才变现",
-              "tip": "围绕少年组与女子组热度，打通“科普体验—模拟器训练—俱乐部集训—CAAC执照考证”梯队化收入。"
-            },
-            {
-              "code": "03 · 对接适航检测与出海平台",
-              "status": "链主协同",
-              "tip": "供应链企业可重点关注成都东部新区等具备民航二所检验检测与保税维修口岸优势的产业节点。"
-            },
-            {
-              "code": "04 · 提前完成2027责任险与风控合规",
-              "status": "底线准备",
-              "tip": "对标《关于推动低空保险高质量发展的实施意见》，提前把第三者责任险与运行数据记录纳入赛事及运营标配。"
-            }
-          ]
-        }
-      ]
-    }
   }
 ];
     // publishAt 带时区。仅控制网站展示，公开静态资源本身不保密。

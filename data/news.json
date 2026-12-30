@@ -1,20 +1,122 @@
 {
   "meta": {
-    "lastUpdatedDate": "2026-12-30",
-    "lastCrawlSlot": "2026-12-30 06:00 CST",
+    "lastUpdatedDate": "2026-12-31",
+    "lastCrawlSlot": "2026-12-31 06:00 CST",
     "lastNewsroomSlot": "2026-12-30 08:00 CST",
-    "topCategoryToday": "product",
+    "topCategoryToday": "policy",
     "categoryImportanceScores": {
-      "product": 90,
-      "supply": 84,
-      "policy": 76,
-      "competition": 0
+      "policy": 94,
+      "supply": 80,
+      "competition": 0,
+      "product": 86
     },
-    "totalArticles": 247,
-    "lastUpdated": "2026-12-30T08:00:00+08:00",
-    "latestDate": "2026-12-30"
+    "totalArticles": 250,
+    "lastUpdated": "2026-12-31T06:05:00+08:00",
+    "latestDate": "2026-12-31"
   },
   "articles": [
+    {
+      "id": "crawl-20261231-policy",
+      "title": "亿航斯里兰卡运营主体获颁航空运营人合格证，EH216-S 可在获批航线上载客",
+      "category": "policy",
+      "date": "2026-12-31",
+      "publishTime": "06:05",
+      "source": "亿航智能、斯里兰卡《每日镜报》",
+      "author": "亿航智能、斯里兰卡《每日镜报》",
+      "isOfficial": false,
+      "isNewsroomDaily": false,
+      "importance": 94,
+      "readTime": "1 分钟阅读",
+      "tags": [
+        "斯里兰卡",
+        "运营许可",
+        "EH216-S",
+        "载人eVTOL"
+      ],
+      "summary": "12月30日，斯里兰卡民航局向亿航当地运营主体颁发航空运营人合格证。当天完成了出票和载客飞行，狮子岩站点仍在筹备。",
+      "body": [
+        "斯里兰卡《每日镜报》报道，当地时间12月30日上午，斯里兰卡民航局在卡图纳亚克举行成立24周年活动，向亿航当地运营主体颁证。该局主席在现场取得首张电子客票并参加飞行。",
+        "亿航智能于北京时间当晚22时58分发布公告，披露持证公司为 EHANG LANKA INTERNATIONAL (PRIVATE) LIMITED。按公司披露，这张航空运营人合格证（AOC）允许其使用 EH216-S 开展商业载客、航线运行及培训，点对点运输须沿获批航线开展。",
+        "亿航计划在2027年上半年于狮子岩首期投入6架飞机，前提是完成运行准备并取得相应批准。现有披露未列出该站点面向公众的常态班表和票价。"
+      ],
+      "sources": [
+        {
+          "title": "EHang Obtains First eVTOL Air Operator Certificate Outside China in Sri Lanka, Advancing Commercial Operations of Its Global Fast Track Program",
+          "url": "https://rss.globenewswire.com/news-release/2026/12/30/3428549/0/en/ehang-obtains-first-evtol-air-operator-certificate-outside-china-in-sri-lanka-advancing-commercial-operations-of-its-global-fast-track-program.html"
+        },
+        {
+          "title": "EHang wins historic drone flight approval",
+          "url": "https://www.dailymirror.lk/latest-news/EHang-wins-historic-drone-flight-approval/342-358311"
+        }
+      ]
+    },
+    {
+      "id": "crawl-20261231-product",
+      "title": "AE200 飞越嘉陵江，试飞员在巡航段接通辅助驾驶",
+      "category": "product",
+      "date": "2026-12-31",
+      "publishTime": "06:05",
+      "source": "中国青年报、红星新闻",
+      "author": "中国青年报、红星新闻",
+      "isOfficial": false,
+      "isNewsroomDaily": false,
+      "importance": 86,
+      "readTime": "1 分钟阅读",
+      "tags": [
+        "AE200",
+        "沃飞长空",
+        "辅助驾驶",
+        "验证飞行"
+      ],
+      "summary": "12月30日，沃飞长空 AE200 从民航机场起飞，绕行阆中古城后返场。此次试飞检验了辅助驾驶系统与试飞员的分工。",
+      "body": [
+        "据中国青年报客户端和红星新闻12月30日晚报道，沃飞长空研制的电动垂直起降航空器 AE200 当天在四川完成“阆中古城—嘉陵江”复杂航线验证。飞机离开机场本场区域，飞越嘉陵江、环绕古城，随后在塔台指挥下着陆滑回。",
+        "进入巡航阶段，试飞员接通辅助驾驶系统，由系统持续修正高度和航向偏差。试飞员则把更多注意力放在观察周边环境、监控飞机状态和判断后续操作上。",
+        "这次公开的进展是有人驾驶条件下的航线试飞。报道没有披露面向旅客的售票安排，也未宣布该机已完成适航取证。"
+      ],
+      "sources": [
+        {
+          "title": "四川阆中：“飞行汽车”以智驾模式飞越嘉陵江",
+          "url": "https://kandian.sina.cn/article_1726918143_66eeadff02001yji7.html"
+        },
+        {
+          "title": "国内首次！沃飞长空AE200完成这一复杂航线验证飞行",
+          "url": "https://news.ifeng.com/c/8zHqGlYXVRt"
+        }
+      ]
+    },
+    {
+      "id": "crawl-20261231-supply",
+      "title": "浙江普陀两条海岛无人机常飞航线累计运货约8.2吨",
+      "category": "supply",
+      "date": "2026-12-31",
+      "publishTime": "06:05",
+      "source": "中国水运报",
+      "author": "中国水运报",
+      "isOfficial": false,
+      "isNewsroomDaily": false,
+      "importance": 80,
+      "readTime": "1 分钟阅读",
+      "tags": [
+        "海岛物流",
+        "普陀",
+        "客货邮",
+        "无人机配送"
+      ],
+      "summary": "据12月30日披露的运营数据，普陀至六横、东极两条常飞航线累计飞行1463架次，平均每架次运货约5.6公斤。",
+      "body": [
+        "《中国水运报》12月30日报道，浙江舟山普陀区已有33条无人机航线获批。其中，从区本级通往六横、东极的两条航线已常态化运行，累计配送约8196公斤货物。报道未注明统计起始日期。",
+        "将两条航线累计货量除以1463架次，平均每架次约5.6公斤。这是实际运输量的算术平均值，不能据此推算飞机最大载重或满载率。",
+        "当地把起降设施布置在快递共配中心、码头和物流服务站等既有节点。另据报道，卫健和应急等部门通过采购服务开通两条物资保障专线，紧急药品和物资送达时间从1小时缩短到25分钟。报道没有单列保障专线的货量。"
+      ],
+      "sources": [
+        {
+          "title": "浙江普陀“低空+客货邮”降本增效促共富",
+          "url": "https://kandian.sina.cn/article_2359441912_8ca239f802008y65u.html"
+        }
+      ]
+    }
+,
     {
       "id": "a1-newsroom-20261230-0800",
       "title": "凯瑞鸥飞到香港，离岛泵站该买空运，还是多备一台泵？",
