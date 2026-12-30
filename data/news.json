@@ -2,7 +2,7 @@
   "meta": {
     "lastUpdatedDate": "2026-12-31",
     "lastCrawlSlot": "2026-12-31 06:00 CST",
-    "lastNewsroomSlot": "2026-12-30 08:00 CST",
+    "lastNewsroomSlot": "2026-12-31 08:00 CST",
     "topCategoryToday": "policy",
     "categoryImportanceScores": {
       "policy": 94,
@@ -10,11 +10,126 @@
       "competition": 0,
       "product": 86
     },
-    "totalArticles": 250,
-    "lastUpdated": "2026-12-31T06:05:00+08:00",
+    "totalArticles": 251,
+    "lastUpdated": "2026-12-31T08:00:00+08:00",
     "latestDate": "2026-12-31"
   },
   "articles": [
+    {
+      "id": "a1-newsroom-20261231-0800",
+      "title": "亿航在斯里兰卡拿到运营证，狮子岩的第六架飞机该不该排班？",
+      "category": "policy",
+      "date": "2026-12-31",
+      "publishTime": "08:00",
+      "publishAt": "2026-12-31T08:00:00+08:00",
+      "source": "AF1新闻部",
+      "isOfficial": true,
+      "isNewsroomDaily": true,
+      "importance": 94,
+      "readTime": "4 分钟阅读",
+      "tags": [
+        "亿航智能",
+        "斯里兰卡",
+        "运营许可",
+        "机队调度"
+      ],
+      "summary": "亿航计划在狮子岩首期投入6架 EH216-S。若每天卖出48张票，排5架还是6架，差别在于一架飞机临时停场时，谁来接走已经买票的客人。",
+      "body": [
+        "第一张票有了买主。12月30日，斯里兰卡民航局主席在颁证现场取得电子客票，登上亿航的双座飞行器。对准备把这趟体验卖给游客的人，下一道问题更难回答。假如明早一架飞机临时停场，旅行社手里那批票，还能不能按时兑现？",
+        "从一次演示到一张运营证",
+        "斯里兰卡民航局记录的首次正式载人电动垂直起降航空器演示发生在11月11日，地点在科伦坡。49天后，当地《每日镜报》报道了在卡图纳亚克举行的颁证活动。这个间隔只衡量两次公开活动之间的时间。亿航称，当地审查和验证工作历时四个多月。",
+        "据亿航12月30日公告，持证人是当地公司 EHANG LANKA。这张航空运营人合格证允许其使用 EH216-S 开展商业载客等业务，点对点运输仍须沿获批航线进行。公司计划在2027年上半年于狮子岩首期投入6架飞机，取决于运行准备和相关批准。颁证现场的乘客以受邀嘉宾为主，无法据此估计游客愿意掏多少钱。",
+        "把第六架飞机从班表上拿掉",
+        "AF1新闻部的判断是，开站初期应先测算五架排班、一架机动能兑现多少订单，再决定是否卖出第六架的座位。机动飞机也有持有和维护费用，只有它能挽回的损失足够大，这笔钱才花得值。",
+        "做一笔假设账。按每架每天排6个可售航段、每段2席计算，6架共72席。若卖出48张单程票，计划座位售出率为66.7%。改成5架排班，座位降至60个，同样48张票，售出率升至80%。收入一分钱都没多，空出来的是一架可以接替故障机的飞机。6个航段和48张票均为推演假设，未采用当地客流或性能实测值。",
+        "更难的是时间。若48人都要在上午出发，5架飞机上午各只能排3段，就只有30席。即使把第六架也排满，仍有12人得改期。相反，若旅行社能把18人调到下午，五架就能接下上午的客流。分时预约在这个例子里腾出的空间，是增派一架飞机的三倍。",
+        "谁值得先拿到合同",
+        "景区票务商能把飞行时段和接驳车、游览顺序一起调整，维修商能缩短单机停场时间。这两类供应商都能减少退票。采购方可以分别要求他们报出改签成功率和从报修到恢复可用的中位时长，再按实际挽回的订单结算。遇到天气导致全场停飞，多留一架飞机也无济于事，地面替代行程反而更有用。",
+        "反方最有力的理由是旺季客流集中，游客过了时间就走。只要第六架带来的新增票款扣除增飞成本后，持续高于失去备用机带来的预期退款、接驳补偿和额外调机成本，就值得安排它执飞。把所有取消都归给单机故障，会把备用机的价值算得过高。",
+        "下一次披露，先看狮子岩获准运行的范围和公开售票日历。开售后再连续看四周，按小时对照售票、实际登机、改签和退款，单列天气停飞与单机故障。若高峰持续拒单而备用机极少出动，我们会支持把第六架排进高峰班表。"
+      ],
+      "sources": [
+        {
+          "title": "EHang Obtains First eVTOL Air Operator Certificate Outside China in Sri Lanka, Advancing Commercial Operations of Its Global Fast Track Program",
+          "url": "https://rss.globenewswire.com/news-release/2026/12/30/3428549/0/en/ehang-obtains-first-evtol-air-operator-certificate-outside-china-in-sri-lanka-advancing-commercial-operations-of-its-global-fast-track-program.html"
+        },
+        {
+          "title": "EHang wins historic drone flight approval",
+          "url": "https://www.dailymirror.lk/latest-news/EHang-wins-historic-drone-flight-approval/342-358311"
+        },
+        {
+          "title": "Sri Lanka Marks a Historic Milestone with First Official Demonstration of an eVTOL Passenger Aircraft",
+          "url": "https://www.caa.lk/en/news/713-sri-lanka-marks-a-historic-milestone-with-first-official-demonstration-of-an-evtol-passenger-aircraft"
+        }
+      ],
+      "creativeWidget": {
+        "type": "A1_SANDTABLE",
+        "badge": "AF1新闻部专题图解",
+        "title": "第六架飞机的两种用法",
+        "tabs": [
+          {
+            "id": "arena",
+            "label": "三维战力积分擂台",
+            "items": [
+              {
+                "name": "高峰付费需求",
+                "score": 94,
+                "tag": "票务",
+                "detail": "编辑判断。对排班影响39分、可操作性28分、可核验性27分。按小时核对真实拒单。"
+              },
+              {
+                "name": "故障替补能力",
+                "score": 88,
+                "tag": "机务",
+                "detail": "编辑判断。对排班影响37分、可操作性26分、可核验性25分。只统计能按时替补的航段。"
+              },
+              {
+                "name": "游客改签意愿",
+                "score": 82,
+                "tag": "接驳",
+                "detail": "编辑判断。对排班影响33分、可操作性25分、可核验性24分。跟踪改签后实际登机人数。"
+              }
+            ]
+          },
+          {
+            "id": "debate",
+            "label": "正反方锋芒辩论台",
+            "proTitle": "旺季多排一架，上午能多卖6席",
+            "proDesc": "假设每架上午飞3段，每段2席，且游客不愿改期，增飞可留住当天收入。",
+            "conTitle": "保留机动飞机，单机故障时能接替",
+            "conDesc": "前提是替补机和地面保障能及时就位。全场停飞时没有收益。",
+            "a1Verdict": "先测五架排班。仅当高峰增飞的净收益持续超过失去替补的预期损失，再给第六架排班。"
+          },
+          {
+            "id": "guide",
+            "label": "四步实操通关推演",
+            "steps": [
+              {
+                "code": "01 · 核对运行范围",
+                "status": "开售前",
+                "tip": "逐站核对获批航线、可售时段和运行条件，单列待批项目。"
+              },
+              {
+                "code": "02 · 按小时排座",
+                "status": "试排",
+                "tip": "分别排出五架与六架班表，把团队订单按实际到场时间填入。"
+              },
+              {
+                "code": "03 · 复盘未登机票",
+                "status": "每日",
+                "tip": "分开记录单机故障、天气和旅客原因，追踪替补与退款。"
+              },
+              {
+                "code": "04 · 比较四周净收益",
+                "status": "复核",
+                "tip": "从新增票款扣除增飞成本，再与失去备用机增加的损失比较。"
+              }
+            ]
+          }
+        ]
+      }
+    }
+,
     {
       "id": "crawl-20261231-policy",
       "title": "亿航斯里兰卡运营主体获颁航空运营人合格证，EH216-S 可在获批航线上载客",
