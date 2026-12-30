@@ -247,9 +247,13 @@
     "features": "双座舱 / 八轴十六桨",
     "path": "models/ehang-eh216-s.glb",
     "rotors": 16,
-    "bytes": 1143072,
-    "triangles": 40056,
-    "preview": "previews/ehang-eh216-s.webp"
+    "bytes": 1031532,
+    "triangles": 38775,
+    "preview": "previews/ehang-eh216-s.webp",
+    "fullPath": "models/ehang-eh216-s-full-v2.glb",
+    "fullBytes": 2366272,
+    "fullTriangles": 84431,
+    "animation": "Gullwing_Open"
   },
   {
     "id": "xpeng-land-aircraft-carrier",
