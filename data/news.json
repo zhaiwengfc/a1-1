@@ -1,20 +1,118 @@
 {
   "meta": {
-    "lastUpdatedDate": "2026-12-31",
-    "lastCrawlSlot": "2026-12-31 06:00 CST",
+    "lastUpdatedDate": "2027-01-01",
+    "lastCrawlSlot": "2027-01-01 06:00 CST",
     "lastNewsroomSlot": "2026-12-31 08:00 CST",
     "topCategoryToday": "policy",
     "categoryImportanceScores": {
-      "policy": 94,
-      "supply": 80,
+      "policy": 97,
+      "supply": 68,
       "competition": 0,
-      "product": 86
+      "product": 85
     },
-    "totalArticles": 251,
-    "lastUpdated": "2026-12-31T08:00:00+08:00",
-    "latestDate": "2026-12-31"
+    "totalArticles": 254,
+    "lastUpdated": "2027-01-01T06:08:00+08:00",
+    "latestDate": "2027-01-01"
   },
   "articles": [
+    {
+      "id": "crawl-20270101-policy",
+      "title": "民用无人机唯一产品识别码国标今日实施，厂制与个人组装均用20位字符",
+      "category": "policy",
+      "date": "2027-01-01",
+      "publishTime": "06:08",
+      "source": "市场监管总局、全国标准信息公共服务平台",
+      "author": "市场监管总局、全国标准信息公共服务平台",
+      "isOfficial": false,
+      "isNewsroomDaily": false,
+      "importance": 97,
+      "readTime": "1 分钟阅读",
+      "tags": [
+        "唯一产品识别码",
+        "强制性国家标准",
+        "无人机生产"
+      ],
+      "summary": "1月1日起，民用无人驾驶航空器唯一产品识别码强制国标实施。厂制机和个人组装机采用不同编码结构，要求涉及机身标识、机内存储及飞行时的报送与广播。",
+      "body": [
+        "国家标准平台显示，GB 46860—2025 于2025年12月2日发布，2027年1月1日实施。市场监管总局在2026年12月31日18时发布说明，列出两种编码方式。",
+        "厂制机的前4位标明制造商，接着4位标明产品型号，最后12位为序列号。个人组装或拼装的机型以 DY00 开头，其余16位序列号由产品信息系统自动生成。",
+        "总局说明还列出了外包装与机体标识要求。设备须将识别码保存在非易失性存储区域，并控制访问和操作权限。"
+      ],
+      "sources": [
+        {
+          "title": "民用无人驾驶航空器唯一产品识别码国家标准将实施",
+          "url": "https://www.samr.gov.cn/xw/sj/art/2026/art_25872e0b08be40c79f1a34d93fb32ac3.html"
+        },
+        {
+          "title": "GB 46860-2025 民用无人驾驶航空器唯一产品识别码",
+          "url": "https://std.samr.gov.cn//gb/search/gbDetailed?id=44F3E6F8202FB68DE06397BE0A0A3836"
+        }
+      ]
+    },
+    {
+      "id": "crawl-20270101-product",
+      "title": "峰飞披露 V2000 混动机型试飞数据，在济宁连续飞行905.6公里",
+      "category": "product",
+      "date": "2027-01-01",
+      "publishTime": "06:08",
+      "source": "人民财讯、新华财经",
+      "author": "人民财讯、新华财经",
+      "isOfficial": false,
+      "isNewsroomDaily": false,
+      "importance": 85,
+      "readTime": "1 分钟阅读",
+      "tags": [
+        "峰飞航空",
+        "V2000",
+        "混动eVTOL",
+        "航程验证"
+      ],
+      "summary": "峰飞披露，2吨级 V2000 混动机型于12月30日在山东济宁连续飞行4小时27分钟。此次公布的是单次试飞成绩。",
+      "body": [
+        "人民财讯12月31日从峰飞航空获悉，试飞由配备大功率增程器的混动机型完成。宁德时代为这款飞机配套开发了混动专用电池系统。",
+        "新华财经当日披露了飞行日期和地点。这次在济宁录得的905.6公里为单次飞行距离。两篇报道未列明本次实际商载和落地剩余能源，尚不能据此推算满载班线航程。"
+      ],
+      "sources": [
+        {
+          "title": "峰飞航空国产2吨级eVTOL刷新世界航程纪录",
+          "url": "https://www.stcn.com/article/detail/4403859.html"
+        },
+        {
+          "title": "单次飞行905.6公里 国产2吨级混动eVTOL创下新纪录 - 中国金融信息网",
+          "url": "https://www.cnfin.com/gs-lb/detail/20261231/4516442_1.html"
+        }
+      ]
+    },
+    {
+      "id": "crawl-20270101-supply",
+      "title": "横琴长隆公布跨年编队方案，600架无人机与地面机器人同场演出",
+      "category": "supply",
+      "date": "2027-01-01",
+      "publishTime": "06:08",
+      "source": "智元机器人",
+      "author": "智元机器人",
+      "isOfficial": false,
+      "isNewsroomDaily": false,
+      "importance": 68,
+      "readTime": "1 分钟阅读",
+      "tags": [
+        "编队飞行",
+        "横琴",
+        "低空文旅",
+        "机器人"
+      ],
+      "summary": "智元披露与长隆合作的跨年演出方案，计划用600架无人机在园区湖面上空呈现机器人轮廓，配合地面表演、烟花与灯光。",
+      "body": [
+        "智元机器人12月31日发布演出预告，计划当晚20时在横琴长隆海洋王国安排无人机编队表演。空中图案包括 A3、X2、G2 三款机器人及灵巧手。",
+        "智元还披露，双方合作接近100天，度假区已部署600台机器人。驻场机器人和计划参演的无人机是两组独立数据。预告未披露无人机供应商、合同金额或当晚实际起飞架数。"
+      ],
+      "sources": [
+        {
+          "title": "AGIBOT and Chimelong Ring In 2027 with Robot-Themed Fireworks and a 600-Drone Show over Hengqin",
+          "url": "https://www.agibot.com/news/newsroom/agibot-and-chimelong-ring-in-2027-with-robot-the-2tjbde"
+        }
+      ]
+    },
     {
       "id": "a1-newsroom-20261231-0800",
       "title": "亿航在斯里兰卡拿到运营证，狮子岩的第六架飞机该不该排班？",
