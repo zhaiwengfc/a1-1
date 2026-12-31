@@ -1,0 +1,248 @@
+--- a/index.html
++++ b/index.html
+@@ -2,5 +2,5 @@
+ <html lang="zh-CN">
+ <head><link rel="canonical" href="https://aeroflevon.com/">
+-  <meta name="af1-version" content="v186.18">
++  <meta name="af1-version" content="v186.19">
+   <meta charset="UTF-8" />
+   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+@@ -1335,5 +1335,5 @@
+   </style>
+   <script src="./guest-workspace.js?v=189"></script>
+-  <script src="./af1-graphics.js?v=18618b" defer></script>
++  <script src="./af1-graphics.js?v=18619" defer></script>
+   <script src="./three.min.js" defer></script>
+   <script src="./game-assets/ax07-v2/physics.js" defer></script>
+--- a/garage.html
++++ b/garage.html
+@@ -2,5 +2,5 @@
+ <html lang="zh-CN">
+ <head><link rel="icon" href="/favicon.svg">
+-  <meta name="af1-version" content="v186.18">
++  <meta name="af1-version" content="v186.19">
+   <meta charset="UTF-8" />
+   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+@@ -1356,5 +1356,5 @@
+   </style>
+   <script src="./af1-workspace.js?v=1914"></script>
+-  <script src="./af1-graphics.js?v=18618b" defer></script>
++  <script src="./af1-graphics.js?v=18619" defer></script>
+   <script src="./three.min.js" defer></script>
+   <script src="./game-assets/ax07-v2/physics.js" defer></script>
+--- a/go.html
++++ b/go.html
+@@ -1,4 +1,4 @@
+ <!doctype html><html lang="zh-CN"><head>
+-  <meta name="af1-version" content="v186.18">
++  <meta name="af1-version" content="v186.19">
+ <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+ <link rel="icon" type="image/svg+xml" href="./af1-mark.svg">
+--- a/login.html
++++ b/login.html
+@@ -33,5 +33,5 @@
+ footer{justify-content:center;text-align:center}
+ @media(max-width:680px){.remember{margin-top:7px}#duration{margin-left:0;font-size:12px}}
+-</style></head><body><main><header><div><img src="/favicon.svg" width="65" alt="AF1"> AeroFlevon One</div><small>v186.18 · 飞手中心</small></header>
++</style></head><body><main><header><div><img src="/favicon.svg" width="65" alt="AF1"> AeroFlevon One</div><small>v186.19 · 飞手中心</small></header>
+ <section><article><div><b>AX-07R / AF1</b><h1>空中方程式</h1></div><img src="/game-assets/ax07-v2/ion/cards/full3.webp" alt="游隼 AX-07R"><small>四座城市赛道，六类可装配零件。<br>从机库到冲线，云端记录每一笔收支。</small></article>
+ <form id="form" method="post" action="/login"><h2>登录飞手账户</h2>
+--- a/af1-graphics.js
++++ b/af1-graphics.js
+@@ -4351,7 +4351,12 @@
+ function mount(canvas,id,kind){
+  const T=THREE,v=canvas.parentElement,detail=kind==='detail',card=kind==='card',profile=premium[id],spec=detail&&profile;
+- const poster=new Image();poster.alt='';poster.decoding='async';poster.hidden=true;
+- poster.style.cssText='position:absolute;inset:8% 4%;width:92%;height:84%;object-fit:contain;pointer-events:none';
+- canvas.before(poster);
++ // Only listing tiles use a placeholder. The detail and comparison views
++ // keep their measured canvas and show the selected 3D tier directly.
++ const poster=card&&profile?new Image():null;
++ if(poster){
++  poster.alt='';poster.decoding='async';poster.hidden=true;
++  poster.style.cssText='position:absolute;inset:8% 4%;width:92%;height:84%;object-fit:contain;pointer-events:none';
++  canvas.before(poster);
++ }
+  const note=v.querySelector('.af-model-note'),button=v.querySelector('[data-quality]');
+  const ctx=canvas.getContext('2d'),scope=new AbortController(),on=(el,k,fn,opts={})=>el?.addEventListener(k,fn,{...opts,signal:scope.signal});
+@@ -4363,10 +4368,15 @@
+  }
+  let simple=card||AF1Graphics.light()||AF1Graphics.lowData()||!!(premium[id]&&!detail),soft=null,selected=false,visible=false,dead=false,job=0,frame=0,prev=0,timer;
+- let model=null,rotors=[],spin=true,run=false,zoom=1,dx=0,dy=0,drag=null;
++ let model=null,rotors=[],spin=false,run=false,zoom=1,dx=0,dy=0,drag=null;
+  let [yaw,pitch]=getMall3DDefaultAngle(id),fine=null,env=null,open=false,phase=0,doors=null,busy=false,fallback=false,dirty=true;
+- const fingers=new Map();
++ // Coalesce input and resize events. An idle viewer owns no frame callback.
++ function requestDraw(){
++  if(!frame&&visible&&!dead&&model&&!document.hidden)frame=requestAnimationFrame(draw);
++ }
++ function invalidate(){dirty=true;requestDraw()}
++
+  if(!card){overlays++;for(const refresh of grids)refresh()}
+- poster.onload=()=>{if(!dead&&!model&&!note.onclick)note.hidden=true};
+- poster.onerror=()=>{poster.hidden=true;if(!dead&&!model&&card&&visible&&AF1Graphics.lowData())change(true)};
++ if(poster)poster.onload=()=>{if(!dead&&!model&&!note.onclick)note.hidden=true};
++ if(poster)poster.onerror=()=>{poster.hidden=true;if(!dead&&!model&&card&&visible&&AF1Graphics.lowData())change(true)};
+  const ctl=k=>detail?v.querySelector('#mall3d'+k+'Btn'):null;
+  const door=spec?.cabin==='eh216'?document.createElement('button'):null;
+@@ -4381,5 +4391,5 @@
+  }
+  function sync(){
+-  dirty=true;
++  invalidate();
+   for(const [k,a] of [['Spin',spin],['Rotor',run]]){
+    const b=ctl(k);if(!b)continue;
+@@ -4403,5 +4413,5 @@
+   if(spec){if(!doors){delete canvas.dataset.door;delete canvas.dataset.rotors}canvas.dataset.material=fine?(failed?'software-detail':'pbr'):model?'compatible':'loading'}
+  }
+- function release(){
++ function release(keepPixels=false){
+   if(doors){doors.mixer.stopAllAction();doors.mixer.uncacheRoot(model);doors=null}
+   fine=null;
+@@ -4409,6 +4419,6 @@
+   if(model){rig.remove(model);dispose(model);model=null;rotors=[]}
+   if(spec)delete canvas.dataset.material;
+-  soft?.dispose();soft=null;canvas.width=1;canvas.height=1;
+-  delete canvas.dataset.ready;
++  soft?.dispose();soft=null;
++  if(!keepPixels){canvas.width=1;canvas.height=1;delete canvas.dataset.ready}
+  }
+  function reset(){
+@@ -4422,5 +4432,5 @@
+   const seq=++job,live=()=>!dead&&visible&&seq===job;
+   busy=true;fallback=false;sync();
+-  if(!model){note.hidden=!!(poster.complete&&poster.naturalWidth);note.textContent='载入三维模型…'}
++  if(!model){note.hidden=!!(poster?.complete&&poster.naturalWidth);note.textContent='载入三维模型…'}
+   let next=null,rich=false;
+   try{
+@@ -4452,5 +4462,5 @@
+     for(const [r] of next.rotors)if(angles.has(r.name))r.quaternion.copy(angles.get(r.name));
+    }
+-   release();simple=target;model=next.grp;rotors=next.rotors;rig.add(model);doors=next.clip?next:null;
++   release(true);delete canvas.dataset.ready;simple=target;model=next.grp;rotors=next.rotors;rig.add(model);doors=next.clip?next:null;
+    if(rich){
+     fine=next;env=gl?studio(gl,T):null;scene.environment=env?.texture||null;
+@@ -4458,5 +4468,5 @@
+    }
+    canvas.dataset.quality=simple?'simple':'fine';
+-   note.hidden=true;note.onclick=null;note.style.pointerEvents='none';prev=0;
++   note.onclick=null;note.style.pointerEvents='none';prev=0;
+   }catch(e){
+    if(!live())return;
+@@ -4469,11 +4479,11 @@
+  }
+  function draw(t){
++  frame=0;
+   if(!visible||dead)return;
+-  frame=requestAnimationFrame(draw);
+   if(document.hidden||!model||(card&&overlays)){prev=0;return}
+   const gl=surface();
+   if(fine&&!gl&&env){if(!busy){release();change(true)}return}
+   const gap=gl?(card?(AF1Graphics.light()?100:65):simple||AF1Graphics.light()?33:16):(card?190:simple?65:95);
+-  if(t-prev<gap)return;
++  if(prev&&t-prev<gap){requestDraw();return}
+   const w=v.clientWidth,h=card?canvas.clientHeight:v.clientHeight;
+   if(!w||!h)return;
+@@ -4481,5 +4491,5 @@
+   const q=gl?(card&&AF1Graphics.light()?.85:simple?1:Math.min(AF1Graphics.ratio(),Math.sqrt((AF1Graphics.light()?650000:1800000)/(w*h)))):settled?Math.min(1.65,1280/w,850/h):Math.min(1,(card?320:500)/w,(card?225:360)/h);
+   const width=Math.max(1,Math.round(w*q)),height=Math.max(1,Math.round(h*q));
+-  if(!dirty&&!spin&&!run&&phase===+open&&canvas.width===width&&canvas.height===height){prev=t;return}
++  if(!dirty&&!spin&&!run&&phase===+open&&canvas.width===width&&canvas.height===height){prev=0;return}
+   dirty=false;
+   const elapsed=prev?(t-prev)/1000:0,dt=Math.min(.17,elapsed);prev=t;
+@@ -4509,6 +4519,12 @@
+    soft.render(scene,camera);
+   }
+-  if(!canvas.dataset.ready){canvas.dataset.ready='true';poster.hidden=true}
++  if(!canvas.dataset.ready){
++   canvas.dataset.ready='true';if(poster)poster.hidden=true;note.hidden=true;
++  }
+   // END_FRAME
++  // Finish with a sharp software frame when a moving door stops.
++  if(spin||run||(doors&&phase!==+open)||(!gl&&fine&&!settled&&!drag))requestDraw();
++  else prev=0;
++
+  }
+  let intersect=false,delay;
+@@ -4516,5 +4532,5 @@
+   const show=intersect&&!document.hidden&&(!card||!overlays);
+   if(visible===show||dead)return;
+-  visible=show;clearTimeout(timer);clearTimeout(delay);cancelAnimationFrame(frame);
++  visible=show;clearTimeout(timer);clearTimeout(delay);cancelAnimationFrame(frame);frame=0;
+   if(!visible){
+    job++;busy=false;prune();
+@@ -4523,5 +4539,5 @@
+   }
+   prev=0;dirty=true;
+-  if(!model&&profile){
++  if(!model&&poster){
+    if(!poster.src)poster.src='./aircraft/previews/'+encodeURIComponent(id)+'.webp?v='+profile.poster;
+    poster.hidden=false;
+@@ -4531,5 +4547,4 @@
+    if(!visible||dead)return;
+    if(!model)change(simple);else sync();
+-   frame=requestAnimationFrame(draw);
+   };
+   if(card&&!model)delay=setTimeout(start,AF1Graphics.light()?220:90);else start();
+@@ -4539,7 +4554,8 @@
+  const io=new IntersectionObserver(es=>{intersect=es.at(-1).isIntersecting;visibleNow()});
+  io.observe(v);
+-
+- function magnify(amount){zoom=Math.max(.55,Math.min(3.8,zoom*amount));dirty=true}
+- function gap(){const [a,b]=fingers.values();return Math.hypot(a.x-b.x,a.y-b.y)}
++ const ro=typeof ResizeObserver==='function'?new ResizeObserver(invalidate):null;
++ if(ro)ro.observe(v);else on(window,'resize',invalidate);
++
++ function magnify(amount){zoom=Math.max(.55,Math.min(3.8,zoom*amount));invalidate()}
+  if(!card){
+   on(button,'click',e=>{e.stopPropagation();selected=true;change(!simple)});
+@@ -4547,27 +4563,36 @@
+   on(ctl('Rotor'),'click',()=>{run=!run;if(run)open=false;sync()});
+   on(ctl('ZoomOut'),'click',()=>magnify(.86));on(ctl('ZoomIn'),'click',()=>magnify(1.16));
+-  on(ctl('Reset'),'click',reset);on(canvas,'dblclick',reset);
++  on(ctl('Reset'),'click',reset);on(canvas,'dblclick',()=>{[yaw,pitch]=getMall3DDefaultAngle(id);dx=dy=0;spin=false;sync()});
+   on(canvas,'contextmenu',e=>e.preventDefault());
+-  if(spec)on(canvas,'wheel',e=>{e.preventDefault();magnify(Math.exp(-Math.max(-300,Math.min(300,e.deltaY))*.0013))},{passive:false});
++  // Let native wheel events reach the scrollable product sheet. Only the
++  // toolbar changes magnification. Ignore secondary contacts during a drag.
+   on(canvas,'pointerdown',e=>{
+-   if(fingers.size>=2)return;
+-   canvas.setPointerCapture(e.pointerId);fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+-   drag={pan:detail&&(e.shiftKey||e.button===2)};
++   if(drag||e.isPrimary===false)return;
++   canvas.setPointerCapture(e.pointerId);
++   drag={id:e.pointerId,x:e.clientX,y:e.clientY,pan:detail&&(e.shiftKey||e.button===2)};
+    spin=false;sync()
+   });
+   on(canvas,'pointermove',e=>{
+-   if(!drag||!fingers.has(e.pointerId))return;
+-   const old=fingers.get(e.pointerId),pair=fingers.size===2?gap():0;
+-   const x=e.clientX-old.x,y=e.clientY-old.y;fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+-   if(fingers.size===2){if(pair>1&&gap()>1)magnify(gap()/pair);return}
+-   dirty=true;
++   if(!drag||drag.id!==e.pointerId)return;
++   const x=e.clientX-drag.x,y=e.clientY-drag.y;
++   drag.x=e.clientX;drag.y=e.clientY;
+    if(drag.pan){dx+=x;dy+=y}else{yaw-=x*.009;pitch=Math.min(1.57,Math.max(-1.57,pitch+y*.009))}
++   invalidate();
+   });
+-  for(const ev of ['lostpointercapture','pointercancel','pointerup'])on(canvas,ev,e=>{fingers.delete(e.pointerId);if(!fingers.size){drag=null;dirty=true}});
++  for(const ev of ['lostpointercapture','pointercancel','pointerup'])on(canvas,ev,e=>{
++   if(drag?.id===e.pointerId){drag=null;invalidate()}
++  });
+  }
+  sync();
+- return ()=>{if(dead)return;dead=true;grids.delete(visibleNow);clearTimeout(delay);
++ const sheet=detail&&canvas.closest('#mallProductModal');
++ const hidden=sheet?new MutationObserver(()=>{if(sheet.classList.contains('hidden'))unmount()}):null;
++ hidden?.observe(sheet,{attributes:true,attributeFilter:['class']});
++ function unmount(){
++  if(dead)return;
++  dead=true;hidden?.disconnect();grids.delete(visibleNow);clearTimeout(delay);
+   if(!card){overlays--;for(const refresh of grids)refresh()}
+-  job++;prune();poster.onload=poster.onerror=null;poster.remove();scope.abort();io.disconnect();clearTimeout(timer);cancelAnimationFrame(frame);release();door?.remove();note.onclick=null};
++  job++;prune();if(poster){poster.onload=poster.onerror=null;poster.remove()}scope.abort();io.disconnect();ro?.disconnect();clearTimeout(timer);cancelAnimationFrame(frame);release();door?.remove();note.onclick=null;
++ }
++ return unmount;
+ }
+ 
