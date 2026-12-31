@@ -1,0 +1,637 @@
+--- a/af1-game.css
++++ b/af1-game.css
+@@ -899,2 +899,30 @@
+ #mall3dStage:has(.af-cabin) #mall3dTools button{min-width:34px}
+ @media(max-width:540px){#mall3dStage:has(.af-cabin) #mall3dTools{padding:4px;gap:1px}#mall3dStage:has(.af-cabin) #mall3dTools button{padding:0 9px}#mall3dStage:has(.af-cabin) #mall3dTools button span{display:none}#mall3dStage:has(.af-cabin) #mall3dTools button:before{content:none}}
++
++#af1GameOverviewGrid{scroll-margin-top:78px}
++.ax-stockhead,.ax-life{display:flex;justify-content:space-between;align-items:center;line-height:1.3;gap:2px;color:#445367;font-size:11px;font-weight:700}
++.ax-stockhead{margin:0 1px 7px}.ax-stockhead b{font-size:12px;color:#18202e}.ax-stockhead span{color:#08734d}
++.ax-life{width:100%;font-size:10px;white-space:nowrap}.ax-life b{color:#172239}.ax-life small{font-size:10px}
++#af1GameOverviewGrid button[aria-pressed=true]{outline:2px solid #223147;outline-offset:1px}
++#af1GameOverviewGrid button:focus-visible{outline-color:#0361d4}
++#af1GameOverviewGrid button>div:first-of-type{height:clamp(36px,5.6vh,55px)}
++.ax-next{color:#344557;font-size:10px;line-height:1.25;font-weight:700;text-align:center}
++.ax-swap,.ax-swap *{box-sizing:border-box}
++.ax-swap{padding:20px;margin:auto;max-height:95dvh;overflow:auto;width:min(380px,94vw);border:1px solid #e1e8ef;border-radius:24px;color:#162438;background:white;box-shadow:0 24px 90px #071a3340;text-align:left;font:500 14px/1.45 system-ui,sans-serif;overscroll-behavior:contain}
++.ax-swap::backdrop{background:#13223965;backdrop-filter:blur(4px)}
++.ax-swap button{cursor:pointer;border:0;appearance:none;color:inherit;font:inherit}
++.ax-swap button:focus-visible{outline:2px solid #2c6cda;outline-offset:2px}
++.ax-top,.ax-opt{display:flex;justify-content:space-between;align-items:center}
++.ax-swap small{display:block;color:#607086;font-size:12px}.ax-top small{font-weight:700;letter-spacing:.04em}
++.ax-top h2{font-size:20px;line-height:1.4;letter-spacing:-.04em;font-weight:800;margin:4px 0 0}
++.ax-top button{border-radius:50%;background:#f2f5f8;font-size:20px;width:34px;height:34px;align-self:start}
++.ax-pair{margin:16px 0;display:grid;grid-template-columns:1fr 25px 1fr;align-items:center;text-align:center;background:#f3f6f9;border-radius:15px;padding:12px 4px}
++.ax-pair>span{font-size:21px;color:#718199}.ax-item b,.ax-item span{display:block}.ax-item img{width:100%;height:66px;object-fit:contain}.ax-item span{font-size:12px;color:#49596f;margin-top:3px}
++.ax-swap .ax-opt{width:100%;text-align:left;border:1px solid #d7e0e9;padding:12px 14px;border-radius:15px;background:#fff;margin:9px 0}
++.ax-opt b{font-size:15px}.ax-opt small{margin-top:2px}.ax-opt>span+span{color:#697c92;font-size:22px}
++.ax-swap .ax-eco{color:#056244;background:#edfaf3;border-color:#b7e9d1}.ax-eco small{color:#38745f}.ax-opt:hover{filter:brightness(.97)}
++.ax-swap .ax-cancel{background:none;color:#52637a;font-weight:700;width:100%;padding:10px 0 3px}
++body:has(dialog.ax-swap[open]){overflow:hidden}
++#axStockNotice{position:fixed;bottom:max(24px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:94vw;background:#172638;color:#fff;padding:12px 18px;border-radius:24px;z-index:2147483600;box-shadow:0 8px 25px #17375724;font:bold 13px/1.4 system-ui;pointer-events:none}
++@media(max-width:360px){.ax-life,.ax-life small{font-size:9px}.ax-swap{padding:14px}}
++@media(max-height:690px) and (min-width:1024px){#af1GameOverviewGrid button>div:first-of-type{height:30px}}
+--- a/af1-game.js
++++ b/af1-game.js
+@@ -2931,4 +2931,106 @@
+   }
+ 
++// Count includes stored spares only. Every entry in used accounts for one non-new spare.
++
++function spareFor(f,id,k){
++ const count=f.inventory[id]||0,list=f.used[id]||[];
++ if(!Number.isSafeInteger(count)||count<=0||!Array.isArray(list)||list.length>count)return null;
++ const limit=f.equipped[k]===id?f.wear[k]:-1;
++ let index=-1;
++ for(let i=0;i<list.length;i++){
++  const v=list[i];
++  if(!Number.isFinite(v)||v<0||v>=100)return null;
++  if(Math.round(v)>0&&v>limit&&(index<0||v<list[index]))index=i;
++ }
++ if(index<0&&(count===list.length||limit>=100))return null;
++ return {index,life:index<0?100:list[index]};
++}
++function exchange(f,id,k,recycle){
++ const old=f.equipped[k],life=f.wear[k],choice=spareFor(f,id,k);
++ if(!choice||!Number.isFinite(life)||life<0||life>100||(recycle&&life===100))return false;
++ // Select and remove before returning the outgoing unit, including same-model replacements.
++ if(choice.index>=0)f.used[id].splice(choice.index,1);
++ f.inventory[id]--;
++ if(!recycle){
++  f.inventory[old]=(f.inventory[old]||0)+1;
++  if(life<100)(f.used[old]??=[]).push(life);
++ }
++ f.equipped[k]=id;f.wear[k]=choice.life;
++ return true;
++}
++  function pinCategory(e){
++    const button=e.target.closest('[data-af1-overview-cat]');
++    if(!button||state.viewMode!=='lobby')return;
++    const k=button.dataset.af1OverviewCat;
++    if(!PART_CATEGORIES.some(c=>c.key===k))return;
++    state.activePartCat=k;
++    const body=$('af1GamePartsCatalogBody');
++    renderPartsCatalog();
++    if(Object.keys(trialParts).length)updateTrial();
++    body.scrollTop=0;
++    const next=$('af1GameOverviewGrid').querySelector('[data-af1-overview-cat="'+k+'"]');
++    next?.focus({preventScroll:true});
++    if(body.getBoundingClientRect().top>innerHeight-155)
++      $('af1GameOverviewGrid').scrollIntoView({block:'start',behavior:'instant'});
++    savePersistentState(false);
++    AudioFX.click();
++  }
++  const lifeText=v=>Math.round(v)===0?'已报废':v===100?'100%':Math.min(99,Math.round(v))+'%';
++  let choosingPart=false;
++  function partDecision(old,incoming,life,next){
++    if(life===100)return Promise.resolve('keep');
++    const dialog=document.createElement('dialog');
++    dialog.className='ax-swap';dialog.setAttribute('aria-labelledby','ax-swap-title');
++    const image=p=>renderPartCardArtwork(p,'h-[62px]',false);
++    const summary=(item,value,heading)=>`<div class="ax-item"><small>${heading}</small>${image(item)}<b>${item.name}</b><span>${value===100?'全新':Math.round(value)===0?'已报废':'耐久 '+lifeText(value)}</span></div>`;
++    dialog.innerHTML=`<div class="ax-top"><div><small>AX-07R　/　${PART_CATEGORIES.find(x=>x.key===old.cat).shortLabel}</small><h2 id="ax-swap-title">如何处理换下的零件？</h2></div><button data-dismiss aria-label="关闭">×</button></div>
++      <div class="ax-pair">${summary(old,life,'换下')}<span aria-hidden="true">→</span>${summary(incoming,next,'装上')}</div>
++      <button class="ax-opt" data-pick="keep" autofocus><span><b>保留在仓库</b><small>${Math.round(life)?'保留当前耐久，下次优先使用旧件':'保留报废件，无法再装配'}</small></span><span>›</span></button>
++      <button class="ax-opt ax-eco" data-pick="recycle"><span><b>回收旧件</b><small>回收后无法取回</small></span><strong>+1 环保值</strong></button>
++      <button data-dismiss class="ax-cancel">取消更换</button>`;
++    document.body.append(dialog);
++    return new Promise(resolve=>{
++      dialog.addEventListener('close',()=>{const x=dialog.returnValue;dialog.remove();resolve(['keep','recycle'].includes(x)?x:null)},{once:true});
++      dialog.onclick=e=>{const b=e.target.closest('button');if(b)dialog.close(b.dataset.pick||'')};
++      dialog.showModal();
++    });
++  }
++  function stockToast(message){
++    const n=$('axStockNotice')||document.createElement('div');
++    n.id='axStockNotice';n.setAttribute('role','status');
++    n.textContent=message;document.body.append(n);
++    clearTimeout(stockToast.timer);stockToast.timer=setTimeout(()=>n.remove(),2600);
++  }
++  async function choosePart(op,def){
++    if(choosingPart||!stockReady())return;
++    choosingPart=true;
++    try{
++      const f=stockNow(),k=def.cat,old=f.equipped[k],life=f.wear[k],rev=stockRevision();
++      if((op==='replace')!==(old===def.id))return;
++      const choice=spareFor(f,def.id,k);
++      if(!choice)return stockToast('没有可用备件');
++      const decision=await partDecision(getPartDef(old),def,life,choice.life);
++      if(!decision)return;
++      if(!stockReady()||state.viewMode!=='lobby'||rev!==stockRevision()||state.craftLoadout.equipped[k]!==old||state.craftLoadout.wear[k]!==life)
++        return stockToast('库存已变化，请重新选择');
++      if(await submitSwap(op,def,decision,rev)){
++        stockToast(def.name+' · 耐久 '+lifeText(choice.life)+(decision==='recycle'?'　环保值 +1':life<100?'　旧件已入库':''));
++      }
++    }finally{choosingPart=false}
++  }
++
++  function stockNow(){return {...state.craftLoadout,inventory:state.inventory,used:wallet?.fleet?.used||{}}}
++  function stockReady(){
++    if(wallet&&!walletBusy&&wallet.rev===state.walletCursor&&navigator.onLine&&!disconnected&&!pendingRace.size)return true;
++    stockToast('请等待机库同步完成');return false;
++  }
++  function stockRevision(){return wallet?.rev}
++  function ecoBalance(){return wallet?.eco??'—'}
++  async function submitSwap(op,def,disposition,rev){
++    const w=await transact({action:'garage',key:crypto.randomUUID(),rev,op,items:[def.id],disposition});
++    if(!w){stockToast($('wNotice')?.textContent||'请刷新机库核对库存');return false}
++    AudioFX.pitGun();walletMessage(disposition==='recycle'?'旧件已回收，环保值 +1':'装配已同步');return true;
++  }
++
+   function renderPartsOverview() {
+     renderLiverySwitcher();
+@@ -2939,5 +3041,6 @@
+     // 六大核心组件对称 3×2 网格（上排：机身 / 旋翼 / 电驱；下排：电池 / 气动件 / 尾部推进器）
+     grid.innerHTML = `
+-      <div class="grid grid-cols-3 gap-2">
++      <div class="ax-stockhead"><b>已装配</b><span>环保值 ${ecoBalance()}</span></div>
++      <div class="grid grid-cols-3 gap-2" role="group" aria-label="点击已装配零件置顶对应分类">
+         ${PART_CATEGORIES.map((c) => {
+           const eqId = loadout.equipped[c.key];
+@@ -2950,6 +3053,7 @@
+           const activeRing = active ? 'ring-2 ring-[#1D1D1F] ring-offset-1' : 'hover:brightness-[0.98]';
+           return `
+-            <button type="button" data-af1-overview-cat="${c.key}" title="${c.label} · ${eqDef.name}（耐久 ${wear}%）" aria-label="${c.label} ${eqDef.name}" style="${rarityStyle}" class="relative rounded-[14px] border-[1.5px] p-1.5 transition-all cursor-pointer flex flex-col gap-1 ${activeRing}">
++            <button type="button" data-af1-overview-cat="${c.key}" title="${c.label} · ${eqDef.name}（耐久 ${wear}%）" aria-pressed="${active}" aria-controls="af1GamePartsCatalogBody" aria-label="${c.label} · 已装配${eqDef.name} · 耐久${lifeText(loadout.wear[c.key])} · 点击置顶" style="${rarityStyle}" class="relative rounded-[14px] border-[1.5px] p-1.5 transition-all cursor-pointer flex flex-col gap-1 ${activeRing}">
+               ${renderPartCardArtwork(eqDef, 'h-[62px]', false)}
++              <span class="ax-life"><b>${c.key==='thrust'?'尾推':c.shortLabel}</b><small>${lifeText(loadout.wear[c.key])}</small></span>
+               <div class="h-1.5 w-full rounded-full bg-white/85 overflow-hidden shadow-inner">
+                 <div class="h-full rounded-full transition-all duration-150" style="width:${wear}%; background:${wearBarCol};"></div>
+@@ -2989,4 +3093,5 @@
+     const loadout = state.craftLoadout;
+     const pinnedCat = state.activePartCat;
++    const stock=stockNow();
+ 
+     // 所选分类置顶，其余分类按默认顺序紧随其后
+@@ -3012,4 +3117,6 @@
+         const isEquipped = item.id === eqId;
+         const qty = state.inventory[item.id] || 0;
++        const pick = spareFor(stock,item.id,cat);
++        const retired = (stock.used[item.id]||[]).filter(v=>Math.round(v)===0).length;
+         const isOwned = isEquipped || qty > 0;
+         const rarity = getPartRarity(item);
+@@ -3029,12 +3136,12 @@
+         if (isEquipped) {
+           const wearBar = `<div class="h-1.5 w-full rounded-full bg-white/85 overflow-hidden shadow-inner"><div class="h-full rounded-full" style="width:${eqWear}%; background:${wearBarCol};"></div></div>`;
+-          if (eqWear < 100 && canReplace(item.id,cat)) {
++          if (loadout.wear[cat] < 100 && pick) {
+             footerHtml = `
+               <div class="space-y-1">
+                 ${wearBar}
+-                <button type="button" data-af1-action="replace" data-af1-part="${item.id}" class="arcade-btn arcade-btn-yellow w-full py-0.5 px-1 text-[10px] font-extrabold">换新</button>
++                <button type="button" data-af1-action="replace" data-af1-part="${item.id}" class="arcade-btn arcade-btn-yellow w-full py-0.5 px-1 text-[10px] font-extrabold">${pick.life<100?"更换":"换新"}</button>
+               </div>
+             `;
+-          } else if (eqWear < 100 && item.obtain === 'buy') {
++          } else if (loadout.wear[cat] < 100 && item.obtain === 'buy') {
+             const canAfford = state.coins >= item.price;
+             footerHtml = `
+@@ -3047,5 +3154,5 @@
+             footerHtml = `<div class="pt-1 pb-0.5">${wearBar}</div>`;
+           }
+-        } else if (qty > 0) {
++        } else if (pick) {
+           if (item.obtain === 'buy') {
+             const canAfford = state.coins >= item.price;
+@@ -3088,4 +3195,5 @@
+             ${renderPartCardArtwork(item, 'h-[68px]', !isOwned && item.level<4)}
+             <span class="ax07-label">${AX07V2.grades[item.level-1]} · ${item.name}</span>
++            ${qty>0?`<span class="ax-next">${isEquipped?'库存 ×'+qty+' ':''}${pick&&pick.life<100?'优先 '+lifeText(pick.life):retired?'报废 ×'+retired:!isEquipped?'全新':''}</span>`:''}
+             <div class="mt-auto">${footerHtml}</div>
+           </div>
+@@ -3174,8 +3282,4 @@
+     }
+     btn.textContent=wallet?.signed?'今日已签':walletBusy?'核对中…':'每日签到';
+-  }
+-  function canReplace(id,k){
+-    const n=state.inventory[id]||0,used=wallet?.fleet?.used[id]||[];
+-    return n>used.length||(n>0&&used[0]>state.craftLoadout.wear[k]);
+   }
+   function applyWallet(w) {
+@@ -3214,5 +3318,5 @@
+     if(!wallet||walletBusy||state.viewMode!=='lobby')return;
+     const w=await transact({action:'garage',key:crypto.randomUUID(),rev:wallet.rev,op,items});
+-    if(w){AudioFX.pitGun();walletMessage(op==='paint'?'涂装已同步':op==='equip'?'装配已同步':'库存换新已同步')}
++    if(w){AudioFX.pitGun();walletMessage('涂装已同步')}
+   }
+   async function requestWallet(body){
+@@ -3379,5 +3483,5 @@
+         else if (w < 30) criticalCats.push(c.label);
+         else if (w < 60) wornCats.push(c.label);
+-        if (canReplace(eqId,c.key)) {
++        if (spareFor(stockNow(),eqId,c.key)) {
+           freeStockCats.push({ cat: c.key, partId: eqId });
+         } else if (def.obtain === 'buy' && def.price > 0) {
+@@ -4905,5 +5009,6 @@
+     window.addEventListener('pointercancel', endDrag);
+ 
+-    // 右窗：五大零件分类切换
++    $('af1GameOverviewGrid')?.addEventListener('click',pinCategory);
++    // 兼容旧分类栏
+     document.querySelectorAll('.af1-game-cat-btn').forEach(btn => {
+       btn.addEventListener('click', () => {
+@@ -4950,5 +5055,5 @@
+         return;
+       }
+-      if(action==='equip'||action==='replace')await garageAction(action,[partId]);
++      if(action==='equip'||action==='replace')await choosePart(action,def);
+       else if(action==='buy'&&def.obtain==='buy'){
+         if(state.coins<def.price){walletMessage('游戏币不足');return}
+--- a/garage.html
++++ b/garage.html
+@@ -2,5 +2,5 @@
+ <html lang="zh-CN">
+ <head><link rel="icon" href="/favicon.svg">
+-  <meta name="af1-version" content="v186.16">
++  <meta name="af1-version" content="v186.17">
+   <meta charset="UTF-8" />
+   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+@@ -1329,5 +1329,5 @@
+     }
+   </style>
+-  <link rel="stylesheet" href="./af1-game.css?v=18616">
++  <link rel="stylesheet" href="./af1-game.css?v=18617">
+   <style id="af1-game-host-layout">
+     @media (min-width: 1024px) {
+@@ -9361,5 +9361,5 @@
+       const request = new Promise((resolve,reject) => {
+         const script = document.createElement('script');
+-        script.src = './' + file + '.js' + (['af1-game','guest-game'].includes(file)?'?v=18616':file==='af1-game'?'?v=1914':['af1-craft-3d','af1-asset-engine','ax07-auto-lod','game-assets/ax07-v2/flight'].includes(file) ? '?v=189' : file==='af1-motion' ? '?v=173' : '');
++        script.src = './' + file + '.js' + (['af1-game','guest-game'].includes(file)?'?v=18617':file==='af1-game'?'?v=1914':['af1-craft-3d','af1-asset-engine','ax07-auto-lod','game-assets/ax07-v2/flight'].includes(file) ? '?v=189' : file==='af1-motion' ? '?v=173' : '');
+         script.async = false;
+         script.onload = () => window[symbol] ? resolve() : reject(Error(file));
+--- a/go.html
++++ b/go.html
+@@ -1,4 +1,4 @@
+ <!doctype html><html lang="zh-CN"><head>
+-  <meta name="af1-version" content="v186.16">
++  <meta name="af1-version" content="v186.17">
+ <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+ <link rel="icon" type="image/svg+xml" href="./af1-mark.svg">
+--- a/guest-game.js
++++ b/guest-game.js
+@@ -704,5 +704,5 @@
+     claimedQuests: {},
+     // 仓库备用库存（不含当前已装在主力赛机上的部件）
+-    inventory: getDefaultInventory(),
++    inventory: getDefaultInventory(), used:{}, eco:0,
+     craftLoadout: getDefaultLoadout(),
+     safetyDroneActive: false,
+@@ -881,5 +881,5 @@
+       camMode: state.camMode,
+       soundEnabled: window.soundEnabled !== false,
+-      inventory: state.inventory,
++      inventory: state.inventory, used:state.used, eco:state.eco,
+       craftLoadout: state.craftLoadout,
+       seasonPoints: state.seasonPoints,
+@@ -896,5 +896,5 @@
+       return;
+     }
+-    updateSaveIndicator(`已自动存档 ${hh}:${mm}`);
++    updateSaveIndicator(`已自动存档 ${hh}:${mm}`);return true;
+   }
+ 
+@@ -947,4 +947,9 @@
+       }
+       if (data.inventory) state.inventory = normalizeInventory(data.inventory);
++      state.used={};state.eco=Number.isSafeInteger(data.eco)&&data.eco>=0?data.eco:0;
++      for(const {id} of PARTS_CATALOG){
++        const a=data.used?.[id];
++        if(Array.isArray(a))state.used[id]=a.slice(0,state.inventory[id]).map(v=>Number.isFinite(v)&&v>=0&&v<100?v:0);
++      }
+       if (data.craftLoadout && data.craftLoadout.equipped) {
+         state.craftLoadout = {
+@@ -974,5 +979,5 @@
+     state.pitSelectedComp = 'medium';
+     trialParts={};
+-    state.inventory = getDefaultInventory();
++    state.inventory = getDefaultInventory();state.used={};state.eco=0;
+     state.craftLoadout = getDefaultLoadout();
+     PILOT_ROSTER.forEach(p => { state.seasonPoints[p.id] = 0; });
+@@ -2931,4 +2936,109 @@
+   }
+ 
++// Count includes stored spares only. Every entry in used accounts for one non-new spare.
++
++function spareFor(f,id,k){
++ const count=f.inventory[id]||0,list=f.used[id]||[];
++ if(!Number.isSafeInteger(count)||count<=0||!Array.isArray(list)||list.length>count)return null;
++ const limit=f.equipped[k]===id?f.wear[k]:-1;
++ let index=-1;
++ for(let i=0;i<list.length;i++){
++  const v=list[i];
++  if(!Number.isFinite(v)||v<0||v>=100)return null;
++  if(Math.round(v)>0&&v>limit&&(index<0||v<list[index]))index=i;
++ }
++ if(index<0&&(count===list.length||limit>=100))return null;
++ return {index,life:index<0?100:list[index]};
++}
++function exchange(f,id,k,recycle){
++ const old=f.equipped[k],life=f.wear[k],choice=spareFor(f,id,k);
++ if(!choice||!Number.isFinite(life)||life<0||life>100||(recycle&&life===100))return false;
++ // Select and remove before returning the outgoing unit, including same-model replacements.
++ if(choice.index>=0)f.used[id].splice(choice.index,1);
++ f.inventory[id]--;
++ if(!recycle){
++  f.inventory[old]=(f.inventory[old]||0)+1;
++  if(life<100)(f.used[old]??=[]).push(life);
++ }
++ f.equipped[k]=id;f.wear[k]=choice.life;
++ return true;
++}
++  function pinCategory(e){
++    const button=e.target.closest('[data-af1-overview-cat]');
++    if(!button||state.viewMode!=='lobby')return;
++    const k=button.dataset.af1OverviewCat;
++    if(!PART_CATEGORIES.some(c=>c.key===k))return;
++    state.activePartCat=k;
++    const body=$('af1GamePartsCatalogBody');
++    renderPartsCatalog();
++    if(Object.keys(trialParts).length)updateTrial();
++    body.scrollTop=0;
++    const next=$('af1GameOverviewGrid').querySelector('[data-af1-overview-cat="'+k+'"]');
++    next?.focus({preventScroll:true});
++    if(body.getBoundingClientRect().top>innerHeight-155)
++      $('af1GameOverviewGrid').scrollIntoView({block:'start',behavior:'instant'});
++    savePersistentState(false);
++    AudioFX.click();
++  }
++  const lifeText=v=>Math.round(v)===0?'已报废':v===100?'100%':Math.min(99,Math.round(v))+'%';
++  let choosingPart=false;
++  function partDecision(old,incoming,life,next){
++    if(life===100)return Promise.resolve('keep');
++    const dialog=document.createElement('dialog');
++    dialog.className='ax-swap';dialog.setAttribute('aria-labelledby','ax-swap-title');
++    const image=p=>renderPartCardArtwork(p,'h-[62px]',false);
++    const summary=(item,value,heading)=>`<div class="ax-item"><small>${heading}</small>${image(item)}<b>${item.name}</b><span>${value===100?'全新':Math.round(value)===0?'已报废':'耐久 '+lifeText(value)}</span></div>`;
++    dialog.innerHTML=`<div class="ax-top"><div><small>AX-07R　/　${PART_CATEGORIES.find(x=>x.key===old.cat).shortLabel}</small><h2 id="ax-swap-title">如何处理换下的零件？</h2></div><button data-dismiss aria-label="关闭">×</button></div>
++      <div class="ax-pair">${summary(old,life,'换下')}<span aria-hidden="true">→</span>${summary(incoming,next,'装上')}</div>
++      <button class="ax-opt" data-pick="keep" autofocus><span><b>保留在仓库</b><small>${Math.round(life)?'保留当前耐久，下次优先使用旧件':'保留报废件，无法再装配'}</small></span><span>›</span></button>
++      <button class="ax-opt ax-eco" data-pick="recycle"><span><b>回收旧件</b><small>回收后无法取回</small></span><strong>+1 环保值</strong></button>
++      <button data-dismiss class="ax-cancel">取消更换</button>`;
++    document.body.append(dialog);
++    return new Promise(resolve=>{
++      dialog.addEventListener('close',()=>{const x=dialog.returnValue;dialog.remove();resolve(['keep','recycle'].includes(x)?x:null)},{once:true});
++      dialog.onclick=e=>{const b=e.target.closest('button');if(b)dialog.close(b.dataset.pick||'')};
++      dialog.showModal();
++    });
++  }
++  function stockToast(message){
++    const n=$('axStockNotice')||document.createElement('div');
++    n.id='axStockNotice';n.setAttribute('role','status');
++    n.textContent=message;document.body.append(n);
++    clearTimeout(stockToast.timer);stockToast.timer=setTimeout(()=>n.remove(),2600);
++  }
++  async function choosePart(op,def){
++    if(choosingPart||!stockReady())return;
++    choosingPart=true;
++    try{
++      const f=stockNow(),k=def.cat,old=f.equipped[k],life=f.wear[k],rev=stockRevision();
++      if((op==='replace')!==(old===def.id))return;
++      const choice=spareFor(f,def.id,k);
++      if(!choice)return stockToast('没有可用备件');
++      const decision=await partDecision(getPartDef(old),def,life,choice.life);
++      if(!decision)return;
++      if(!stockReady()||state.viewMode!=='lobby'||rev!==stockRevision()||state.craftLoadout.equipped[k]!==old||state.craftLoadout.wear[k]!==life)
++        return stockToast('库存已变化，请重新选择');
++      if(await submitSwap(op,def,decision,rev)){
++        stockToast(def.name+' · 耐久 '+lifeText(choice.life)+(decision==='recycle'?'　环保值 +1':life<100?'　旧件已入库':''));
++      }
++    }finally{choosingPart=false}
++  }
++
++  function stockNow(){return {...state.craftLoadout,inventory:state.inventory,used:state.used}}
++  function stockReady(){return window.AF1Workspace.canWrite()}
++  function stockRevision(){return JSON.stringify([stockNow(),state.eco])}
++  function ecoBalance(){return state.eco}
++  async function submitSwap(op,def,decision){
++    const before=JSON.parse(stockRevision());
++    if(!exchange(stockNow(),def.id,def.cat,decision==='recycle'))return false;
++    if(decision==='recycle')state.eco++;
++    if(!savePersistentState(false)){
++      const [{inventory,used,equipped,wear},eco]=before;
++      Object.assign(state,{inventory,used,eco,craftLoadout:{equipped,wear}});
++      stockToast('未能保存，更换已取消');return false;
++    }
++    trialParts={};syncLobbyUI();AudioFX.pitGun();return true;
++  }
++
+   function renderPartsOverview() {
+     renderLiverySwitcher();
+@@ -2939,5 +3049,6 @@
+     // 六大核心组件对称 3×2 网格（上排：机身 / 旋翼 / 电驱；下排：电池 / 气动件 / 尾部推进器）
+     grid.innerHTML = `
+-      <div class="grid grid-cols-3 gap-2">
++      <div class="ax-stockhead"><b>已装配</b><span>环保值 ${ecoBalance()}</span></div>
++      <div class="grid grid-cols-3 gap-2" role="group" aria-label="点击已装配零件置顶对应分类">
+         ${PART_CATEGORIES.map((c) => {
+           const eqId = loadout.equipped[c.key];
+@@ -2950,6 +3061,7 @@
+           const activeRing = active ? 'ring-2 ring-[#1D1D1F] ring-offset-1' : 'hover:brightness-[0.98]';
+           return `
+-            <button type="button" data-af1-overview-cat="${c.key}" title="${c.label} · ${eqDef.name}（耐久 ${wear}%）" aria-label="${c.label} ${eqDef.name}" style="${rarityStyle}" class="relative rounded-[14px] border-[1.5px] p-1.5 transition-all cursor-pointer flex flex-col gap-1 ${activeRing}">
++            <button type="button" data-af1-overview-cat="${c.key}" title="${c.label} · ${eqDef.name}（耐久 ${wear}%）" aria-pressed="${active}" aria-controls="af1GamePartsCatalogBody" aria-label="${c.label} · 已装配${eqDef.name} · 耐久${lifeText(loadout.wear[c.key])} · 点击置顶" style="${rarityStyle}" class="relative rounded-[14px] border-[1.5px] p-1.5 transition-all cursor-pointer flex flex-col gap-1 ${activeRing}">
+               ${renderPartCardArtwork(eqDef, 'h-[62px]', false)}
++              <span class="ax-life"><b>${c.key==='thrust'?'尾推':c.shortLabel}</b><small>${lifeText(loadout.wear[c.key])}</small></span>
+               <div class="h-1.5 w-full rounded-full bg-white/85 overflow-hidden shadow-inner">
+                 <div class="h-full rounded-full transition-all duration-150" style="width:${wear}%; background:${wearBarCol};"></div>
+@@ -2989,4 +3101,5 @@
+     const loadout = state.craftLoadout;
+     const pinnedCat = state.activePartCat;
++    const stock=stockNow();
+ 
+     // 所选分类置顶，其余分类按默认顺序紧随其后
+@@ -3012,4 +3125,6 @@
+         const isEquipped = item.id === eqId;
+         const qty = state.inventory[item.id] || 0;
++        const pick = spareFor(stock,item.id,cat);
++        const retired = (stock.used[item.id]||[]).filter(v=>Math.round(v)===0).length;
+         const isOwned = isEquipped || qty > 0;
+         const rarity = getPartRarity(item);
+@@ -3029,12 +3144,12 @@
+         if (isEquipped) {
+           const wearBar = `<div class="h-1.5 w-full rounded-full bg-white/85 overflow-hidden shadow-inner"><div class="h-full rounded-full" style="width:${eqWear}%; background:${wearBarCol};"></div></div>`;
+-          if (eqWear < 100 && qty > 0) {
++          if (loadout.wear[cat] < 100 && pick) {
+             footerHtml = `
+               <div class="space-y-1">
+                 ${wearBar}
+-                <button type="button" data-af1-action="replace" data-af1-part="${item.id}" class="arcade-btn arcade-btn-yellow w-full py-0.5 px-1 text-[10px] font-extrabold">换新</button>
++                <button type="button" data-af1-action="replace" data-af1-part="${item.id}" class="arcade-btn arcade-btn-yellow w-full py-0.5 px-1 text-[10px] font-extrabold">${pick.life<100?"更换":"换新"}</button>
+               </div>
+             `;
+-          } else if (eqWear < 100 && item.obtain === 'buy') {
++          } else if (loadout.wear[cat] < 100 && item.obtain === 'buy') {
+             const canAfford = state.coins >= item.price;
+             footerHtml = `
+@@ -3047,5 +3162,5 @@
+             footerHtml = `<div class="pt-1 pb-0.5">${wearBar}</div>`;
+           }
+-        } else if (qty > 0) {
++        } else if (pick) {
+           if (item.obtain === 'buy') {
+             const canAfford = state.coins >= item.price;
+@@ -3086,4 +3201,5 @@
+             ${renderPartCardArtwork(item, 'h-[68px]', !isOwned && item.level<4)}
+             <span class="ax07-label">${AX07V2.grades[item.level-1]} · ${item.name}</span>
++            ${qty>0?`<span class="ax-next">${isEquipped?'库存 ×'+qty+' ':''}${pick&&pick.life<100?'优先 '+lifeText(pick.life):retired?'报废 ×'+retired:!isEquipped?'全新':''}</span>`:''}
+             <div class="mt-auto">${footerHtml}</div>
+           </div>
+@@ -3198,5 +3314,5 @@
+         else if (w < 30) criticalCats.push(c.label);
+         else if (w < 60) wornCats.push(c.label);
+-        if ((state.inventory[eqId] || 0) > 0) {
++        if (spareFor(stockNow(),eqId,c.key)) {
+           freeStockCats.push({ cat: c.key, partId: eqId });
+         } else if (def.obtain === 'buy' && def.price > 0) {
+@@ -4731,66 +4847,6 @@
+     });
+ 
+-    // 右窗上区：点击总览零部件卡片，将对应分类零件库置顶并平滑滚至顶部
+-    if ($('af1GameOverviewGrid')) $('af1GameOverviewGrid').addEventListener('click', (e) => {
+-      const cardBtn = e.target.closest('button[data-af1-overview-cat]');
+-      if (!cardBtn) return;
+-      AudioFX.click();
+-      state.activePartCat = cardBtn.dataset.af1OverviewCat;
+-      savePersistentState(false);
+-      syncLobbyUI();
+-      const libBody = $('af1GamePartsCatalogBody');
+-      if (libBody) {
+-        if (typeof libBody.scrollTo === 'function') {
+-          libBody.scrollTo({ top: 0, behavior: 'smooth' });
+-        } else {
+-          libBody.scrollTop = 0;
+-        }
+-      }
+-    });
+-
+-    // 左窗（兼容旧 DOM）：一键批量换新
+-    if ($('af1GameBatchReplaceBtn')) $('af1GameBatchReplaceBtn').addEventListener('click', () => {
+-      let replaced = 0;
+-      PART_CATEGORIES.forEach(c => {
+-        const w = Math.round(state.craftLoadout.wear[c.key]);
+-        if (w >= 100) return;
+-        const eqId = state.craftLoadout.equipped[c.key];
+-        if ((state.inventory[eqId] || 0) > 0) {
+-          state.inventory[eqId]--;
+-          state.craftLoadout.wear[c.key] = 100;
+-          replaced++;
+-        }
+-      });
+-
+-      // 若本次没有可用库存备件，则执行一键购件整备
+-      if (replaced === 0) {
+-        let needCost = 0;
+-        const buyList = [];
+-        PART_CATEGORIES.forEach(c => {
+-          const w = Math.round(state.craftLoadout.wear[c.key]);
+-          if (w >= 100) return;
+-          const eqId = state.craftLoadout.equipped[c.key];
+-          const def = getPartDef(eqId);
+-          if (def.obtain === 'buy' && def.price > 0) {
+-            needCost += def.price;
+-            buyList.push(c.key);
+-          }
+-        });
+-        if (buyList.length > 0 && state.coins >= needCost) {
+-          state.coins -= needCost;
+-          buyList.forEach(k => { state.craftLoadout.wear[k] = 100; });
+-          replaced = buyList.length;
+-        }
+-      }
+-
+-      if (replaced > 0) {
+-        AudioFX.pitGun();
+-        savePersistentState(false);
+-        syncLobbyUI();
+-        updateSaveIndicator(`已完成 ${replaced} 项部件批量换新`);
+-      }
+-    });
+-
+-    // 右窗：五大零件分类切换
++    $('af1GameOverviewGrid')?.addEventListener('click',pinCategory);
++    // 兼容旧分类栏
+     document.querySelectorAll('.af1-game-cat-btn').forEach(btn => {
+       btn.addEventListener('click', () => {
+@@ -4823,5 +4879,5 @@
+ 
+     // 右窗动态零件操作委托（装备 / 替换受损件 / 购买入库 / 免费领取任务限定件）
+-    $('af1GamePartsCatalogBody').addEventListener('click', (e) => {
++    $('af1GamePartsCatalogBody').addEventListener('click', async (e) => {
+       const btn = e.target.closest('button[data-af1-action]');
+       if (!btn) return;
+@@ -4838,26 +4894,6 @@
+         return;
+       }
+-      if (action === 'equip') {
+-        const qty = state.inventory[partId] || 0;
+-        if (qty <= 0) return;
+-        AudioFX.pitGun();
+-        const oldId = loadout.equipped[def.cat];
+-        if (loadout.wear[def.cat] > 0) {
+-          state.inventory[oldId] = (state.inventory[oldId] || 0) + 1;
+-        }
+-        state.inventory[partId] = qty - 1;
+-        trialParts={};
+-        loadout.equipped[def.cat] = partId;
+-        loadout.wear[def.cat] = 100;
+-        savePersistentState();
+-        syncLobbyUI();
+-      } else if (action === 'replace') {
+-        const qty = state.inventory[partId] || 0;
+-        if (qty <= 0) return;
+-        AudioFX.pitGun();
+-        state.inventory[partId] = qty - 1;
+-        loadout.wear[def.cat] = 100;
+-        savePersistentState();
+-        syncLobbyUI();
++      if(action==='equip'||action==='replace'){
++        await choosePart(action,def);
+       } else if (action === 'buy') {
+         if (def.obtain!=='buy' || !(def.price>0) || state.coins < def.price) return;
+@@ -5455,5 +5491,5 @@
+         startCompound: state.startCompound,
+         pitSelectedComp: state.pitSelectedComp,
+-        inventory: state.inventory,
++        inventory: state.inventory, used:state.used, eco:state.eco,
+         craftLoadout: state.craftLoadout,
+         seasonPoints: state.seasonPoints
+@@ -5480,5 +5516,5 @@
+       state.startCompound = snap.startCompound;
+       state.pitSelectedComp = snap.pitSelectedComp;
+-      state.inventory = snap.inventory;
++      state.inventory = snap.inventory;state.used=snap.used;state.eco=snap.eco;
+       state.craftLoadout = snap.craftLoadout;
+       state.seasonPoints = snap.seasonPoints;
+--- a/index.html
++++ b/index.html
+@@ -2,5 +2,5 @@
+ <html lang="zh-CN">
+ <head><link rel="canonical" href="https://aeroflevon.com/">
+-  <meta name="af1-version" content="v186.16">
++  <meta name="af1-version" content="v186.17">
+   <meta charset="UTF-8" />
+   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+@@ -1287,5 +1287,5 @@
+     }
+   </style>
+-  <link rel="stylesheet" href="./af1-game.css?v=18616">
++  <link rel="stylesheet" href="./af1-game.css?v=18617">
+   <style id="af1-brand">
+     #brandHomeBtn:focus-visible { outline: 3px solid #185abd; outline-offset: 3px }
+@@ -9316,5 +9316,5 @@
+       const request = new Promise((resolve,reject) => {
+         const script = document.createElement('script');
+-        script.src = './' + file + '.js' + (['af1-game','guest-game'].includes(file)?'?v=18616':['af1-game','af1-craft-3d','af1-asset-engine','ax07-auto-lod','game-assets/ax07-v2/flight'].includes(file) ? '?v=185' : file==='af1-motion' ? '?v=173' : '');
++        script.src = './' + file + '.js' + (['af1-game','guest-game'].includes(file)?'?v=18617':['af1-game','af1-craft-3d','af1-asset-engine','ax07-auto-lod','game-assets/ax07-v2/flight'].includes(file) ? '?v=185' : file==='af1-motion' ? '?v=173' : '');
+         script.async = false;
+         script.onload = () => window[symbol] ? resolve() : reject(Error(file));
+--- a/login.html
++++ b/login.html
+@@ -33,5 +33,5 @@
+ footer{justify-content:center;text-align:center}
+ @media(max-width:680px){.remember{margin-top:7px}#duration{margin-left:0;font-size:12px}}
+-</style></head><body><main><header><div><img src="/favicon.svg" width="65" alt="AF1"> AeroFlevon One</div><small>v186.16 · 飞手中心</small></header>
++</style></head><body><main><header><div><img src="/favicon.svg" width="65" alt="AF1"> AeroFlevon One</div><small>v186.17 · 飞手中心</small></header>
+ <section><article><div><b>AX-07R / AF1</b><h1>空中方程式</h1></div><img src="/game-assets/ax07-v2/ion/cards/full3.webp" alt="游隼 AX-07R"><small>四座城市赛道，六类可装配零件。<br>从机库到冲线，云端记录每一笔收支。</small></article>
+ <form id="form" method="post" action="/login"><h2>登录飞手账户</h2>
