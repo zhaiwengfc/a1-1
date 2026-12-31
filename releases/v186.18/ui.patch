@@ -1,0 +1,560 @@
+--- a/index.html
++++ b/index.html
+@@ -2,5 +2,5 @@
+ <html lang="zh-CN">
+ <head><link rel="canonical" href="https://aeroflevon.com/">
+-  <meta name="af1-version" content="v186.17">
++  <meta name="af1-version" content="v186.18">
+   <meta charset="UTF-8" />
+   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+@@ -1287,5 +1287,5 @@
+     }
+   </style>
+-  <link rel="stylesheet" href="./af1-game.css?v=18617">
++  <link rel="stylesheet" href="./af1-game.css?v=18618b">
+   <style id="af1-brand">
+     #brandHomeBtn:focus-visible { outline: 3px solid #185abd; outline-offset: 3px }
+@@ -1335,5 +1335,5 @@
+   </style>
+   <script src="./guest-workspace.js?v=189"></script>
+-  <script src="./af1-graphics.js?v=18616" defer></script>
++  <script src="./af1-graphics.js?v=18618b" defer></script>
+   <script src="./three.min.js" defer></script>
+   <script src="./game-assets/ax07-v2/physics.js" defer></script>
+--- a/garage.html
++++ b/garage.html
+@@ -2,5 +2,5 @@
+ <html lang="zh-CN">
+ <head><link rel="icon" href="/favicon.svg">
+-  <meta name="af1-version" content="v186.17">
++  <meta name="af1-version" content="v186.18">
+   <meta charset="UTF-8" />
+   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+@@ -1329,5 +1329,5 @@
+     }
+   </style>
+-  <link rel="stylesheet" href="./af1-game.css?v=18617">
++  <link rel="stylesheet" href="./af1-game.css?v=18618b">
+   <style id="af1-game-host-layout">
+     @media (min-width: 1024px) {
+@@ -1356,5 +1356,5 @@
+   </style>
+   <script src="./af1-workspace.js?v=1914"></script>
+-  <script src="./af1-graphics.js?v=18616" defer></script>
++  <script src="./af1-graphics.js?v=18618b" defer></script>
+   <script src="./three.min.js" defer></script>
+   <script src="./game-assets/ax07-v2/physics.js" defer></script>
+--- a/go.html
++++ b/go.html
+@@ -1,4 +1,4 @@
+ <!doctype html><html lang="zh-CN"><head>
+-  <meta name="af1-version" content="v186.17">
++  <meta name="af1-version" content="v186.18">
+ <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+ <link rel="icon" type="image/svg+xml" href="./af1-mark.svg">
+--- a/login.html
++++ b/login.html
+@@ -33,5 +33,5 @@
+ footer{justify-content:center;text-align:center}
+ @media(max-width:680px){.remember{margin-top:7px}#duration{margin-left:0;font-size:12px}}
+-</style></head><body><main><header><div><img src="/favicon.svg" width="65" alt="AF1"> AeroFlevon One</div><small>v186.17 · 飞手中心</small></header>
++</style></head><body><main><header><div><img src="/favicon.svg" width="65" alt="AF1"> AeroFlevon One</div><small>v186.18 · 飞手中心</small></header>
+ <section><article><div><b>AX-07R / AF1</b><h1>空中方程式</h1></div><img src="/game-assets/ax07-v2/ion/cards/full3.webp" alt="游隼 AX-07R"><small>四座城市赛道，六类可装配零件。<br>从机库到冲线，云端记录每一笔收支。</small></article>
+ <form id="form" method="post" action="/login"><h2>登录飞手账户</h2>
+--- a/af1-graphics.js
++++ b/af1-graphics.js
+@@ -452,31 +452,70 @@
+  return pool;
+ }
+-const cache=new Map(),loading=new Map(),queue=[];
+-let running=0,overlays=0;
+-function pump(){
+- while(queue.length&&running<2){
+-  const {id,live,resolve,reject}=queue.shift();
+-  if(!live()){resolve(null);continue}
+-  running++;
+-  let task=loading.get(id)||cache.get(id);
+-  if(!task){
+-   task=fetch('./aircraft/models/'+encodeURIComponent(id)+'.glb'+(premium[id]?'?v=21602':''),{signal:AbortSignal.timeout(18000)}).then(r=>{
+-    if(!r.ok)throw Error('HTTP '+r.status);
+-    return r.arrayBuffer()
+-   }).then(b=>{
+-    if(new DataView(b).getUint32(0,true)!==0x46546c67)throw Error('GLB');
+-    if(cache.size>=8)cache.delete(cache.keys().next().value);
+-    cache.set(id,b);return b;
+-   }).finally(()=>loading.delete(id));
+-   loading.set(id,task);
+-  }
+-  Promise.resolve(task).then(resolve,reject).finally(()=>{running--;pump()});
++// Binary LRU is independent of decoded scenes. Requests share one task per version.
++const cache=new Map(),loading=new Map(),queue=[],grids=new Set();
++let running=0,overlays=0,cacheBytes=0;
++function forget(key){
++ const data=cache.get(key);
++ if(data){cacheBytes-=data.byteLength;cache.delete(key)}
++}
++function remember(key,data){
++ forget(key);
++ const limit=(AF1Graphics.light()?8:24)*1048576;
++ if(data.byteLength>limit)return;
++ while(cache.size&&(cacheBytes+data.byteLength>limit||cache.size>=10))forget(cache.keys().next().value);
++ cacheBytes+=data.byteLength;cache.set(key,data);
++}
++function prune(){
++ for(const t of loading.values()){
++  t.users=t.users.filter(u=>{if(u.live())return true;u.resolve(null);return false});
++  if(!t.users.length){loading.delete(t.key);t.controller.abort()}
+  }
+ }
+-function load(id,live,priority){
++async function acquire(t){
++ const {key,info,controller}=t;
++ const timeout=setTimeout(()=>controller.abort(),Math.min(60000,16000+Math.ceil((info?.[1]||0)/300000)*1000));
++ try{
++  const res=await fetch('./aircraft/models/'+key,{signal:controller.signal});
++  if(!res.ok)throw Error('HTTP '+res.status);
++  const b=await res.arrayBuffer(),v=new DataView(b);
++  if(v.getUint32(0,true)!==0x46546c67||v.getUint32(4,true)!==2||v.getUint32(8,true)!==b.byteLength)throw Error('Invalid GLB');
++  if(info){
++   if(b.byteLength!==info[1])throw Error('Unexpected asset size');
++   if(globalThis.crypto?.subtle){
++    const h=new Uint8Array(await crypto.subtle.digest('SHA-256',b));
++    if(Array.from(h.subarray(0,8),x=>x.toString(16).padStart(2,'0')).join('')!==info[0])throw Error('Stale asset');
++   }
++  }
++  if(controller.signal.aborted)throw Error('Request cancelled');
++  remember(key,b);
++  for(const u of t.users)u.resolve(u.live()?b:null);
++ }catch(e){for(const u of t.users)u.live()?u.reject(e):u.resolve(null)}
++ finally{
++  clearTimeout(timeout);if(loading.get(key)===t)loading.delete(key);
++  running--;pump();
++ }
++}
++function pump(){
++ prune();
++ while(queue.length&&running<(AF1Graphics.light()||AF1Graphics.lowData()?1:2)){
++  const t=queue.shift();
++  if(!t.users.length||t.controller.signal.aborted)continue;
++  running++;t.started=true;acquire(t);
++ }
++}
++function fileKey(name,info){return encodeURIComponent(name)+'.glb'+(info?'?v='+info[0]:'')}
++function load(name,live,priority,info){
++ const key=fileKey(name,info),hit=cache.get(key);
++ if(hit){remember(key,hit);return Promise.resolve(hit)}
+  return new Promise((resolve,reject)=>{
+-  queue[priority?'unshift':'push']({id,live,resolve,reject});pump();
++  let t=loading.get(key);
++  if(!t){
++   t={key,info,controller:new AbortController(),users:[]};loading.set(key,t);queue.push(t);
++  }
++  if(priority&&!t.started){queue.splice(queue.indexOf(t),1);queue.unshift(t)}
++  t.users.push({live,resolve,reject});pump();
+  });
+ }
++
+ /* The MIT License
+ 
+@@ -502,7 +541,5 @@
+  */
+ // Enhanced assets are opt-in. Never request a full model on a listing or comparison.
+-const premium={
+- 'ehang-eh216-s':{asset:'ehang-eh216-s-full-v2',animation:'Gullwing_Open',fans:16}
+-};
++const premium={"dji-mini-5-pro":{"asset":"dji-mini-5-pro-full-v2","revision":"03f4c2fe1bb7","fans":4,"requiredNodes":["Shell","Connectors","Body","Battery","Gimbal","Arms","Drive"],"glass":false,"paint":true,"orbitScale":0.795,"framing":[[1.3877787807814457e-17,-0.009424499999999999,-0.0034650000000000097],0.2439437372421824],"lite":["935faf11ebe2cf6b",891952],"full":["2ce01e18157547ed",2670472],"poster":"63fb3cb255804c"},"antigravity-a1":{"asset":"antigravity-a1-full-v2","revision":"29010d4cf9a1","fans":4,"requiredNodes":["Shell","Connectors","Body","Battery","Arms","Drive"],"glass":false,"paint":true,"orbitScale":0.78,"framing":[[0.0,-0.0028666000000000004,-0.00045500000000001095],0.20820233861766094],"lite":["1c3ec11ff0b781f2",835084],"full":["201dc138f911eaf4",2638556],"poster":"da0dd3f3d7c102"},"dji-matrice-5t":{"asset":"dji-matrice-5t-full-v2","revision":"4243b1e0c3bf","fans":4,"requiredNodes":["Shell","Connectors","Body","Battery","Gimbal","Positioning","Arms","Drive"],"glass":false,"paint":true,"orbitScale":0.793,"framing":[[0.0,-0.0081175,-0.010270000000000001],0.4385210819140015],"lite":["bfe5e1d924117348",1080124],"full":["292bd61c5d441190",3361156],"poster":"8540b202bd71c4"},"dji-dock-4":{"asset":"dji-dock-4-full-v2","revision":"c6fffef6f615","fans":4,"requiredNodes":["Shell","Connectors","Body","Battery","Gimbal","Positioning","Arms","Drive","Dock","Mechanism"],"glass":false,"paint":true,"orbitScale":0.841,"framing":[[0.0,-0.130222,0.01321961550602399],0.8001225150758091],"lite":["85dbc566fb6f4c65",1345020],"full":["50ff02f01dc56aff",4156480],"poster":"24819a545d6c3d"},"xag-p200-2026":{"asset":"xag-p200-2026-full-v2","revision":"31aa984eec23","fans":4,"requiredNodes":["Body","Tank","Skids","Arms","Sprayers","Plumbing","Drive"],"glass":false,"paint":true,"orbitScale":0.72,"framing":[[0.0,-0.08871905,0.0],2.0473630908550815],"lite":["3160529f88a460a7",667188],"full":["d30cbe5e6c56bda1",1699888],"poster":"bd50c33253780f"},"autoflight-v5000-tianjilong":{"asset":"autoflight-v5000-tianjilong-full-v2","revision":"4fc7ad8d8b9b","fans":24,"requiredNodes":["Body","Cabin","Gear","Airfoils","Nacelles","Drive"],"glass":true,"paint":true,"orbitScale":0.896,"framing":[[0.0,0.17931524260430054,0.0],11.107090106963776],"lite":["03059e928f43b7c4",2795908],"full":["b3dfd50f495cf0aa",5835896],"poster":"df742dd2af0b60"},"xpeng-a868":{"asset":"xpeng-a868-full-v2","revision":"d9507eab6bdd","fans":6,"requiredNodes":["Body","Cabin","Gear","Airfoils","Nacelles","Drive"],"glass":true,"paint":true,"orbitScale":0.885,"framing":[[0.0,0.9159708682684089,-0.3022536341521138],7.419297288227285],"lite":["bc7ef098ff66f4e6",1893800],"full":["2808d73835ad719e",3661800],"poster":"db0ba366eb2b5e"},"dji-mavic-4-pro":{"asset":"dji-mavic-4-pro-full-v2","revision":"17da6ec2f2fb","fans":4,"requiredNodes":["Shell","Connectors","Body","Battery","Gimbal","Arms","Drive"],"glass":false,"paint":true,"orbitScale":0.788,"framing":[[0.0,-0.017999235749486912,-0.01679999999999998],0.3835107024487322],"lite":["a7cdb27f0ce76b77",925752],"full":["d180c2dbbb7ab73f",3016056],"poster":"0b2f0db74614c9"},"dji-air-3s":{"asset":"dji-air-3s-full-v2","revision":"3df342d552c7","fans":4,"requiredNodes":["Shell","Connectors","Body","Battery","Gimbal","Arms","Drive"],"glass":false,"paint":true,"orbitScale":0.787,"framing":[[0.0,-0.012539500000000006,-0.0005900000000000072],0.31528395913047336],"lite":["ea3b90dc94096051",907136],"full":["217cd3de7bde80f4",2775580],"poster":"20640f1903b500"},"dji-mini-4-pro":{"asset":"dji-mini-4-pro-full-v2","revision":"be0469eb28bf","fans":4,"requiredNodes":["Shell","Connectors","Body","Battery","Gimbal","Arms","Drive"],"glass":false,"paint":true,"orbitScale":0.79,"framing":[[0.0,-0.008876000000000002,-0.004600000000000007],0.21612847873521376],"lite":["e64a1e7a1f9eec09",859652],"full":["40bfd31fa200e9d4",2555252],"poster":"d2404aa3d73869"},"dji-avata-2":{"asset":"dji-avata-2-full-v2","revision":"7da32981a77b","fans":4,"requiredNodes":["Body","Gimbal","Ducts","Back","Drive"],"glass":false,"paint":true,"orbitScale":0.764,"framing":[[0.0,0.022850999999999996,0.0],0.13041917824235724],"lite":["53003facb5f40899",561540],"full":["6626bbfafc99743a",1730140],"poster":"c0682517a03e69"},"dji-matrice-350-rtk":{"asset":"dji-matrice-350-rtk-full-v2","revision":"afdf171ea252","fans":4,"requiredNodes":["Body","Gimbal","Skids","Arms","Plumbing","Drive"],"glass":false,"paint":true,"orbitScale":0.71,"framing":[[0.0,-0.056710799999999985,0.0],0.716404103726614],"lite":["f4a32184e00caab8",775668],"full":["8c8d4b5875544606",2367244],"poster":"0ef393f12880a0"},"dji-mavic-3-enterprise":{"asset":"dji-mavic-3-enterprise-full-v2","revision":"8f0a73288b8e","fans":4,"requiredNodes":["Shell","Connectors","Body","Battery","Gimbal","Positioning","Arms","Drive"],"glass":false,"paint":true,"orbitScale":0.784,"framing":[[0.0,-0.0064600000000000005,-0.009590000000000001],0.3485010864590826],"lite":["b0efc940acfefe13",982184],"full":["107fd6c857c2e685",2960896],"poster":"d7883712dff9e3"},"dji-agras-t60":{"asset":"dji-agras-t60-full-v2","revision":"07d747df5139","fans":8,"requiredNodes":["Body","Tank","Skids","Arms","Sprayers","Plumbing","Drive"],"glass":false,"paint":true,"orbitScale":0.765,"framing":[[0.0,-0.08895250000000002,0.0],1.8276876060542144],"lite":["03a69ef5ad0f0b17",825084],"full":["83f09af1fdf6cc1d",2078984],"poster":"06096ac12d35a0"},"autel-evo-max-4t":{"asset":"autel-evo-max-4t-full-v2","revision":"32341a2f4418","fans":4,"requiredNodes":["Shell","Connectors","Body","Battery","Gimbal","Positioning","Arms","Drive"],"glass":false,"paint":true,"orbitScale":0.786,"framing":[[0.0,-0.015716999999999995,0.004920000000000008],0.45539767946574816],"lite":["8fbd57036bbd4ff7",1026036],"full":["0f8bb779058b8a0b",3277256],"poster":"3da97f961252fd"},"xag-p150-pro":{"asset":"xag-p150-pro-full-v2","revision":"00ee82d5b65f","fans":4,"requiredNodes":["Body","Tank","Skids","Arms","Sprayers","Plumbing","Drive"],"glass":false,"paint":true,"orbitScale":0.729,"framing":[[0.0,-0.10285002,0.0],1.8383493166178435],"lite":["21e167e3c133dc56",613912],"full":["8870dd8f1aa0acaf",1597452],"poster":"19fd395a64f4fc"},"jouav-cw-15":{"asset":"jouav-cw-15-full-v2","revision":"5e8add373588","fans":5,"requiredNodes":["Body","Turret","Airfoils","Drive"],"glass":false,"paint":true,"orbitScale":0.925,"framing":[[0.0,0.07484454683691763,-0.24426423574976963],1.798863083412187],"lite":["c476254b6835273b",490976],"full":["b9e86465169eb631",1545044],"poster":"7a08aa3ddde0f5"},"xpeng-land-aircraft-carrier":{"asset":"xpeng-land-aircraft-carrier-full-v2","revision":"832c1216063c","fans":6,"requiredNodes":["Body","Cabin","Gear","Arms","Carrier","Drive"],"glass":true,"paint":true,"orbitScale":0.793,"framing":[[0.8851116836629336,-0.04113800000000001,-0.10871966431770486],5.212263604140224],"lite":["ecffdc85c440db39",1959688],"full":["cfce6d4b707b2fdd",3226284],"poster":"eafb9762471579"},"autoflight-prosperity":{"asset":"autoflight-prosperity-full-v2","revision":"a46ece909601","fans":13,"requiredNodes":["Body","Cabin","Gear","Airfoils","Nacelles","Drive"],"glass":true,"paint":true,"orbitScale":0.929,"framing":[[0.0,0.18343587477611378,-0.183265],7.698934421949764],"lite":["fb8af4ba9e603f13",1923360],"full":["aa9a69ae7ece6419",3839592],"poster":"468ef195b4207e"},"aerofugia-ae200":{"asset":"aerofugia-ae200-full-v2","revision":"505f87fdc47f","fans":8,"requiredNodes":["Body","Cabin","Gear","Airfoils","Nacelles","Drive"],"glass":true,"paint":true,"orbitScale":0.931,"framing":[[0.0,0.7995429771994131,-0.3190733530874299],7.634908812241779],"lite":["ed19986d142ec6ce",1956848],"full":["191e40f64d593693",4018264],"poster":"69a709c946c644"},"ehang-eh216-s":{"asset":"ehang-eh216-s-full-v2","cabin":"eh216","animation":"Gullwing_Open","fans":16,"glass":true,"paint":true,"requiredNodes":["Door_L","Door_R","Interior"],"lite":["445d35af37275e2b",1031532],"full":["fb48818e625aff7d",2366272],"poster":"3ed8f2ea172104"}};
+ function installLoaders(THREE){
+  if(!THREE.GLTFLoader){ ( function () {
+@@ -4255,5 +4292,21 @@
+  }catch{return null}finally{pm?.dispose();dispose(room)}
+ }
+-async function fineAsset(T,buf,spec){
++function checkFineProfile(spec,rotors,glass,paint,hasNode,clips){
++ if(!Number.isInteger(spec.fans)||spec.fans<0||rotors!==spec.fans)throw Error('Rotor count mismatch');
++ if((spec.glass&&!glass)||(spec.paint&&!paint))throw Error('Required material missing');
++ for(const name of spec.requiredNodes||[])if(!hasNode(name))throw Error('Missing node: '+name);
++ if(!spec.cabin&&!spec.animation)return null;
++ if(spec.cabin!=='eh216'||!spec.animation)throw Error('Missing interaction adapter');
++ const clip=clips.find(x=>x.name===spec.animation);
++ if(!clip||!Number.isFinite(clip.duration)||clip.duration<=0)throw Error('Invalid door animation');
++ return clip;
++}
++function fineRotor(o,T){
++ const {axis,dir=1}=o.userData;
++ if(!Array.isArray(axis)||axis.length!==3||!axis.every(Number.isFinite)||
++    !(Math.hypot(...axis)>1e-8)||![-1,1].includes(dir))throw Error('Invalid rotor parameters');
++ return [o,new T.Vector3(...axis).normalize(),dir,o.quaternion.clone()];
++}
++async function fineAsset(T,buf,spec,lite=false,interactive=false){
+  // Only self-contained, first-party binary glTF. Reject external resource references.
+  const n=new DataView(buf).getUint32(12,true);
+@@ -4266,5 +4319,5 @@
+   let glass=0,paint=0;
+   grp.traverse(o=>{
+-   if(o.userData.axis)rotors.push([o,new T.Vector3(...o.userData.axis).normalize(),o.userData.dir||1]);
++   if(o.userData.axis)rotors.push(fineRotor(o,T));
+    if(!o.isMesh)return;
+    for(const m of [].concat(o.material)){
+@@ -4274,39 +4327,34 @@
+    }
+   });
+-  const clip=gltf.animations.find(x=>x.name===spec.animation);
+-  if(!clip||rotors.length!==spec.fans||!glass||!paint||!['Door_L','Door_R','Interior'].every(n=>grp.getObjectByName(n)))throw Error('Incomplete cabin');
+-  const mixer=new T.AnimationMixer(grp),action=mixer.clipAction(clip);
+-  action.play();action.paused=true;
+-  const bounds=new T.Box3().setFromObject(grp),center=bounds.getCenter(new T.Vector3());
+-  const scale=1/Math.max(bounds.max.x,-bounds.min.x,bounds.max.z,-bounds.min.z);
++  let clip=checkFineProfile(lite?{fans:spec.fans,requiredNodes:spec.requiredNodes}:spec,rotors.length,glass,paint,n=>grp.getObjectByName(n),gltf.animations);
++  if(lite&&interactive&&spec.cabin==="eh216")clip=lightDoors(T,grp);
++  const mixer=clip?new T.AnimationMixer(grp):null,action=mixer?.clipAction(clip);
++  if(action){action.play();action.paused=true}
++  // Shared sweep sphere for both tiers, independent of the current viewing angle.
++  const bounds=spec.framing?null:new T.Box3().setFromObject(grp);
++  const center=spec.framing?new T.Vector3(...spec.framing[0]):bounds.getCenter(new T.Vector3());
++  const scale=1/(spec.framing?.[1]??Math.max(bounds.max.x,-bounds.min.x,bounds.max.z,-bounds.min.z));
+   grp.position.copy(center).multiplyScalar(-scale);grp.scale.setScalar(scale);
+   return {grp,rotors,mixer,action,clip,scale,glass,paint};
+  }catch(e){dispose(grp);throw e}
+ }
+-// View coordinates refer to the centered cabin, in the designer's model units.
+-function cabinControls(T,v,on,reset,events){
+- const bar=document.createElement('div');
+- bar.className='af-cabin';bar.setAttribute('role','group');bar.setAttribute('aria-label','客舱展示');
+- bar.innerHTML='<button type="button" data-mode="all">全貌</button><button type="button" data-mode="boarding">登舱</button><button type="button" data-mode="seats">双座</button><button type="button" data-mode="door">开启舱门</button><button type="button" data-mode="load">精细模型 · 查看客舱</button><span role="status" hidden></span>';
+- v.after(bar);
+- const b=k=>bar.querySelector('[data-mode="'+k+'"]');
+- for(const k of ['all','boarding','seats','door','load'])on(b(k),'click',e=>{e.stopPropagation();k==='all'?reset():events(k)});
+- return {remove:()=>bar.remove(),show(fine,view,open,noGL,busy,fallback){
+-   for(const k of ['all','boarding','seats','door']){
+-    const el=b(k);el.hidden=!fine;el.disabled=busy;
+-    el.setAttribute('aria-pressed',String(k==='door'?open:k===view));
+-   }
+-   b('door').textContent=open?'关闭舱门':'开启舱门';
+-   b('load').hidden=fine;b('load').disabled=busy;
+-   b('load').textContent=busy?'载入模型…':fallback?'精细版未载入 · 点击重试':'精细模型 · 查看客舱';
+-   bar.lastChild.hidden=true;bar.dataset.engine=noGL?'cpu':'webgl';
+- }};
++// Same local pivots in both EH models. Reuse the two mirrored tracks without a second download.
++function lightDoors(T,grp){
++ const times=[0.0,0.11666666716337204,0.23333333432674408,0.3499999940395355,0.46666666865348816,0.5833333134651184,0.699999988079071,0.8166666626930237,0.9333333373069763,1.0499999523162842,1.1666666269302368,1.2833333015441895,1.399999976158142,1.5166666507720947,1.6333333253860474,1.75,1.8666666746139526,1.9833333492279053,2.0999999046325684,2.2166666984558105,2.3333332538604736,2.450000047683716,2.566666603088379,2.683333396911621,2.799999952316284],zw=[[0.0,1.0],[0.0029836001340299845,0.9999955296516418],[0.011883088387548923,0.9999293684959412],[0.02654389478266239,0.9996476769447327],[0.04670664295554161,0.9989086389541626],[0.07200565189123154,0.9974042177200317],[0.10196897387504578,0.9947875738143921],[0.1360214799642563,0.9907059073448181],[0.1734926551580429,0.984835147857666],[0.21362991631031036,0.976914644241333],[0.25561797618865967,0.9667778611183167],[0.29860344529151917,0.954377293586731],[0.34172332286834717,0.9398006200790405],[0.3841352164745331,0.9232768416404724],[0.4250463843345642,0.9051715731620789],[0.4637390673160553,0.8859718441963196],[0.4995896518230438,0.8662621974945068],[0.5320802330970764,0.8466939330101013],[0.5608014464378357,0.8279502987861633],[0.5854475498199463,0.8107103109359741],[0.6058042645454407,0.795613706111908],[0.6217326521873474,0.7832295298576355],[0.6331503987312317,0.7740287780761719],[0.6400139331817627,0.7683632969856262],[0.6423035860061646,0.7664503455162048]];
++ const tracks=['Door_L','Door_R'].map(name=>{
++  const side=grp.getObjectByName(name).userData.gullWing;
++  return new T.QuaternionKeyframeTrack(name+'.quaternion',times,zw.flatMap(([z,w])=>[0,0,side*z,w]));
++ });
++ return new T.AnimationClip('Gullwing_Open',-1,tracks);
+ }
+ 
+ function mount(canvas,id,kind){
+- const T=THREE,v=canvas.parentElement,detail=kind==='detail',card=kind==='card',spec=detail&&premium[id];
++ const T=THREE,v=canvas.parentElement,detail=kind==='detail',card=kind==='card',profile=premium[id],spec=detail&&profile;
++ const poster=new Image();poster.alt='';poster.decoding='async';poster.hidden=true;
++ poster.style.cssText='position:absolute;inset:8% 4%;width:92%;height:84%;object-fit:contain;pointer-events:none';
++ canvas.before(poster);
+  const note=v.querySelector('.af-model-note'),button=v.querySelector('[data-quality]');
+  const ctx=canvas.getContext('2d'),scope=new AbortController(),on=(el,k,fn,opts={})=>el?.addEventListener(k,fn,{...opts,signal:scope.signal});
+- const rig=new T.Group(),scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.01,100),inside=new T.PerspectiveCamera();
++ const rig=new T.Group(),scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.01,100);
+  scene.add(rig);cam.position.z=10;
+  scene.add(new T.AmbientLight(0xffffff,.55),new T.HemisphereLight(0xf4f8ff,0xc8ced6,.65));
+@@ -4316,21 +4364,20 @@
+  let simple=card||AF1Graphics.light()||AF1Graphics.lowData()||!!(premium[id]&&!detail),soft=null,selected=false,visible=false,dead=false,job=0,frame=0,prev=0,timer;
+  let model=null,rotors=[],spin=true,run=false,zoom=1,dx=0,dy=0,drag=null;
+- let [yaw,pitch]=getMall3DDefaultAngle(id),fine=null,env=null,open=false,phase=0,view='all',busy=false,fallback=false,dirty=true;
+- const fingers=new Map(),focus=new T.Vector3();
+- if(!card)overlays++;
++ let [yaw,pitch]=getMall3DDefaultAngle(id),fine=null,env=null,open=false,phase=0,doors=null,busy=false,fallback=false,dirty=true;
++ const fingers=new Map();
++ if(!card){overlays++;for(const refresh of grids)refresh()}
++ poster.onload=()=>{if(!dead&&!model&&!note.onclick)note.hidden=true};
++ poster.onerror=()=>{poster.hidden=true;if(!dead&&!model&&card&&visible&&AF1Graphics.lowData())change(true)};
+  const ctl=k=>detail?v.querySelector('#mall3d'+k+'Btn'):null;
+- const bar=spec?cabinControls(T,v,on,reset,mode=>{
+-   if(mode==='load'){selected=true;change(false);return}
+-   if(!fine)return;
+-   spin=run=false;dx=dy=0;
+-   if(mode==='door'){
+-    open=!open;
+-    if(view==='seats'){view='boarding';yaw=.96;pitch=.135;zoom=1.87}
+-   }else{
+-    view=mode;open=mode==='boarding';
+-    [yaw,pitch,zoom]=open?[.96,.135,1.87]:[0,0,1];
+-   }
+-   sync()
+- }):null;
++ const door=spec?.cabin==='eh216'?document.createElement('button'):null;
++ if(door){
++  door.type='button';door.id='mall3dDoorBtn';door.dataset.mode='door';
++  door.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 20V5l9-2v17M15 5h3v15M11.5 12h.5"/></svg><span></span><b aria-hidden="true"></b>';
++  ctl('Rotor').after(door);
++  on(door,'click',e=>{
++   e.stopPropagation();if(!doors||busy)return;
++   spin=run=false;open=!open;sync();
++  });
++ }
+  function sync(){
+   dirty=true;
+@@ -4338,17 +4385,25 @@
+    const b=ctl(k);if(!b)continue;
+    b.classList.toggle('is-on',a);b.setAttribute('aria-pressed',String(a));
+-   b.disabled=view==='seats';
++   b.disabled=false;
+    if(k==='Rotor'){b.title=run&&phase>0?'关门后启动旋翼':run?'停止旋翼':'启动旋翼';b.setAttribute('aria-label',b.title)}
+   }
+   if(button){
+    button.disabled=busy;
+-   button.textContent=busy?'载入中…':simple?'简化模型':'精细模型';
++   button.textContent=busy?'载入中…':fallback&&simple?'精细档重试':simple?'简化模型':'精细模型';
+    button.setAttribute('aria-label',button.textContent+(button.disabled?'':'，切换到'+(simple?'精细':'简化')+'模型'));
+   }
+-  bar?.show(!!fine,view,open,failed,busy,fallback);
+-  if(spec){if(!fine){delete canvas.dataset.door;delete canvas.dataset.rotors}canvas.dataset.view=view;canvas.dataset.material=fine?(failed?'software-detail':'pbr'):model?'compatible':'loading'}
++  if(door){
++   door.disabled=busy||!doors;
++   door.title=open?'关闭舱门':'打开舱门';
++   door.setAttribute('aria-label',door.title);door.setAttribute('aria-pressed',String(open));
++   door.classList.toggle('is-on',open);
++   door.querySelector('span').textContent=door.title;
++   door.querySelector('b').textContent=open?'关门':'开门';
++  }
++  if(spec){if(!doors){delete canvas.dataset.door;delete canvas.dataset.rotors}canvas.dataset.material=fine?(failed?'software-detail':'pbr'):model?'compatible':'loading'}
+  }
+  function release(){
+-  if(fine){fine.mixer.stopAllAction();fine.mixer.uncacheRoot(model);fine=null}
++  if(doors){doors.mixer.stopAllAction();doors.mixer.uncacheRoot(model);doors=null}
++  fine=null;
+   scene.environment=null;env?.dispose();env=null;
+   if(model){rig.remove(model);dispose(model);model=null;rotors=[]}
+@@ -4358,18 +4413,21 @@
+  }
+  function reset(){
+-  [yaw,pitch]=getMall3DDefaultAngle(id);zoom=1;dx=dy=0;spin=run=open=false;phase=0;view='all';
+-  for(const [r] of rotors)r.quaternion.identity();sync()
++  [yaw,pitch]=getMall3DDefaultAngle(id);zoom=1;dx=dy=0;spin=run=open=false;phase=0;
++  for(const [r,,,initial] of rotors){
++   if(initial)r.quaternion.copy(initial);else r.quaternion.identity();
++  }
++  sync()
+  }
+  async function change(target){
+   const seq=++job,live=()=>!dead&&visible&&seq===job;
+   busy=true;fallback=false;sync();
+-  if(!model){note.hidden=false;note.textContent='载入三维模型…'}
++  if(!model){note.hidden=!!(poster.complete&&poster.naturalWidth);note.textContent='载入三维模型…'}
+   let next=null,rich=false;
+   try{
+    const gl=surface();
+-   if(!gl&&!selected)target=true;
++   if(!selected&&(!gl||AF1Graphics.light()||AF1Graphics.lowData()))target=true;
+    if(spec&&!target){
+     try{
+-     const bytes=await load(spec.asset,live,true);
++     const bytes=await load(spec.asset,live,true,spec.full);
+      if(!bytes||!live())return;
+      next=await fineAsset(T,bytes,spec);rich=true;
+@@ -4379,24 +4437,31 @@
+      if(next)dispose(next.grp);next=null;rich=false;
+      if(!live())return;
+-     cache.delete(spec.asset);fallback=true;target=true;
++     forget(fileKey(spec.asset,spec.full));fallback=true;target=true;
+      if(model&&simple)return;
+     }
+    }
+    if(!next){
+-    const bytes=await load(id,live,!card);
++    const bytes=await load(id,live,!card,profile?.lite);
+     if(!bytes||!live())return;
+-    next=parseGlb(bytes,target);
++    next=profile?await fineAsset(T,bytes,profile,true,detail):parseGlb(bytes,target);
++    if(!live()){dispose(next.grp);return}
+    }
+-   if(spec&&model){const keep=spin;reset();spin=keep}
+-   release();simple=target;model=next.grp;rotors=next.rotors;rig.add(model);
++   // Preserve pose, manual zoom, pan and rotor state across asset swaps.
++   if(model&&run){
++    const angles=new Map(rotors.map(([r])=>[r.name,r.quaternion]));
++    for(const [r] of next.rotors)if(angles.has(r.name))r.quaternion.copy(angles.get(r.name));
++   }
++   release();simple=target;model=next.grp;rotors=next.rotors;rig.add(model);doors=next.clip?next:null;
+    if(rich){
+-    fine=next;if(!gl)spin=false;env=gl?studio(gl,T):null;scene.environment=env?.texture||null;
++    fine=next;env=gl?studio(gl,T):null;scene.environment=env?.texture||null;
+     if(gl&&!env)model.traverse(o=>{if(o.material?.isMeshStandardMaterial)o.material.metalness=Math.min(o.material.metalness,.48)});
+    }
+    canvas.dataset.quality=simple?'simple':'fine';
+-   note.hidden=true;note.onclick=null;prev=0;
++   note.hidden=true;note.onclick=null;note.style.pointerEvents='none';prev=0;
+   }catch(e){
+    if(!live())return;
+-   cache.delete(id);note.textContent='模型暂时不可用，点击重试';note.hidden=false;
++   forget(fileKey(id,profile?.lite));
++   if(model){fallback=true;note.textContent='切换未完成，请重试';note.hidden=false;note.style.pointerEvents='none';return}
++   note.textContent='模型暂时不可用，点击重试';note.hidden=false;
+    note.style.pointerEvents='auto';note.style.cursor='pointer';
+    note.onclick=e=>{e.stopPropagation();change(target)};
+@@ -4408,11 +4473,11 @@
+   if(document.hidden||!model||(card&&overlays)){prev=0;return}
+   const gl=surface();
+-  if(fine&&!gl&&env){if(!busy){reset();release();change(true)}return}
+-  const gap=gl?(card?65:simple||AF1Graphics.light()?33:16):(card?140:simple?65:95);
++  if(fine&&!gl&&env){if(!busy){release();change(true)}return}
++  const gap=gl?(card?(AF1Graphics.light()?100:65):simple||AF1Graphics.light()?33:16):(card?190:simple?65:95);
+   if(t-prev<gap)return;
+   const w=v.clientWidth,h=card?canvas.clientHeight:v.clientHeight;
+   if(!w||!h)return;
+   const settled=fine&&!run&&!spin&&!drag&&phase===+open;
+-  const q=gl?(simple?1:Math.min(AF1Graphics.ratio(),Math.sqrt((AF1Graphics.light()?650000:1800000)/(w*h)))):settled?Math.min(1.65,1280/w,850/h):Math.min(1,500/w,360/h);
++  const q=gl?(card&&AF1Graphics.light()?.85:simple?1:Math.min(AF1Graphics.ratio(),Math.sqrt((AF1Graphics.light()?650000:1800000)/(w*h)))):settled?Math.min(1.65,1280/w,850/h):Math.min(1,(card?320:500)/w,(card?225:360)/h);
+   const width=Math.max(1,Math.round(w*q)),height=Math.max(1,Math.round(h*q));
+   if(!dirty&&!spin&&!run&&phase===+open&&canvas.width===width&&canvas.height===height){prev=t;return}
+@@ -4420,9 +4485,9 @@
+   const elapsed=prev?(t-prev)/1000:0,dt=Math.min(.17,elapsed);prev=t;
+   if(spin&&!drag)yaw+=dt*(card ? .22 : .305);
+-  if(fine){
++  if(doors){
+    const dest=Number(open);
+-   phase+=Math.sign(dest-phase)*Math.min(Math.abs(dest-phase),elapsed/fine.clip.duration);
++   phase+=Math.sign(dest-phase)*Math.min(Math.abs(dest-phase),elapsed/doors.clip.duration);
+    if(Math.abs(phase-dest)<1e-6)phase=dest;
+-   fine.action.time=phase*fine.clip.duration;fine.mixer.update(0);
++   doors.action.time=phase*doors.clip.duration;doors.mixer.update(0);
+    const percent=String(Math.round(phase*100)),status=run?(phase>0?'waiting':'on'):'off';
+    if(canvas.dataset.door!==percent)canvas.dataset.door=percent;
+@@ -4430,18 +4495,9 @@
+   }
+   if(run&&phase===0)for(const [r,a,d] of rotors)r.rotateOnAxis(a,d*dt*4.6);
+-  let camera=cam;
++  const camera=cam;
+   cam.left=-w/h;cam.right=w/h;cam.updateProjectionMatrix();
+-  if(fine&&view==='seats'){
+-   camera=inside;inside.aspect=w/h;inside.near=.006;inside.far=14;
+-   inside.fov=2*Math.atan(Math.max(.934,1.29/inside.aspect)/zoom)*180/Math.PI;
+-   inside.position.set(0,.315,.438).multiplyScalar(fine.scale);
+-   inside.lookAt(focus.set(0,.139,-.312).multiplyScalar(fine.scale));inside.rotateY(yaw);inside.rotateX(pitch);inside.updateProjectionMatrix();
+-   rig.scale.setScalar(1);rig.position.set(0,0,0);rig.rotation.set(0,0,0);
+-  }else{
+-   const scale=fine?Math.min(1.43,w/h*.88,.755/(.31+.69*Math.abs(Math.sin(pitch)))):Math.min(card?1.13:1.42,w/h*.84,.90/(.43+.57*Math.abs(Math.sin(pitch))));
++   const scale=Math.min(1,w/h)*(id==='ehang-eh216-s'?.755:(premium[id]?.orbitScale??.86));
+    rig.scale.setScalar(scale*zoom);rig.rotation.set(pitch,-yaw,0,'XYZ');
+-   rig.position.set(2*dx/h,-2*dy/h+(spec?.11:.04),0);
+-   if(fine&&view==='boarding')rig.position.sub(focus.set(.17,.30,-.126).multiplyScalar(fine.scale*scale*zoom).applyQuaternion(rig.quaternion));
+-  }
++   rig.position.set(2*dx/h,-2*dy/h+(detail?.11:.04),0);
+   if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;soft?.setSize(width,height)}
+   if(gl){
+@@ -4453,15 +4509,36 @@
+    soft.render(scene,camera);
+   }
+-  if(!canvas.dataset.ready)canvas.dataset.ready='true';
++  if(!canvas.dataset.ready){canvas.dataset.ready='true';poster.hidden=true}
++  // END_FRAME
+  }
+- function watch(show){
++ let intersect=false,delay;
++ function visibleNow(){
++  const show=intersect&&!document.hidden&&(!card||!overlays);
+   if(visible===show||dead)return;
+-  visible=show;clearTimeout(timer);cancelAnimationFrame(frame);
+-  if(visible){prev=0;dirty=true;if(!model)change(simple);else sync();frame=requestAnimationFrame(draw)}
+-  else{job++;busy=false;timer=setTimeout(()=>{if(spec)reset();release()},1000)}
++  visible=show;clearTimeout(timer);clearTimeout(delay);cancelAnimationFrame(frame);
++  if(!visible){
++   job++;busy=false;prune();
++   timer=setTimeout(release,AF1Graphics.light()?450:1200);
++   return;
++  }
++  prev=0;dirty=true;
++  if(!model&&profile){
++   if(!poster.src)poster.src='./aircraft/previews/'+encodeURIComponent(id)+'.webp?v='+profile.poster;
++   poster.hidden=false;
++  }
++  if(card&&AF1Graphics.lowData()&&profile&&!model){note.hidden=true;return}
++  const start=()=>{
++   if(!visible||dead)return;
++   if(!model)change(simple);else sync();
++   frame=requestAnimationFrame(draw);
++  };
++  if(card&&!model)delay=setTimeout(start,AF1Graphics.light()?220:90);else start();
+  }
+- const io=new IntersectionObserver(es=>watch(es.at(-1).isIntersecting));
++ if(card)grids.add(visibleNow);
++ on(document,'visibilitychange',visibleNow);
++ const io=new IntersectionObserver(es=>{intersect=es.at(-1).isIntersecting;visibleNow()});
+  io.observe(v);
+- function magnify(amount){zoom=Math.max(view==='seats'?.7:.55,Math.min(view==='seats'?2.1:3.8,zoom*amount));dirty=true}
++
++ function magnify(amount){zoom=Math.max(.55,Math.min(3.8,zoom*amount));dirty=true}
+  function gap(){const [a,b]=fingers.values();return Math.hypot(a.x-b.x,a.y-b.y)}
+  if(!card){
+@@ -4477,5 +4554,5 @@
+    canvas.setPointerCapture(e.pointerId);fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    drag={pan:detail&&(e.shiftKey||e.button===2)};
+-   if(detail){spin=false;sync()}
++   spin=false;sync()
+   });
+   on(canvas,'pointermove',e=>{
+@@ -4483,13 +4560,14 @@
+    const old=fingers.get(e.pointerId),pair=fingers.size===2?gap():0;
+    const x=e.clientX-old.x,y=e.clientY-old.y;fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+-   if(pair){magnify(gap()/pair);return}
++   if(fingers.size===2){if(pair>1&&gap()>1)magnify(gap()/pair);return}
+    dirty=true;
+-   if(view==='seats'){yaw+=x*.007;pitch=Math.max(-.73,Math.min(.99,pitch+y*.007))}
+-   else if(drag.pan){dx+=x;dy+=y}else{yaw-=x*.009;pitch=Math.min(1.57,Math.max(-1.57,pitch+y*.009))}
++   if(drag.pan){dx+=x;dy+=y}else{yaw-=x*.009;pitch=Math.min(1.57,Math.max(-1.57,pitch+y*.009))}
+   });
+-  for(const ev of ['lostpointercapture','pointercancel','pointerup'])on(canvas,ev,e=>{fingers.delete(e.pointerId);if(!fingers.size)drag=null});
++  for(const ev of ['lostpointercapture','pointercancel','pointerup'])on(canvas,ev,e=>{fingers.delete(e.pointerId);if(!fingers.size){drag=null;dirty=true}});
+  }
+  sync();
+- return ()=>{if(dead)return;dead=true;if(!card)overlays--;job++;scope.abort();io.disconnect();clearTimeout(timer);cancelAnimationFrame(frame);release();bar?.remove();note.onclick=null};
++ return ()=>{if(dead)return;dead=true;grids.delete(visibleNow);clearTimeout(delay);
++  if(!card){overlays--;for(const refresh of grids)refresh()}
++  job++;prune();poster.onload=poster.onerror=null;poster.remove();scope.abort();io.disconnect();clearTimeout(timer);cancelAnimationFrame(frame);release();door?.remove();note.onclick=null};
+ }
+ 
+--- a/af1-game.css
++++ b/af1-game.css
+@@ -885,19 +885,15 @@
+ .ax07-stage .ax07-fallback{color:#63758a;font-size:13px}
+ 
+-.af-cabin{position:relative;z-index:4;border-top:1px solid #dce3ed;background:#f7f9fc;display:flex;align-items:center;justify-content:center;gap:5px;padding:8px 9px;min-height:56px}
+-.af-cabin button{display:block;flex:1 1 auto;min-width:0;white-space:nowrap;min-height:40px;background:white;color:#233149;border:1px solid #d7dfea;border-radius:10px;font:700 13px/1.25 system-ui,sans-serif;padding:0 7px;cursor:pointer;touch-action:manipulation}
+-.af-cabin button[data-mode=door]{flex-grow:1.5}
+-.af-cabin button[aria-pressed=true],.af-cabin button[data-mode=load]{background:#1a2c42;color:#fff;border-color:#1a2c42}
+-.af-cabin button[data-mode=door][aria-pressed=true]{background:#ffe349;border-color:#edd340;color:#132339}
+-.af-cabin [hidden]{display:none!important}.af-cabin button:disabled,#mall3dTools button:disabled{opacity:.55;cursor:default}
+-.af-cabin span{color:#56677c;font:600 12px system-ui}
+ #mall3dStage .af-model-note:not([hidden]){z-index:8}
+-@media(max-width:400px){.af-cabin{gap:3px;padding:7px 4px}.af-cabin button{min-height:42px;padding:0 4px;font-size:12px}}
+-
+-#mall3dStage:has(.af-cabin) #mall3dCaption{color:#41546b;font-size:11px;bottom:3px}
+-#mall3dStage:has(.af-cabin) #mall3dCaption::before{content:'';position:absolute;inset:-2px 0 -3px;background:#f7f9fcdb;z-index:-1}
+-#mall3dStage:has(.af-cabin) #mall3dTools button{min-width:34px}
+-@media(max-width:540px){#mall3dStage:has(.af-cabin) #mall3dTools{padding:4px;gap:1px}#mall3dStage:has(.af-cabin) #mall3dTools button{padding:0 9px}#mall3dStage:has(.af-cabin) #mall3dTools button span{display:none}#mall3dStage:has(.af-cabin) #mall3dTools button:before{content:none}}
+-
++#mall3dTools #mall3dDoorBtn b{display:none}
++#mall3dTools button:disabled{opacity:.55;cursor:default}
++#mall3dTools #mall3dDoorBtn.is-on{color:#124d9a;background:#e5efff}
++#mall3dTools button:focus-visible{outline:2px solid #2162b0;outline-offset:1px}
++@media(max-width:540px){
++ #mall3dStage #mall3dViewport #mall3dTools:has(#mall3dDoorBtn){bottom:34px}
++ #mall3dTools #mall3dDoorBtn b{display:inline;font:600 12px/1 system-ui}
++ #mall3dTools #mall3dDoorBtn svg{display:none}
++ #mall3dStage #mall3dViewport #mall3dTools #mall3dDoorBtn{padding:0 2px;flex-shrink:0}
++}
+ #af1GameOverviewGrid{scroll-margin-top:78px}
+ .ax-stockhead,.ax-life{display:flex;justify-content:space-between;align-items:center;line-height:1.3;gap:2px;color:#445367;font-size:11px;font-weight:700}
+@@ -927,2 +923,13 @@
+ @media(max-width:360px){.ax-life,.ax-life small{font-size:9px}.ax-swap{padding:14px}}
+ @media(max-height:690px) and (min-width:1024px){#af1GameOverviewGrid button>div:first-of-type{height:30px}}
++
++/* Compact control strip for narrow product dialogs. */
++@media(max-width:540px){
++ #mall3dStage #mall3dViewport{height:clamp(270px,42svh,365px)}
++ #mall3dViewport #mall3dTools{display:flex;gap:1px;padding:4px;max-width:calc(100% - 8px);width:max-content;bottom:22px}
++ #mall3dStage #mall3dViewport #mall3dTools button{justify-content:center;min-width:0;flex:1 1 40px;width:40px;height:40px;padding:0 6px}
++ #mall3dViewport #mall3dTools button span{display:none}
++ #mall3dViewport #mall3dTools svg{flex-shrink:0}
++ #mall3dViewport #mall3dTools .mall3d-sep{margin:0 2px}
++ #mall3dStage #mall3dViewport .af1-load-model{left:9px;top:9px;padding:0 10px}
++}

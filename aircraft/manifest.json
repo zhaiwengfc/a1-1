@@ -9,9 +9,12 @@
     "features": "单摄云台 / 前视感知窗",
     "path": "models/dji-mini-5-pro.glb",
     "rotors": 4,
-    "bytes": 628272,
-    "triangles": 18864,
-    "preview": "previews/dji-mini-5-pro.webp"
+    "bytes": 891952,
+    "triangles": 22050,
+    "preview": "previews/dji-mini-5-pro.webp",
+    "fullPath": "models/dji-mini-5-pro-full-v2.glb",
+    "fullBytes": 2670472,
+    "fullTriangles": 72520
   },
   {
     "id": "antigravity-a1",
@@ -23,9 +26,12 @@
     "features": "上下双鱼眼 / 四轴折叠机身",
     "path": "models/antigravity-a1.glb",
     "rotors": 4,
-    "bytes": 696036,
-    "triangles": 21396,
-    "preview": "previews/antigravity-a1.webp"
+    "bytes": 835084,
+    "triangles": 20830,
+    "preview": "previews/antigravity-a1.webp",
+    "fullPath": "models/antigravity-a1-full-v2.glb",
+    "fullBytes": 2638556,
+    "fullTriangles": 73436
   },
   {
     "id": "dji-matrice-5t",
@@ -37,9 +43,12 @@
     "features": "多传感器云台 / 顶置模块",
     "path": "models/dji-matrice-5t.glb",
     "rotors": 4,
-    "bytes": 926472,
-    "triangles": 28988,
-    "preview": "previews/dji-matrice-5t.webp"
+    "bytes": 1080124,
+    "triangles": 27446,
+    "preview": "previews/dji-matrice-5t.webp",
+    "fullPath": "models/dji-matrice-5t-full-v2.glb",
+    "fullBytes": 3361156,
+    "fullTriangles": 101564
   },
   {
     "id": "dji-dock-4",
@@ -51,9 +60,12 @@
     "features": "展开式机库 / 配套飞行器",
     "path": "models/dji-dock-4.glb",
     "rotors": 4,
-    "bytes": 1092612,
-    "triangles": 35968,
-    "preview": "previews/dji-dock-4.webp"
+    "bytes": 1345020,
+    "triangles": 34206,
+    "preview": "previews/dji-dock-4.webp",
+    "fullPath": "models/dji-dock-4-full-v2.glb",
+    "fullBytes": 4156480,
+    "fullTriangles": 124156
   },
   {
     "id": "xag-p200-2026",
@@ -65,9 +77,12 @@
     "features": "大容量药箱 / 喷洒组件",
     "path": "models/xag-p200-2026.glb",
     "rotors": 4,
-    "bytes": 530292,
-    "triangles": 15140,
-    "preview": "previews/xag-p200-2026.webp"
+    "bytes": 667188,
+    "triangles": 15404,
+    "preview": "previews/xag-p200-2026.webp",
+    "fullPath": "models/xag-p200-2026-full-v2.glb",
+    "fullBytes": 1699888,
+    "fullTriangles": 42652
   },
   {
     "id": "autoflight-v5000-tianjilong",
@@ -79,9 +94,12 @@
     "features": "六组纵向短舱 / 分布式升力桨",
     "path": "models/autoflight-v5000-tianjilong.glb",
     "rotors": 24,
-    "bytes": 1768396,
-    "triangles": 65300,
-    "preview": "previews/autoflight-v5000-tianjilong.webp"
+    "bytes": 2795908,
+    "triangles": 72804,
+    "preview": "previews/autoflight-v5000-tianjilong.webp",
+    "fullPath": "models/autoflight-v5000-tianjilong-full-v2.glb",
+    "fullBytes": 5835896,
+    "fullTriangles": 154376
   },
   {
     "id": "xpeng-a868",
@@ -93,9 +111,12 @@
     "features": "高置单翼 / 六旋翼倾转构型",
     "path": "models/xpeng-a868.glb",
     "rotors": 6,
-    "bytes": 954916,
-    "triangles": 39716,
-    "preview": "previews/xpeng-a868.webp"
+    "bytes": 1893800,
+    "triangles": 49532,
+    "preview": "previews/xpeng-a868.webp",
+    "fullPath": "models/xpeng-a868-full-v2.glb",
+    "fullBytes": 3661800,
+    "fullTriangles": 100252
   },
   {
     "id": "dji-mavic-4-pro",
@@ -107,9 +128,12 @@
     "features": "球形云台 / 三摄模组",
     "path": "models/dji-mavic-4-pro.glb",
     "rotors": 4,
-    "bytes": 746896,
-    "triangles": 22988,
-    "preview": "previews/dji-mavic-4-pro.webp"
+    "bytes": 925752,
+    "triangles": 23250,
+    "preview": "previews/dji-mavic-4-pro.webp",
+    "fullPath": "models/dji-mavic-4-pro-full-v2.glb",
+    "fullBytes": 3016056,
+    "fullTriangles": 87048
   },
   {
     "id": "dji-air-3s",
@@ -121,9 +145,12 @@
     "features": "纵向双摄 / 前视感知窗",
     "path": "models/dji-air-3s.glb",
     "rotors": 4,
-    "bytes": 659556,
-    "triangles": 19636,
-    "preview": "previews/dji-air-3s.webp"
+    "bytes": 907136,
+    "triangles": 22438,
+    "preview": "previews/dji-air-3s.webp",
+    "fullPath": "models/dji-air-3s-full-v2.glb",
+    "fullBytes": 2775580,
+    "fullTriangles": 77060
   },
   {
     "id": "dji-mini-4-pro",
@@ -135,9 +162,12 @@
     "features": "轻型机臂 / 单摄云台",
     "path": "models/dji-mini-4-pro.glb",
     "rotors": 4,
-    "bytes": 614328,
-    "triangles": 18264,
-    "preview": "previews/dji-mini-4-pro.webp"
+    "bytes": 859652,
+    "triangles": 21054,
+    "preview": "previews/dji-mini-4-pro.webp",
+    "fullPath": "models/dji-mini-4-pro-full-v2.glb",
+    "fullBytes": 2555252,
+    "fullTriangles": 69204
   },
   {
     "id": "dji-avata-2",
@@ -149,9 +179,12 @@
     "features": "一体护桨圈 / 三叶桨",
     "path": "models/dji-avata-2.glb",
     "rotors": 4,
-    "bytes": 654152,
-    "triangles": 23308,
-    "preview": "previews/dji-avata-2.webp"
+    "bytes": 561540,
+    "triangles": 14632,
+    "preview": "previews/dji-avata-2.webp",
+    "fullPath": "models/dji-avata-2-full-v2.glb",
+    "fullBytes": 1730140,
+    "fullTriangles": 52524
   },
   {
     "id": "dji-matrice-350-rtk",
@@ -163,9 +196,12 @@
     "features": "双天线 / 悬挂式云台",
     "path": "models/dji-matrice-350-rtk.glb",
     "rotors": 4,
-    "bytes": 584780,
-    "triangles": 16168,
-    "preview": "previews/dji-matrice-350-rtk.webp"
+    "bytes": 775668,
+    "triangles": 19544,
+    "preview": "previews/dji-matrice-350-rtk.webp",
+    "fullPath": "models/dji-matrice-350-rtk-full-v2.glb",
+    "fullBytes": 2367244,
+    "fullTriangles": 69032
   },
   {
     "id": "dji-mavic-3-enterprise",
@@ -177,9 +213,12 @@
     "features": "以 3T 为例 / 多镜头云台",
     "path": "models/dji-mavic-3-enterprise.glb",
     "rotors": 4,
-    "bytes": 701780,
-    "triangles": 20648,
-    "preview": "previews/dji-mavic-3-enterprise.webp"
+    "bytes": 982184,
+    "triangles": 24546,
+    "preview": "previews/dji-mavic-3-enterprise.webp",
+    "fullPath": "models/dji-mavic-3-enterprise-full-v2.glb",
+    "fullBytes": 2960896,
+    "fullTriangles": 87384
   },
   {
     "id": "dji-agras-t60",
@@ -191,9 +230,12 @@
     "features": "四轴八桨 / 下置喷洒组件",
     "path": "models/dji-agras-t60.glb",
     "rotors": 8,
-    "bytes": 682428,
-    "triangles": 19000,
-    "preview": "previews/dji-agras-t60.webp"
+    "bytes": 825084,
+    "triangles": 19892,
+    "preview": "previews/dji-agras-t60.webp",
+    "fullPath": "models/dji-agras-t60-full-v2.glb",
+    "fullBytes": 2078984,
+    "fullTriangles": 54260
   },
   {
     "id": "autel-evo-max-4t",
@@ -205,9 +247,12 @@
     "features": "多镜头载荷 / 宽体机身",
     "path": "models/autel-evo-max-4t.glb",
     "rotors": 4,
-    "bytes": 812996,
-    "triangles": 24976,
-    "preview": "previews/autel-evo-max-4t.webp"
+    "bytes": 1026036,
+    "triangles": 25910,
+    "preview": "previews/autel-evo-max-4t.webp",
+    "fullPath": "models/autel-evo-max-4t-full-v2.glb",
+    "fullBytes": 3277256,
+    "fullTriangles": 93556
   },
   {
     "id": "xag-p150-pro",
@@ -219,9 +264,12 @@
     "features": "中央药箱 / 双喷洒组件",
     "path": "models/xag-p150-pro.glb",
     "rotors": 4,
-    "bytes": 469732,
-    "triangles": 13328,
-    "preview": "previews/xag-p150-pro.webp"
+    "bytes": 613912,
+    "triangles": 14252,
+    "preview": "previews/xag-p150-pro.webp",
+    "fullPath": "models/xag-p150-pro-full-v2.glb",
+    "fullBytes": 1597452,
+    "fullTriangles": 40220
   },
   {
     "id": "jouav-cw-15",
@@ -233,9 +281,12 @@
     "features": "双尾撑 / 后推式螺旋桨",
     "path": "models/jouav-cw-15.glb",
     "rotors": 5,
-    "bytes": 306456,
-    "triangles": 8224,
-    "preview": "previews/jouav-cw-15.webp"
+    "bytes": 490976,
+    "triangles": 12324,
+    "preview": "previews/jouav-cw-15.webp",
+    "fullPath": "models/jouav-cw-15-full-v2.glb",
+    "fullBytes": 1545044,
+    "fullTriangles": 41622
   },
   {
     "id": "ehang-eh216-s",
@@ -265,9 +316,12 @@
     "features": "六旋翼飞行体 / 六轮陆行体",
     "path": "models/xpeng-land-aircraft-carrier.glb",
     "rotors": 6,
-    "bytes": 1152040,
-    "triangles": 45188,
-    "preview": "previews/xpeng-land-aircraft-carrier.webp"
+    "bytes": 1959688,
+    "triangles": 49384,
+    "preview": "previews/xpeng-land-aircraft-carrier.webp",
+    "fullPath": "models/xpeng-land-aircraft-carrier-full-v2.glb",
+    "fullBytes": 3226284,
+    "fullTriangles": 82432
   },
   {
     "id": "autoflight-prosperity",
@@ -279,9 +333,12 @@
     "features": "载人构型 / 升力与巡航分离",
     "path": "models/autoflight-prosperity.glb",
     "rotors": 13,
-    "bytes": 1068756,
-    "triangles": 39996,
-    "preview": "previews/autoflight-prosperity.webp"
+    "bytes": 1923360,
+    "triangles": 50732,
+    "preview": "previews/autoflight-prosperity.webp",
+    "fullPath": "models/autoflight-prosperity-full-v2.glb",
+    "fullBytes": 3839592,
+    "fullTriangles": 100310
   },
   {
     "id": "aerofugia-ae200",
@@ -293,8 +350,11 @@
     "features": "八旋翼 / X 形尾翼",
     "path": "models/aerofugia-ae200.glb",
     "rotors": 8,
-    "bytes": 1028712,
-    "triangles": 41340,
-    "preview": "previews/aerofugia-ae200.webp"
+    "bytes": 1956848,
+    "triangles": 51292,
+    "preview": "previews/aerofugia-ae200.webp",
+    "fullPath": "models/aerofugia-ae200-full-v2.glb",
+    "fullBytes": 4018264,
+    "fullTriangles": 105152
   }
 ]
