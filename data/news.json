@@ -1,20 +1,88 @@
 {
   "meta": {
-    "lastUpdatedDate": "2027-01-01",
-    "lastCrawlSlot": "2027-01-01 06:00 CST",
+    "lastUpdatedDate": "2027-01-02",
+    "lastCrawlSlot": "2027-01-02 06:00 CST",
     "lastNewsroomSlot": "2027-01-01 08:00 CST",
-    "topCategoryToday": "policy",
+    "topCategoryToday": "supply",
     "categoryImportanceScores": {
-      "policy": 97,
-      "supply": 68,
+      "policy": 61,
+      "supply": 82,
       "competition": 0,
-      "product": 85
+      "product": 0
     },
-    "totalArticles": 255,
-    "lastUpdated": "2027-01-01T08:00:00+08:00",
-    "latestDate": "2027-01-01"
+    "totalArticles": 257,
+    "lastUpdated": "2027-01-02T06:08:00+08:00",
+    "latestDate": "2027-01-02"
   },
   "articles": [
+    {
+      "id": "crawl-20270102-supply",
+      "title": "雨势影响备场调试，“新韵重庆”取消元旦晚场",
+      "category": "supply",
+      "date": "2027-01-02",
+      "publishTime": "06:08",
+      "source": "重庆发布、华龙网、重庆海事局",
+      "author": "重庆发布、华龙网、重庆海事局",
+      "isOfficial": false,
+      "isNewsroomDaily": false,
+      "importance": 82,
+      "readTime": "1 分钟阅读",
+      "tags": [
+        "无人机编队",
+        "气象保障",
+        "重庆"
+      ],
+      "summary": "重庆无人机灯光秀指挥部取消1月1日晚原定20时30分开始的展演。天气预报显示20时前持续有雨，现场无法按期完成备场和调试。",
+      "body": [
+        "重庆发布1月1日17时33分转发指挥部通告。指挥部研判，降雨会影响起飞前的准备工作，当晚不具备安全飞行条件。",
+        "指挥部去年12月公布的排期将1月1日、2日两场的开始时间均列为20时30分。重庆海事局发布的1月展演航行通告列出了20时30分至20时50分的活动时段。",
+        "此次取消针对1月1日晚场。水上交通安排和实际演出决定由不同通知说明，后续场次仍需查阅最新公告。"
+      ],
+      "sources": [
+        {
+          "title": "望周知！1月1日晚无人机灯光秀展演取消",
+          "url": "https://kandian.sina.cn/article_1988438334_7685293e01901mafv.html"
+        },
+        {
+          "title": "元旦连演3天！重庆无人机2027年1月展演安排出炉",
+          "url": "https://www.cqnews.net/c/6169/7875/web/content_1586378495767998464.html"
+        },
+        {
+          "title": "“新韵重庆”无人机灯光秀1月展演航行通告（渝航通〔2026〕0227号）",
+          "url": "https://cj.msa.gov.cn/xxgk/xxgkml/hxtg/202612/t20261228_3640456_slhxq.shtml"
+        }
+      ]
+    },
+    {
+      "id": "crawl-20270102-policy",
+      "title": "九江体育中心元旦演唱会临时禁飞时段已结束",
+      "category": "policy",
+      "date": "2027-01-02",
+      "publishTime": "06:08",
+      "source": "九江市公安局八里湖新区分局（澎湃号·政务）",
+      "author": "九江市公安局八里湖新区分局（澎湃号·政务）",
+      "isOfficial": false,
+      "isNewsroomDaily": false,
+      "importance": 61,
+      "readTime": "1 分钟阅读",
+      "tags": [
+        "临时空域管理",
+        "九江",
+        "大型活动"
+      ],
+      "summary": "九江市体育中心周边元旦临时禁飞时段为1月1日16时至24时，共8小时。公告同时限制区内起飞与从区外飞入，已获许可的航空器除外。",
+      "body": [
+        "九江市公安局八里湖新区分局于2026年12月24日落款的公告，1月1日14时46分由澎湃号·政务刊载。临时措施针对当晚的新年演唱会。",
+        "公告以八里湖东路、财富大道、长虹西大道和思德路等划定范围，其中西界涉及八里湖东路向外延伸1000米。管制对象包括民用无人机及系留气球等。",
+        "公告所列时段已经届满。该时段结束本身不能作为后续飞行获准的依据。"
+      ],
+      "sources": [
+        {
+          "title": "今日禁飞！具体时间、区域→",
+          "url": "https://www.thepaper.cn/newsDetail_forward_34836405"
+        }
+      ]
+    },
     {
       "id": "a1-newsroom-20270101-0800",
       "title": "无人机修好了，谁来确认那20位识别码？",

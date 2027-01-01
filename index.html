@@ -1522,7 +1522,7 @@
         <div class="flex flex-wrap items-center justify-end gap-3 mb-3.5">
           <div class="flex items-center gap-3">
             <span id="lastUpdatedBannerText" class="px-3.5 py-1.5 rounded-full bg-white border border-black/[0.1] shadow-[0_4px_14px_rgba(15,23,42,0.06)] text-[#1D1D1F] text-xs sm:text-sm font-semibold hidden sm:inline-flex items-center">
-              最新更新：2027-01-01
+              最新更新：2027-01-02
             </span>
             <button type="button" data-open-bookmarks="true" class="arcade-btn arcade-btn-cream px-3.5 py-1.5 rounded-full text-xs sm:text-sm flex items-center gap-1.5">
               <span>我的收藏夹</span>
@@ -2946,8 +2946,76 @@
     };
 
     // 3. 初始文章数据库
-    const INITIAL_NEWS_META = {"lastUpdatedDate": "2027-01-01", "lastCrawlSlot": "2027-01-01 06:00 CST", "lastNewsroomSlot": "2027-01-01 08:00 CST", "topCategoryToday": "policy", "categoryImportanceScores": {"policy": 97, "supply": 68, "competition": 0, "product": 85}, "totalArticles": 255, "lastUpdated": "2027-01-01T08:00:00+08:00", "latestDate": "2027-01-01"};
+    const INITIAL_NEWS_META = {"lastUpdatedDate": "2027-01-02", "lastCrawlSlot": "2027-01-02 06:00 CST", "lastNewsroomSlot": "2027-01-01 08:00 CST", "topCategoryToday": "supply", "categoryImportanceScores": {"policy": 61, "supply": 82, "competition": 0, "product": 0}, "totalArticles": 257, "lastUpdated": "2027-01-02T06:08:00+08:00", "latestDate": "2027-01-02"};
     const INITIAL_ARTICLES = [
+  {
+    "id": "crawl-20270102-supply",
+    "title": "雨势影响备场调试，“新韵重庆”取消元旦晚场",
+    "category": "supply",
+    "date": "2027-01-02",
+    "publishTime": "06:08",
+    "source": "重庆发布、华龙网、重庆海事局",
+    "author": "重庆发布、华龙网、重庆海事局",
+    "isOfficial": false,
+    "isNewsroomDaily": false,
+    "importance": 82,
+    "readTime": "1 分钟阅读",
+    "tags": [
+      "无人机编队",
+      "气象保障",
+      "重庆"
+    ],
+    "summary": "重庆无人机灯光秀指挥部取消1月1日晚原定20时30分开始的展演。天气预报显示20时前持续有雨，现场无法按期完成备场和调试。",
+    "body": [
+      "重庆发布1月1日17时33分转发指挥部通告。指挥部研判，降雨会影响起飞前的准备工作，当晚不具备安全飞行条件。",
+      "指挥部去年12月公布的排期将1月1日、2日两场的开始时间均列为20时30分。重庆海事局发布的1月展演航行通告列出了20时30分至20时50分的活动时段。",
+      "此次取消针对1月1日晚场。水上交通安排和实际演出决定由不同通知说明，后续场次仍需查阅最新公告。"
+    ],
+    "sources": [
+      {
+        "title": "望周知！1月1日晚无人机灯光秀展演取消",
+        "url": "https://kandian.sina.cn/article_1988438334_7685293e01901mafv.html"
+      },
+      {
+        "title": "元旦连演3天！重庆无人机2027年1月展演安排出炉",
+        "url": "https://www.cqnews.net/c/6169/7875/web/content_1586378495767998464.html"
+      },
+      {
+        "title": "“新韵重庆”无人机灯光秀1月展演航行通告（渝航通〔2026〕0227号）",
+        "url": "https://cj.msa.gov.cn/xxgk/xxgkml/hxtg/202612/t20261228_3640456_slhxq.shtml"
+      }
+    ]
+  },
+  {
+    "id": "crawl-20270102-policy",
+    "title": "九江体育中心元旦演唱会临时禁飞时段已结束",
+    "category": "policy",
+    "date": "2027-01-02",
+    "publishTime": "06:08",
+    "source": "九江市公安局八里湖新区分局（澎湃号·政务）",
+    "author": "九江市公安局八里湖新区分局（澎湃号·政务）",
+    "isOfficial": false,
+    "isNewsroomDaily": false,
+    "importance": 61,
+    "readTime": "1 分钟阅读",
+    "tags": [
+      "临时空域管理",
+      "九江",
+      "大型活动"
+    ],
+    "summary": "九江市体育中心周边元旦临时禁飞时段为1月1日16时至24时，共8小时。公告同时限制区内起飞与从区外飞入，已获许可的航空器除外。",
+    "body": [
+      "九江市公安局八里湖新区分局于2026年12月24日落款的公告，1月1日14时46分由澎湃号·政务刊载。临时措施针对当晚的新年演唱会。",
+      "公告以八里湖东路、财富大道、长虹西大道和思德路等划定范围，其中西界涉及八里湖东路向外延伸1000米。管制对象包括民用无人机及系留气球等。",
+      "公告所列时段已经届满。该时段结束本身不能作为后续飞行获准的依据。"
+    ],
+    "sources": [
+      {
+        "title": "今日禁飞！具体时间、区域→",
+        "url": "https://www.thepaper.cn/newsDetail_forward_34836405"
+      }
+    ]
+  },
   {
     "id": "a1-newsroom-20270101-0800",
     "title": "无人机修好了，谁来确认那20位识别码？",
@@ -3716,77 +3784,6 @@
         }
       ]
     }
-  },
-  {
-    "id": "crawl-20261229-product",
-    "title": "HH-200 载货 1.5 吨飞完 507.2 公里，实测支线运输直接运行成本",
-    "category": "product",
-    "date": "2026-12-29",
-    "publishTime": "06:08",
-    "source": "央视新闻客户端（中国青年网刊载）",
-    "author": "央视新闻客户端（中国青年网刊载）",
-    "isOfficial": false,
-    "isNewsroomDaily": false,
-    "importance": 91,
-    "readTime": "1 分钟阅读",
-    "tags": [
-      "HH-200",
-      "货运无人机",
-      "支线物流",
-      "运行成本"
-    ],
-    "summary": "12月28日，HH-200 在内蒙古和陕西两座机场间完成载物验证。飞机按最大商载装货，试验同时采集了核算直接运行成本所需的数据。",
-    "body": [
-      "这次验证飞行在内蒙古鄂托克旗机场和陕西榆林靖边机场之间开展。央视新闻客户端报道，验证航程为507.2公里，载重1.5吨，经济巡航速度为每小时245公里。中国青年网于12月28日16时52分刊载了报道。",
-      "航空工业西飞民机研制的 HH-200 采用方形直通机体，标准货舱容积为12立方米。此次载重达到该机公布的最大商载。对支线物流企业而言，货物有多重、占多大空间，都会影响一趟能装下多少件货。",
-      "本次试验覆盖载物运输全流程，并验证直接运行成本的各项构成。报道没有公布单次飞行费用或每吨公里成本，现有数据还不足以判断这条线路的商业收益。"
-    ],
-    "sources": [
-      {
-        "title": "“无人飞卡”HH-200完成500公里典型航程载物验证飞行",
-        "url": "https://news.youth.cn/gn/202612/t20261228_17036962.htm"
-      },
-      {
-        "title": "我国自研“无人飞卡”HH-200 完成 500 公里典型航程载物验证飞行",
-        "url": "https://www.ithome.com/1/048/569.htm"
-      }
-    ]
-  },
-  {
-    "id": "crawl-20261229-supply",
-    "title": "日本防灾演练验证无人机位置共享，现场飞行计划可传至指挥部",
-    "category": "supply",
-    "date": "2026-12-29",
-    "publishTime": "06:08",
-    "source": "Terra Drone",
-    "author": "Terra Drone",
-    "isOfficial": false,
-    "isNewsroomDaily": false,
-    "importance": 84,
-    "readTime": "1 分钟阅读",
-    "tags": [
-      "无人机",
-      "应急救援",
-      "飞行计划",
-      "D-NET",
-      "日本"
-    ],
-    "summary": "Terra Drone 于12月28日披露兵库县防灾演练结果。消防无人机的位置和飞行计划可以传至灾害对策本部，海外机型也完成了位置数据单向传输。",
-    "body": [
-      "救援直升机和无人机抵达同一片区域时，指挥人员需要知道哪些飞机正在飞、接下来准备飞往哪里。日本宇宙航空研究开发机构（JAXA）牵头的项目以灾害救援航空器信息共享网络 D-NET 为基础，测试不同机型如何共享这些信息。",
-      "演练于11月28日在兵库县伊丹市举行。伊丹市消防局使用的日本制无人机接入系统后，指挥端能看到飞机位置，也能查看操作员在现场制订的飞行计划。",
-      "海外制造的无人机采用另一种接入方式。Terra Drone 通过自研无人机交通管理系统单向发送位置，接收端成功显示。公司在12月28日日本时间16时45分发布的说明中，仅确认这类机型的位置传输结果，未披露其飞行计划共享结果。"
-    ],
-    "sources": [
-      {
-        "title": "テラドローン、兵庫県防災訓練においてJAXA主導のD-NETを活用した有人機・無人機リアルタイム動態連携の実機実証に参画",
-        "url": "https://terra-drone.net/30899"
-      },
-      {
-        "title": "テラドローン、兵庫県防災訓練においてJAXA主導のD-NETを活用した有人機・無人機リアルタイム動態連携の実機実証に参画",
-        "url": "https://prtimes.com/main/html/rd/p/000000478.000020194.html"
-      }
-    ]
   }
 ];
     // publishAt 带时区。仅控制网站展示，公开静态资源本身不保密。
